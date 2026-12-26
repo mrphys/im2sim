@@ -31,7 +31,6 @@ import torch
 import torch_geometric.transforms as T
 from scipy.sparse.csgraph import shortest_path
 from torch_geometric.data import Data
-from torch_geometric.nn import knn_interpolate
 from torch_geometric.utils import (
     degree,
     get_laplacian,
@@ -41,9 +40,17 @@ from torch_geometric.utils import (
     to_undirected,
 )
 
+from im2sim.utils.pyg_ops import knn, knn_interpolate
+
 # --------------------------------------------------------------------------------------
 # helpers
 # --------------------------------------------------------------------------------------
+
+
+def _knn_edges(pos: torch.Tensor, k: int) -> torch.Tensor:
+    """Edges from the k nearest neighbours to each node. Works without the compiled add-ons."""
+    target, source = knn(pos, pos, min(k + 1, len(pos)))
+    return remove_self_loops(torch.stack([source, target]))[0]
 
 
 def make_graph(pos: torch.Tensor, edge_index: torch.Tensor, **attrs) -> Data:
@@ -328,12 +335,13 @@ def subsample(
     pos = out.pos
     if connectivity == "knn":
         k = k or max(2, round(graph.edge_index.size(1) / n))
-        out = T.KNNGraph(k=k)(out)
+        out.edge_index = _knn_edges(pos, k)
     elif connectivity == "radius":
         if r is None:
-            tmp = T.KNNGraph(k=3)(out.clone())
+            tmp = out.clone()
+            tmp.edge_index = _knn_edges(pos, 3)
             r = 1.5 * mean_edge_length(tmp)
-        out = T.RadiusGraph(r=r)(out)
+        out.edge_index = remove_self_loops((torch.cdist(pos, pos) <= r).nonzero().T)[0]
     elif connectivity == "delaunay":
         if pos.size(1) != 2 and float(pos[:, 2:].abs().max()) > 0:
             raise ValueError("delaunay connectivity needs 2D positions")

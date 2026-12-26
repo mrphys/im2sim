@@ -35,9 +35,9 @@ def pointcloud_to_mask(points, im_shape, vox_sizes):
     # Convert world coords → voxel indices
     idx = (points / torch.tensor(vox_sizes, device=device)).long()
 
-    # Clamp to valid range
-    for d in range(len(im_shape)):
-        idx[:, d] = idx[:, d].clamp(0, im_shape[d] - 1)
+    # Ignore points outside the image
+    size = torch.tensor(im_shape, device=device)
+    idx = idx[((points >= 0) & (idx < size)).all(dim=1)]
 
     # Create mask
     mask = torch.zeros(im_shape, device=device)

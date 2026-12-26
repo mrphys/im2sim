@@ -14,6 +14,8 @@
 # limitations under the License.
 # ==============================================================================
 
+import warnings
+
 import torch
 
 from im2sim.configs.core import LayerConfig
@@ -127,6 +129,19 @@ class ImageConvBlock(torch.nn.Module):
         self._activation_name = cfg.activation
         self.activation = get_activation(cfg.activation)
         self.out_activation = get_activation(cfg.out_activation)
+        if (
+            isinstance(cfg.activation, str)
+            and isinstance(cfg.out_activation, str)
+            and cfg.activation.lower() == "relu"
+            and cfg.out_activation.lower() in {"sigmoid", "softmax"}
+        ):
+            warnings.warn(
+                f"activation='{cfg.activation}' is applied before "
+                f"out_activation='{cfg.out_activation}', which then never sees negative values (a "
+                "sigmoid cannot go below 0.5). Set activation=None for an output block.",
+                UserWarning,
+                stacklevel=2,
+            )
         self.conv_cfg = cfg.conv_cfg
         self.norm_cfg = cfg.norm_cfg
         self.attn_cfg = cfg.attn_cfg

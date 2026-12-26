@@ -130,6 +130,11 @@ class Im2SimBase(torch.nn.Module):
                 device=graph.x.device,
             )
             image_input = self.rasterizer(graph, image_input)
+        elif self.rasterizer is not None and self.n_iters > 1 and image_input.shape[1] < 2:
+            raise ValueError(
+                "The rasterizer replaces the last image channel, so an image with one channel would be "
+                "lost after the first iteration. Add an empty channel for the rasterized graph."
+            )
 
         if "coords" not in graph:
             raise ValueError("Graph must have 'coords' attribute for projection.")

@@ -176,7 +176,9 @@ class EdgeLengthDeviationLoss(MeshLoss):
         if self.supervised:
             return edge_length_deviation_loss(true_graph, pred_graph)
         else:
-            return _edge_length_deviation(pred_graph.coords, pred_graph.edge_index)
+            return _edge_length_deviation(
+                pred_graph.coords, pred_graph.edge_index, getattr(pred_graph, "batch", None)
+            ).mean()
 
 
 def edge_length_deviation_loss(gr1, gr2):
@@ -191,15 +193,25 @@ def edge_length_deviation_loss(gr1, gr2):
     Returns:
         torch.Tensor: `relu(ed2 - ed1) ** 2`, where `ed1` and `ed2` are the edge length deviations of `gr1` and `gr2`.
     """
-    ed1 = _edge_length_deviation(gr1.coords, gr1.edge_index)
-    ed2 = _edge_length_deviation(gr2.coords, gr2.edge_index)
-    return F.relu(ed2 - ed1) ** 2
+    ed1 = _edge_length_deviation(gr1.coords, gr1.edge_index, getattr(gr1, "batch", None))
+    ed2 = _edge_length_deviation(gr2.coords, gr2.edge_index, getattr(gr2, "batch", None))
+    return (F.relu(ed2 - ed1) ** 2).mean()
 
 
-def _edge_length_deviation(points, edges):
-    lengths = compute_edge_lengths(points, edges)
-    dev = lengths.std() / (lengths.mean() + 1e-8)
-    return dev
+def _edge_length_deviation(points, edges, batch=None):
+    """Edge length deviation: a scalar, or one value per graph if `batch` is given."""
+    if batch is None:
+        lengths = compute_edge_lengths(points, edges)
+        if lengths.numel() < 2:
+            return points.sum() * 0.0  # no spread to measure: std() would be NaN
+        return lengths.std() / (lengths.mean() + 1e-8)
+    edge_batch = batch[edges[0]]
+    return torch.stack(
+        [
+            _edge_length_deviation(points, edges[:, edge_batch == i])
+            for i in range(int(batch.max()) + 1)
+        ]
+    )
 
 
 class AspectRatioLoss(MeshLoss):

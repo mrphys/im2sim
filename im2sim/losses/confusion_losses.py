@@ -91,6 +91,11 @@ class ConfusionLoss(nn.Module):
                 f"got {y_true.shape} and {y_pred.shape}."
             )
 
+        if y_true.requires_grad:
+            raise ValueError(
+                "y_true requires gradients. Are the arguments swapped? The order is (y_true, y_pred)."
+            )
+
         y_true = y_true.to(dtype=y_pred.dtype)
 
         # PyTorch convention:

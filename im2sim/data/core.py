@@ -23,6 +23,7 @@ from typing import Any
 
 import torch
 from torch_geometric.data import Batch, Data
+from torch_geometric.data.data import BaseData
 
 logger = logging.getLogger(__name__)
 
@@ -206,6 +207,7 @@ class Transform:
         self.is_fittable = isinstance(base_op, FittableOperation)
 
         self.fitted = False
+        self._unfitted_op = copy.deepcopy(self.op) if self.is_fittable else None
 
     # -----------------------------
     # Internal helpers
@@ -247,6 +249,8 @@ class Transform:
             return getattr(self.op, fn)(x)
 
         x_moved = torch.moveaxis(x, self.channel_dim, 0)
+        if not no_return:
+            x_moved = x_moved.clone()  # the channels are written in place
 
         # initialize per-channel ops lazily
         if self.per_channel:
@@ -337,13 +341,15 @@ class Transform:
         return self.forward(data)
 
     def forward(self, data):
-        data = copy.deepcopy(data)
+        # Copy the tensors too: in-place augmentations must not reach the caller's (cached) data
+        data = _clone_data(data)
         if self.is_fittable and not self.fitted:
             raise RuntimeError(f"Fittable transform {self.name} has not been fit")
         return self._apply_op(data, "forward")
 
     def inverse(self, data):
-        data = copy.deepcopy(data)
+        # Untouched entries keep sharing memory with the input
+        data = _shallow_copy_data(data)
         if not self.is_invertible:
             raise RuntimeError(f"{self.name} is not invertible")
         if self.is_fittable and not self.fitted:
@@ -368,6 +374,8 @@ class Transform:
         if not self.is_fittable:
             return
 
+        self.op = copy.deepcopy(self._unfitted_op)  # forget any earlier fit
+        self.fitted = False
         for batch in dataloader:
             self._apply_op(batch, "fit_step", no_return=True)
 
@@ -574,6 +582,27 @@ class Pipeline:
             self.transforms[i].to(device)
 
 
+def _clone_data(data):
+    """Independent copy of a sample. Unlike `copy.deepcopy`, it works on tensors with gradients."""
+    if torch.is_tensor(data) or isinstance(data, BaseData):
+        return data.clone()
+    if type(data) is dict:
+        return {k: _clone_data(v) for k, v in data.items()}
+    if type(data) in (list, tuple):
+        return type(data)(_clone_data(v) for v in data)
+    return copy.deepcopy(data)
+
+
+def _shallow_copy_data(data):
+    """New containers holding the same tensors, so that setting an entry leaves `data` unchanged."""
+    if isinstance(data, dict):
+        out = copy.copy(data)
+        for k, v in data.items():
+            out[k] = v if torch.is_tensor(v) else copy.copy(v)
+        return out
+    return copy.copy(data)
+
+
 def _assign_channels(x, idx, value):
     """
     Write ``value`` into ``x[idx]``, promoting ``x`` first if needed (e.g. a float result of a
@@ -592,6 +621,10 @@ def iter_samples(dataset):
 
 
 def save_pipeline(pipeline, path):
+
+    unfitted = [t.name for t in pipeline.transforms if t.is_fittable and not t.fitted]
+    if unfitted:
+        raise RuntimeError(f"Fit the pipeline before saving it. Not fitted: {unfitted}")
 
     obj = {"config": pipeline.config(), "state": pipeline.state_dict()}
 

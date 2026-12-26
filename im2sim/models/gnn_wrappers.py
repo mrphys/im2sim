@@ -190,6 +190,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         graph, out_graph, selected_nodes, pred_feature_channels = self._prepare_graph(in_graph)
 
         output = self.module(graph)
+        # under autocast the module can return half precision
+        output.x = output.x.to(out_graph[self.pred_feature_key].dtype)
 
         return self._write_output(
             out_graph,

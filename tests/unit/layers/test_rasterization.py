@@ -22,14 +22,13 @@ def test_rasterise_feats_places_features_at_points(graph):
     assert torch.all(img[7, 7, 0] == 0)
 
 
-def test_feature_rasterizer_replaces_last_channels(graph):
+def test_feature_rasterizer_returns_only_the_features(graph):
     image = torch.full((1, 3, 8, 8, 8), -1.0)
 
     out = FeatureRasterizer()(graph, image)
 
-    assert out.shape == (1, 3, 8, 8, 8)
-    assert torch.all(out[:, 0] == -1.0)
-    torch.testing.assert_close(out[0, 1:, 5, 5, 5], graph.x[1])
+    assert out.shape == (1, 2, 8, 8, 8)
+    torch.testing.assert_close(out[0, :, 5, 5, 5], graph.x[1])
 
 
 def test_feature_rasterizer_channel_selection(graph):
@@ -37,19 +36,35 @@ def test_feature_rasterizer_channel_selection(graph):
 
     out = FeatureRasterizer(feature_channels=[1])(graph, image)
 
-    assert out.shape == (1, 2, 8, 8, 8)
-    assert out[0, 1, 1, 1, 1] == 10.0
+    assert out.shape == (1, 1, 8, 8, 8)
+    assert out[0, 0, 1, 1, 1] == 10.0
 
 
-def test_mask_rasterizer_replaces_last_channel(graph):
+def test_mask_rasterizer_returns_only_the_mask(graph):
     image = torch.full((1, 2, 8, 8, 8), -1.0)
 
     out = MaskRasterizer()(graph, image)
 
-    assert out.shape == (1, 2, 8, 8, 8)
-    assert torch.all(out[:, 0] == -1.0)
-    assert out[0, 1, 1, 1, 1] == 1.0
-    assert out[0, 1, 7, 7, 0] == 0.0
+    assert out.shape == (1, 1, 8, 8, 8)
+    assert out[0, 0, 1, 1, 1] == 1.0
+    assert out[0, 0, 7, 7, 0] == 0.0
+    assert torch.all(image == -1.0)
+
+
+def test_points_are_drawn_in_the_nearest_voxel():
+    from im2sim.layers.rasterization import pointcloud_to_mask
+
+    points = torch.tensor([[1.4, 1.6, 2.5], [-0.4, 0.0, 7.4]])
+    expected = [[0, 0, 7], [1, 2, 3]]
+    assert pointcloud_to_mask(points, (8, 8, 8), (1, 1, 1)).nonzero().tolist() == expected
+    assert pointcloud_to_mask(points / 4, (8, 8, 8), (0.25,) * 3).nonzero().tolist() == expected
+
+
+def test_points_outside_the_image_are_drawn_on_the_border():
+    from im2sim.layers.rasterization import pointcloud_to_mask
+
+    mask = pointcloud_to_mask(torch.tensor([[-500.0, 4.0, 900.0]]), (8, 8, 8), (1, 1, 1))
+    assert mask.nonzero().tolist() == [[0, 4, 7]]
 
 
 # -----------------------------
@@ -71,8 +86,8 @@ def test_rasterizers_accept_graph_without_batch():
 
     g = pyg.data.Data(x=torch.rand(5, 1), coords=torch.rand(5, 3) * 7)
     image = torch.zeros(1, 2, 8, 8, 8)
-    assert MaskRasterizer()(g, image).shape == image.shape
-    assert FeatureRasterizer(feature_channels=[0])(g, image).shape == image.shape
+    assert MaskRasterizer()(g, image).shape == (1, 1, 8, 8, 8)
+    assert FeatureRasterizer(feature_channels=[0])(g, image).shape == (1, 1, 8, 8, 8)
 
 
 def test_mask_rasterizer_keeps_empty_graphs_in_the_batch():
@@ -87,7 +102,7 @@ def test_mask_rasterizer_keeps_empty_graphs_in_the_batch():
     )
     image = torch.zeros(2, 2, 8, 8, 8)  # the second graph has no nodes
     out = MaskRasterizer()(g, image)
-    assert out.shape == image.shape
+    assert out.shape == (2, 1, 8, 8, 8)
     assert out[1, -1].sum() == 0
 
 

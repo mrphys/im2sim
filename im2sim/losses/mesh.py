@@ -138,6 +138,7 @@ class EdgeLengthDeviationLoss(MeshLoss):
     The edge deviation is defined as the standard deviation of the edge lenghths divided by the mean edge length.
 
     The loss is calculated as the squared difference between the edge length deviations of the two graphs, with a ReLU activation to ensure non-negativity.
+    It is computed for each graph and averaged over the batch.
 
     Args:
         supervised (bool):
@@ -220,6 +221,7 @@ class AspectRatioLoss(MeshLoss):
     The aspect ratio is defined as the mean ratio of the maximum edge length to the mean edge length of all tetrahedra in the mesh.
 
     The loss is calculated as the squared difference between the aspect ratios of the true and predicted graphs, with a ReLU activation to ensure non-negativity.
+    It is computed for each graph and averaged over the batch.
 
     Args:
         cell_key (str): The key in the graph data object that corresponds to the tetrahedral cells.
@@ -263,30 +265,39 @@ class AspectRatioLoss(MeshLoss):
         if self.supervised:
             return aspect_ratio_loss(true_graph, pred_graph, self.cell_key)
         else:
-            return _aspect_ratio(pred_graph.coords, pred_graph[self.cell_key])
+            return _aspect_ratio(
+                pred_graph.coords, pred_graph[self.cell_key], _batch_vector(pred_graph)
+            ).mean()
 
 
 def aspect_ratio_loss(gr1, gr2, cell_key):
-    ar1 = _aspect_ratio(x=gr1.coords, cells=gr1[cell_key])
-    ar2 = _aspect_ratio(x=gr2.coords, cells=gr2[cell_key])
-    return F.relu(ar2 - ar1) ** 2
+    ar1 = _aspect_ratio(gr1.coords, gr1[cell_key], _batch_vector(gr1))
+    ar2 = _aspect_ratio(gr2.coords, gr2[cell_key], _batch_vector(gr2))
+    return (F.relu(ar2 - ar1) ** 2).mean()
 
 
-def _aspect_ratio(x, cells):
+def _aspect_ratio(x, cells, batch=None):
+    """Mean aspect ratio: a scalar, or one value per graph (0 without cells) if `batch` is given."""
     tet_vertices = x[cells, :]
     vert_ids = list(combinations(range(4), 2))
     edge_coords = tet_vertices[vert_ids, :]
     distances = torch.linalg.norm(edge_coords[:, 0, :, :] - edge_coords[:, 1, :, :], dim=-1)
     # collapsed tetrahedra have a zero mean edge length
     aspect_ratio = distances.max(0).values / distances.mean(0).clamp(min=1e-8)
-    return aspect_ratio.mean()
+    if batch is None:
+        return aspect_ratio.mean()
+    n_graphs = int(batch.max()) + 1
+    cell_batch = batch[cells[0]]
+    total = aspect_ratio.new_zeros(n_graphs).index_add(0, cell_batch, aspect_ratio)
+    return total / torch.bincount(cell_batch, minlength=n_graphs).clamp(min=1)
 
 
 class FaceNormalLoss(MeshLoss):
     """
     Computes the face normal loss for triangular meshes. The loss is a combination of two components: consistency and similarity.
-    The consistency component measures the standard deviation of the face normals within each batch to enforce a flat surface,
+    The consistency component measures the standard deviation of the face normals within each graph to enforce a flat surface,
     while the similarity component measures the difference between the mean face normals of the true and predicted graphs.
+    Both are averaged over the graphs in the batch.
 
     Args:
         face_key (str): The key in the graph data object that corresponds to the triangular faces.
@@ -334,7 +345,7 @@ def face_norm_consistency(graph, face_key):
         if mask.sum() < 2:  # the standard deviation of a single face normal is undefined
             continue
         consistency += torch.norm(norm[mask].std(0))
-    return consistency
+    return consistency / (int(_batch_vector(graph).max()) + 1)
 
 
 def face_norm_loss(true_graph, pred_graph, face_key):
@@ -357,37 +368,58 @@ def face_norm_loss(true_graph, pred_graph, face_key):
             consistency += torch.norm(norm2[mask2].std(0))
         similarity += torch.norm(norm1[mask1].mean(0) - norm2[mask2].mean(0))
 
-    return consistency + similarity
+    return (consistency + similarity) / (int(_batch_vector(pred_graph).max()) + 1)
 
 
 class InversionLoss(MeshLoss):
     """
-    Computes the inversion loss for tetrahedral meshes.
-    The loss is calculated based on the signed volume of the tetrahedra formed by the predicted coordinates and the specified cells.
-    The forward() method accepts a true graph, but doesn't use it for loss computation. The loss is computed solely based on the predicted graph.
+    Penalises tetrahedra that are nearly flat or inverted, compared with the template mesh.
+
+    Each predicted tetrahedron is compared with the same tetrahedron of the template. The loss is the mean of
+    `relu(min_fraction - V / V_template)`, where `V` is the signed volume. It is zero while every tetrahedron keeps at
+    least `min_fraction` of its template volume, and has the same value in any units.
 
     Args:
         cell_key (str): The key in the graph data object that corresponds to the tetrahedral cells.
                         This is used to select the appropriate cells for computing the inversion loss.
                         The cell ids should be in the shape of [4, num_cells] for tetrahedral meshes.
-        min_vol (float): The minimum volume threshold. Tetrahedra with volumes below this threshold will contribute to the loss. Default is 1e-3.
+        template (torch_geometric.data.Data): The template graph, with `coords` and `cell_key`. Its coordinates must be in
+                        the same units as those of the predicted graphs.
+        min_fraction (float): The fraction of its template volume below which a tetrahedron is penalised. `0` only
+                        penalises inverted tetrahedra. Default is `0.1`.
 
     .. note:
         The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`) but only uses the pred_graph for this loss.
 
-        For the inversion loss, the graph objects need to have `coords` and a cell_index attribute corresponding to `cell_key` of shape [4, n_cells] to store the ids of each tetrahedron.
+        The predicted graphs must have the connectivity of the template, with the tetrahedra in the same order. A batch can hold any number of them.
         See `im2sim.mesh_ops.get_structure_cells` to generate the cell_index attribute from a tetrahedral mesh.
+
+    Example:
+
+        .. code-block:: python
+
+            inversion_criterion = InversionLoss("volume_cell_index", template_graph)
+            inversion_loss = inversion_criterion(None, pred_graph)
     """
 
-    def __init__(self, cell_key: str, min_vol=1e-3):
+    def __init__(self, cell_key: str, template, min_fraction: float = 0.1):
         super().__init__(required_attrs=[cell_key], supervised=False)
+        self._prepare_graphs(None, template)
+        volumes = tet_det(template.coords.detach(), template[cell_key]) / 6.0
+        if volumes.numel() == 0 or not (volumes > 0).all():
+            raise ValueError(
+                f"All tetrahedra in template['{cell_key}'] must have a positive volume, but "
+                f"{int((~(volumes > 0)).sum())} of {volumes.numel()} do not."
+            )
         self.cell_key = cell_key
-        self.min_vol = min_vol
+        self.min_fraction = min_fraction
+        # Not part of the state dict: it is derived from the template
+        self.register_buffer("template_volumes", volumes.clone(), persistent=False)
 
     def _compute_loss(self, true_graph, pred_graph):
-        cells = getattr(pred_graph, self.cell_key)
-        loss = inversion_loss(x=pred_graph.coords, cells=cells, min_vol=self.min_vol)
-        return loss
+        return inversion_loss(
+            pred_graph.coords, pred_graph[self.cell_key], self.template_volumes, self.min_fraction
+        )
 
 
 def tet_det(x, cells):
@@ -406,13 +438,24 @@ def tet_det(x, cells):
     return det
 
 
-def inversion_loss(x, cells, min_vol=1e-3):
+def inversion_loss(x, cells, template_volumes, min_fraction=0.1):
+    """
+    Mean of `relu(min_fraction - V / V_template)` over the tetrahedra.
 
-    det6 = tet_det(x, cells)
-
-    vol = det6 / 6.0
-
-    return torch.maximum(torch.zeros(1).to(vol.device), min_vol - vol).mean()
+    Args:
+        x (torch.Tensor): Node coordinates of shape [n_nodes, 3].
+        cells (torch.Tensor): Tetrahedra of shape [4, n_cells], for one or more copies of the template.
+        template_volumes (torch.Tensor): Volumes of the template tetrahedra, in the same order as `cells`.
+        min_fraction (float): The fraction of its template volume below which a tetrahedron is penalised.
+    """
+    n_cells, n_template = cells.shape[1], len(template_volumes)
+    if n_cells == 0 or n_cells % n_template != 0:
+        raise ValueError(
+            f"The predicted graphs have {n_cells} tetrahedra, which is not a multiple of the "
+            f"{n_template} in the template. They must have the connectivity of the template."
+        )
+    volumes = (tet_det(x, cells) / 6.0).reshape(-1, n_template)
+    return F.relu(min_fraction - volumes / template_volumes.to(volumes)).mean()
 
 
 if __name__ == "__main__":

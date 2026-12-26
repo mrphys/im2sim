@@ -1,6 +1,6 @@
 import pytest
 import torch
-from torch_geometric.data import Data
+from torch_geometric.data import Batch, Data
 
 from im2sim.losses.mesh import (
     AspectRatioLoss,
@@ -15,13 +15,13 @@ from im2sim.losses.mesh import (
     edge_length_deviation_loss,
     face_norm_consistency,
     face_norm_loss,
-    inversion_loss,
     tet_det,
 )
 
 # ---------------------------------------------------------------------------
 # Fixtures / helpers
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def tetra_graph():
@@ -72,7 +72,6 @@ def two_tetra_graph():
             [1.0, 0.0, 0.0],
             [0.0, 1.0, 0.0],
             [0.0, 0.0, 1.0],
-
             # tetrahedron 2
             [2.0, 0.0, 0.0],
             [3.0, 0.0, 0.0],
@@ -111,6 +110,7 @@ def two_tetra_graph():
 # ---------------------------------------------------------------------------
 # MeshLoss
 # ---------------------------------------------------------------------------
+
 
 def test_mesh_loss_is_abstract():
     with pytest.raises(TypeError):
@@ -184,6 +184,7 @@ def test_mesh_loss_unsupervised_only_requires_prediction_attributes():
 # ---------------------------------------------------------------------------
 # Edge-length deviation
 # ---------------------------------------------------------------------------
+
 
 def test_edge_length_deviation_is_zero_for_equal_edge_lengths():
     # Equilateral triangle.
@@ -301,10 +302,13 @@ def test_edge_length_deviation_loss_module_unsupervised(tetra_graph):
     loss = loss_fn(None, tetra_graph)
 
     assert loss is not None
-    assert torch.isclose(loss, _edge_length_deviation(
-        tetra_graph.coords,
-        tetra_graph.edge_index,
-    ))
+    assert torch.isclose(
+        loss,
+        _edge_length_deviation(
+            tetra_graph.coords,
+            tetra_graph.edge_index,
+        ),
+    )
 
 
 def test_edge_length_loss_requires_edge_index(tetra_graph):
@@ -319,6 +323,7 @@ def test_edge_length_loss_requires_edge_index(tetra_graph):
 # ---------------------------------------------------------------------------
 # Aspect ratio
 # ---------------------------------------------------------------------------
+
 
 def test_aspect_ratio_is_one_for_regular_tetrahedron(tetra_graph):
     aspect_ratio = _aspect_ratio(
@@ -429,6 +434,7 @@ def test_aspect_ratio_loss_module_unsupervised(tetra_graph):
 # Face normals
 # ---------------------------------------------------------------------------
 
+
 def test_face_normal_is_unit_vector():
     face = torch.tensor(
         [
@@ -515,7 +521,6 @@ def test_face_normal_consistency_is_positive_for_different_normals():
             [0.0, 0.0, 0.0],
             [1.0, 0.0, 0.0],
             [0.0, 1.0, 0.0],
-
             # xz plane
             [0.0, 0.0, 0.0],
             [1.0, 0.0, 0.0],
@@ -617,6 +622,7 @@ def test_face_normal_loss_without_batch_is_a_single_graph(two_tetra_graph):
 # Tetrahedron determinant / inversion
 # ---------------------------------------------------------------------------
 
+
 def test_tet_det_for_unit_tetrahedron():
     coords = torch.tensor(
         [
@@ -654,133 +660,68 @@ def test_tet_det_changes_sign_when_vertices_are_swapped():
     assert torch.allclose(det1, -det2)
 
 
-def test_inversion_loss_is_zero_for_valid_tetrahedron():
-    coords = torch.tensor(
-        [
-            [0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 1.0],
-        ]
-    )
-
-    cells = torch.tensor([[0], [1], [2], [3]])
-
-    loss = inversion_loss(
-        coords,
-        cells,
-        min_vol=1e-3,
-    )
-
-    assert torch.isclose(loss, torch.tensor(0.0))
+UNIT_TET = torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+CELL = torch.tensor([[0], [1], [2], [3]])
 
 
-def test_inversion_loss_is_positive_for_inverted_tetrahedron():
-    coords = torch.tensor(
-        [
-            [0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 1.0],
-        ]
-    )
-
-    # Swap two vertices => negative signed volume.
-    cells = torch.tensor([[0], [2], [1], [3]])
-
-    loss = inversion_loss(
-        coords,
-        cells,
-        min_vol=1e-3,
-    )
-
-    assert loss > 0
-
-
-def test_inversion_loss_penalizes_tetrahedron_below_min_volume():
-    coords = torch.tensor(
-        [
-            [0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 0.001],
-        ]
-    )
-
-    cells = torch.tensor([[0], [1], [2], [3]])
-
-    # Actual volume = 1/6000 ≈ 0.0001667.
-    min_vol = 1e-3
-
-    loss = inversion_loss(
-        coords,
-        cells,
-        min_vol=min_vol,
-    )
-
-    expected = min_vol - (1.0 / 6000.0)
-
-    assert torch.allclose(
-        loss,
-        torch.tensor(expected),
-        atol=1e-6,
+def _tet(height=1.0, scale=1.0):
+    """A tetrahedron with `height` times the volume of the unit one, before scaling."""
+    return Data(
+        coords=UNIT_TET * torch.tensor([1.0, 1.0, height]) * scale, cell_index=CELL, num_nodes=4
     )
 
 
-def test_inversion_loss_respects_min_volume():
-    coords = torch.tensor(
-        [
-            [0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 1.0],
-        ]
-    )
-
-    cells = torch.tensor([[0], [1], [2], [3]])
-
-    loss = inversion_loss(
-        coords,
-        cells,
-        min_vol=1.0,
-    )
-
-    # Unit tetrahedron volume is 1/6.
-    expected = 1.0 - 1.0 / 6.0
-
-    assert torch.allclose(
-        loss,
-        torch.tensor(expected),
-        atol=1e-6,
-    )
+@pytest.mark.parametrize("scale", [0.01, 1.0, 100.0])
+@pytest.mark.parametrize(
+    ("height", "expected"), [(1.0, 0.0), (0.2, 0.0), (0.04, 0.06), (0.0, 0.1), (-1.0, 1.1)]
+)
+def test_inversion_loss_is_relative_to_the_template_in_any_units(height, expected, scale):
+    loss = InversionLoss("cell_index", _tet(scale=scale))(None, _tet(height, scale))
+    assert loss.item() == pytest.approx(expected, abs=1e-5)
 
 
-def test_inversion_loss_module_uses_prediction_only(tetra_graph):
-    loss_fn = InversionLoss(
-        cell_key="cells",
-        min_vol=1e-3,
-    )
+def test_inversion_loss_respects_min_fraction():
+    loss = InversionLoss("cell_index", _tet(), min_fraction=0.5)(None, _tet(0.2))
+    assert loss.item() == pytest.approx(0.3, abs=1e-6)
+    assert InversionLoss("cell_index", _tet(), min_fraction=0.0)(None, _tet(0.01)) == 0
 
-    # Ground truth deliberately has no useful geometry.
-    true_graph = Data()
 
-    loss = loss_fn(true_graph, tetra_graph)
+def test_inversion_loss_averages_over_a_batch():
+    template = Batch.from_data_list([_tet(1.0), _tet(3.0)])  # one mesh with two different elements
+    template = Data(coords=template.coords, cell_index=template.cell_index, num_nodes=8)
+    pred = template.clone()
+    pred.coords = pred.coords * torch.tensor([1.0, 1.0, -1.0])
+    loss_fn = InversionLoss("cell_index", template)
+    alone = loss_fn(None, pred)
+    assert alone.item() == pytest.approx(1.1, abs=1e-5)
+    batched = loss_fn(None, Batch.from_data_list([pred, template]))
+    assert torch.allclose(batched, alone / 2)
 
-    expected = inversion_loss(
-        tetra_graph.coords,
-        tetra_graph.cells,
-        min_vol=1e-3,
-    )
 
-    assert loss is not None
-    assert torch.allclose(loss, expected)
+def test_inversion_loss_pushes_an_inverted_element_back():
+    pred = _tet(-0.5)
+    pred.coords.requires_grad_(True)
+    InversionLoss("cell_index", _tet())(None, pred).backward()
+    assert pred.coords.grad[3, 2] < 0  # gradient descent raises the apex
+
+
+def test_inversion_loss_rejects_a_bad_template_or_another_mesh():
+    with pytest.raises(ValueError, match="positive volume"):
+        InversionLoss("cell_index", _tet(-1.0))
+    with pytest.raises(ValueError, match="cell_index"):
+        InversionLoss("cell_index", Data(coords=UNIT_TET))
+    two = Batch.from_data_list([_tet(), _tet()])
+    with pytest.raises(ValueError, match="connectivity"):
+        InversionLoss("cell_index", two)(None, _tet())
+
+
+def test_inversion_loss_uses_prediction_only_and_keeps_no_state(tetra_graph):
+    loss_fn = InversionLoss("cells", tetra_graph)
+    assert loss_fn(Data(), tetra_graph) == 0
+    assert loss_fn.state_dict() == {}
 
 
 def test_inversion_loss_requires_cell_attribute(tetra_graph):
-    graph = Data(coords=tetra_graph.coords)
-
-    loss_fn = InversionLoss("cells")
-
+    loss_fn = InversionLoss("cells", tetra_graph)
     with pytest.raises(ValueError, match="cells"):
-        loss_fn(None, graph)
-
+        loss_fn(None, Data(coords=tetra_graph.coords))

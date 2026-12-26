@@ -35,14 +35,16 @@ class StructVN(torch.nn.Module):
     """
     Graph network that propagates dense boundary conditions with one virtual node per structure.
 
-    ``encode -> [local layers -> virtual-node exchange] x n_blocks -> decode``. By default the
-    local layers are sparse-matmul layers on ``[h, mean, d_x h, d_y h, d_z h]`` (see
-    :class:`~im2sim.layers.virtual_node_layers.SparseOps`); `cfg.conv_cfg` swaps in any other PyG
-    graph convolution (e.g. ``GATConv``). Each virtual-node exchange pools
+    ``encode -> [local layers -> virtual-node exchange] x n_blocks -> decode``. The
+    local layers are ``GATConv`` by default, and `cfg.conv_cfg` swaps in any other PyG graph
+    convolution. ``DirectionalConv`` uses sparse-matmul layers on ``[h, mean, d_x h, d_y h, d_z h]``
+    instead (see :class:`~im2sim.layers.virtual_node_layers.SparseOps`). It is worth trying when all
+    meshes have a similar orientation: it sees differences along the x, y and z axes, so what it
+    learns depends on how the meshes are aligned. Each virtual-node exchange pools
     the nodes of every structure (``structure_keys``) into a virtual node, lets the virtual
     nodes interact, and broadcasts the result back with attention. Geometry enters through the
-    node coordinates (``coords`` or ``pos``), normalised per graph and Fourier encoded, and through
-    the directional differences.
+    node coordinates (``coords`` or ``pos``), normalised per graph and Fourier encoded, and, with
+    ``DirectionalConv``, through the directional differences.
 
     Args:
         in_channels (int):
@@ -211,3 +213,6 @@ class StructVNDecoder(SimpleGraphDecoder):
         self, in_channels: int, out_channels: int, cfg: StructVNConfig
     ) -> torch.nn.Module:
         return StructVN(in_channels, out_channels, cfg, self.structure_keys)
+
+    def _output_layer(self, module: StructVN) -> torch.nn.Module:
+        return module.decode[-1]

@@ -12,12 +12,30 @@ import torch_geometric.transforms as PygT
 from torch_geometric.data import Batch, Data
 
 from im2sim import transforms as T
-from im2sim.configs import ImageConvBlockConfig
+from im2sim.configs import (
+    GraphConvBlockConfig,
+    ImageConvBlockConfig,
+    LayerConfig,
+    SimpleGraphDecoderConfig,
+    StructVNConfig,
+)
 from im2sim.data import Pipeline
 from im2sim.data.core import load_pipeline, save_pipeline
 from im2sim.lab import graphs
-from im2sim.layers import ImageConvBlock, TrilinearProjection
-from im2sim.losses import DiceLoss, EdgeLengthDeviationLoss, TverskyLoss
+from im2sim.layers import (
+    FeatureRasterizer,
+    ImageConvBlock,
+    MaskRasterizer,
+    TrilinearProjection,
+)
+from im2sim.losses import (
+    AspectRatioLoss,
+    DiceLoss,
+    EdgeLengthDeviationLoss,
+    FaceNormalLoss,
+    TverskyLoss,
+)
+from im2sim.models import Im2SimBase, SimpleGraphDecoder, StructVNDecoder
 
 
 def _ramp(shape, axis):
@@ -188,3 +206,216 @@ def test_edge_length_deviation_is_finite_with_too_few_edges(n_edges, supervised)
     value = EdgeLengthDeviationLoss(supervised=supervised)(batch.clone(), batch)
     value.backward()
     assert value.isfinite() and batch.coords.grad.isfinite().all()
+
+
+def _random_mesh(n, scale):
+    cells = torch.stack([torch.randperm(n)[:4] for _ in range(2 * n)], dim=1)
+    return Data(
+        coords=torch.rand(n, 3) * scale,
+        edge_index=torch.randint(0, n, (2, 4 * n)),
+        cell_index=cells,
+        face_index=cells[:3],
+        num_nodes=n,
+    )
+
+
+@pytest.mark.parametrize("supervised", [False, True])
+@pytest.mark.parametrize(
+    "make_loss",
+    [
+        EdgeLengthDeviationLoss,
+        lambda supervised: AspectRatioLoss("cell_index", supervised=supervised),
+        lambda supervised: FaceNormalLoss("face_index", supervised=supervised),
+    ],
+    ids=["edge_length", "aspect_ratio", "face_normal"],
+)
+def test_mesh_losses_average_over_the_graphs(make_loss, supervised):
+    torch.manual_seed(0)
+    true = [_random_mesh(10, 1.0), _random_mesh(40, 5.0), _random_mesh(20, 0.1)]
+    pred = [t.clone() for t in true]
+    for p in pred:
+        p.coords = p.coords * (torch.rand_like(p.coords) + 0.5)
+    loss = make_loss(supervised=supervised)
+    expected = torch.stack([loss(t, p).squeeze() for t, p in zip(true, pred, strict=True)]).mean()
+    batched = loss(Batch.from_data_list(true), Batch.from_data_list(pred)).squeeze()
+    assert torch.allclose(batched, expected)
+
+
+def test_a_good_mesh_does_not_hide_a_bad_one():
+    regular = torch.tensor([[1.0, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])
+    stretched = regular * torch.tensor([1.0, 1, 5])
+    cells = torch.arange(4)[:, None]
+    good, bad = (Data(coords=c, cell_index=cells, num_nodes=4) for c in (regular, stretched))
+    # one mesh improves on its target, the other gets worse by the same amount
+    true, pred = Batch.from_data_list([bad, good]), Batch.from_data_list([good, bad])
+    assert AspectRatioLoss("cell_index")(true, pred) > 0.01
+
+
+# --- 7. The model appends the rasterized graph to the image ---
+
+
+class _Encoder(torch.nn.Module):
+    """Records what it is given."""
+
+    def __init__(self, in_channels):
+        super().__init__()
+        self.in_channels = in_channels
+        self.seen = []
+
+    def forward(self, image):
+        self.seen.append(image)
+        return image
+
+
+class _Shift(torch.nn.Module):
+    """Moves every node by 3 voxels."""
+
+    def forward(self, in_graph, projected_features):
+        out = in_graph.clone()
+        out.coords = out.coords + 3
+        return out
+
+
+def _rasterizing_model(in_channels, rasterizer=None, n_iters=2):
+    encoder = _Encoder(in_channels)
+    model = Im2SimBase(
+        image_shape=(8, 8, 8),
+        image_encoder=encoder,
+        graph_decoder=_Shift(),
+        projections=TrilinearProjection(8),
+        rasterizer=rasterizer or MaskRasterizer(),
+        n_iters=n_iters,
+    )
+    return model, encoder
+
+
+@pytest.mark.parametrize("n_channels", [1, 2])
+def test_image_channels_survive_every_iteration(n_channels):
+    model, encoder = _rasterizing_model(n_channels + 1)
+    image = torch.rand(1, n_channels, 8, 8, 8)
+    model(image, Data(x=torch.rand(1, 1), coords=torch.full((1, 3), 2.0)))
+
+    assert len(encoder.seen) == 2
+    for i, seen in enumerate(encoder.seen):  # the mask follows the graph, from the first pass on
+        assert torch.equal(seen[:, :-1], image)
+        centre = 2 + 3 * i
+        assert seen[0, -1].sum() == 27 and seen[0, -1, centre, centre, centre] == 1
+
+
+def test_missing_image_is_empty_apart_from_the_rasterized_graph():
+    graph = Data(x=torch.ones(1, 2), coords=torch.full((1, 3), 2.0))
+    for rasterizer, n_drawn in ((MaskRasterizer(), 1), (FeatureRasterizer(), 2)):
+        model, encoder = _rasterizing_model(3, rasterizer, n_iters=1)
+        model(None, graph)
+        assert encoder.seen[0].shape == (1, 3, 8, 8, 8)
+        assert encoder.seen[0][:, :-n_drawn].eq(0).all()
+        assert encoder.seen[0][:, -n_drawn:].eq(1).any()
+
+
+def test_reserving_a_channel_for_the_rasterizer_raises():
+    model, _ = _rasterizing_model(2)
+    graph = Data(x=torch.rand(1, 1), coords=torch.full((1, 3), 2.0))
+    with pytest.raises(ValueError, match="no channel should be reserved"):
+        model(torch.rand(1, 2, 8, 8, 8), graph)
+
+
+# --- 11. Scaled coordinates in the graph decoders ---
+
+
+def _decoder(kind, protocol="update", conv="GATConv", **kwargs):
+    kwargs = {"protocol": protocol, "pred_feature_key": "coords", **kwargs}
+    if kind == "struct_vn":
+        cfg = StructVNConfig(hidden_channels=16, n_blocks=1, conv_cfg=LayerConfig(conv), **kwargs)
+        return StructVNDecoder(2, 3, cfg, ["wall_index"], graph_channels=2)
+    block_cfg = GraphConvBlockConfig(depth=1, conv_cfg=LayerConfig(conv))
+    cfg = SimpleGraphDecoderConfig(block_cfg=block_cfg, **kwargs)
+    return SimpleGraphDecoder(2, 3, cfg, graph_channels=2)
+
+
+def _decoder_graph(n=20, scale=100.0):
+    return Data(
+        x=torch.rand(n, 2),
+        coords=torch.rand(n, 3) * scale,
+        edge_index=torch.randint(0, n, (2, 60)),
+        wall_index=torch.arange(10),
+    )
+
+
+@pytest.mark.parametrize("protocol", ["update", "predict"])
+@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+def test_coord_scale_matches_scaling_the_graph_by_hand(kind, protocol):
+    plain = _decoder(kind, protocol).eval()
+    scaled = _decoder(kind, protocol, coord_scale=50.0).eval()
+    scaled.load_state_dict(plain.state_dict())
+
+    graph = _decoder_graph()
+    by_hand = graph.clone()
+    by_hand.coords = by_hand.coords / 50.0
+    out = scaled(graph)
+    expected = plain(by_hand)
+    assert torch.allclose(out.coords, expected.coords * 50.0, rtol=1e-4, atol=1e-3)
+    assert torch.allclose(out.x, expected.x)
+
+
+def test_coord_scale_is_checked():
+    with pytest.raises(ValueError, match="pred_feature_key"):
+        _decoder("simple", pred_feature_key="y", coord_scale=50.0)
+    with pytest.raises(ValueError, match="positive"):
+        _decoder("simple", coord_scale=0.0)
+
+
+@pytest.mark.parametrize("conv", ["GATConv", "SAGEConv", "GCNConv"])
+@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+def test_zero_init_starts_at_the_input_graph_and_still_trains(kind, conv):
+    torch.manual_seed(0)
+    decoder = _decoder(kind, conv=conv, coord_scale=50.0, zero_init=True)
+    graph = _decoder_graph()
+    assert torch.equal(decoder(graph).coords, graph.coords)
+
+    target = graph.coords + 5
+    optimiser = torch.optim.Adam(decoder.parameters(), lr=1e-2)
+    for _ in range(30):
+        optimiser.zero_grad()
+        loss = (decoder(graph).coords - target).pow(2).mean()
+        loss.backward()
+        optimiser.step()
+    assert loss < 5  # 25 at the start
+
+
+# --- 12. Mixed precision ---
+
+AMP = [
+    pytest.param("cpu", torch.bfloat16, id="cpu-bfloat16"),
+    *(
+        pytest.param(
+            "cuda",
+            dtype,
+            id=f"cuda-{name}",
+            marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU"),
+        )
+        for name, dtype in (("float16", torch.float16), ("bfloat16", torch.bfloat16))
+    ),
+]
+
+
+@pytest.mark.parametrize(("device", "dtype"), AMP)
+def test_projection_accepts_half_precision_features(device, dtype):
+    features = torch.rand(1, 4, 8, 8, 8, device=device)
+    graph = Data(coords=torch.rand(5, 3, device=device) * 7)
+    projection = TrilinearProjection(image_shape=(8, 8, 8))
+    out = projection(features.to(dtype), graph)
+    assert torch.allclose(out.float(), projection(features, graph), atol=0.02)
+
+
+@pytest.mark.parametrize("coord_scale", [None, 50.0])
+@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+@pytest.mark.parametrize(("device", "dtype"), AMP)
+def test_decoders_train_under_autocast(device, dtype, kind, coord_scale):
+    decoder = _decoder(kind, coord_scale=coord_scale).to(device)
+    graph = _decoder_graph().to(device)
+    with torch.autocast(device, dtype=dtype):
+        out = decoder(graph)
+    assert out.coords.dtype == torch.float32
+    (out.coords - graph.coords).mean().backward()
+    grads = [p.grad for p in decoder.parameters() if p.grad is not None]
+    assert grads and all(g.isfinite().all() for g in grads)

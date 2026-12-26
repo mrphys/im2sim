@@ -138,7 +138,7 @@ image.
 .. figure:: layers/diagrams/image_graph_bridge.svg
    :alt: Left: three nodes on an image feature grid, each interpolated from its surrounding
          voxels into an N by C feature matrix. Right: nodes on a voxel grid, the voxels that
-         contain them, and a dilated mask written into the last image channel.
+         contain them, and a dilated mask.
 
 .. code-block:: python
 
@@ -148,14 +148,14 @@ image.
     node_features = projection(image_features, graph)  # [N, C]
 
     rasterizer = MaskRasterizer(voxel_sizes=(1.0, 1.0, 1.0))
-    image = rasterizer(graph, image)  # last channel replaced by the mask
+    mask = rasterizer(graph, image)  # [B, 1, X, Y, Z], the image only sets the shape
 
 Both read ``graph.coords`` and ``graph.batch``:
 
 * ``coords`` are in voxel units of the full-resolution input image. ``image_dim`` is that
   image's size, so a projection works with feature maps at any resolution. The scale factor
   is taken from the first spatial axis and applied to all three, so the image should be cubic.
-* ``MaskRasterizer`` converts coordinates to voxel indices with ``floor(coords / voxel_sizes)``,
-  marks those voxels, dilates the mask with a 3×3×3 kernel to close gaps, and writes it into
-  the **last** channel of the image it is given. ``FeatureRasterizer`` writes node features into
-  the last few channels instead.
+* ``MaskRasterizer`` marks the voxel nearest to each node, dilates the mask with a 3×3×3 kernel to
+  close gaps, and returns it as one channel. Voxel ``i`` is centred at ``i * voxel_size``, as in
+  ``TrilinearProjection``, and nodes outside the image are drawn on its border. No gradient reaches
+  ``coords``. ``FeatureRasterizer`` returns one channel per node feature instead.

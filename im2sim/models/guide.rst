@@ -115,8 +115,8 @@ Image-to-graph models
 * an **image encoder**, ``image -> image_features``;
 * one or more **projections**, ``(image_features, graph) -> [N, C]`` features per node;
 * a **graph decoder**, ``(graph, projected_features) -> graph``;
-* an optional **rasterizer**, ``(graph, image) -> image``, which writes the current graph back
-  into the image.
+* an optional **rasterizer**, ``(graph, image) -> channels``, which draws the current graph as
+  extra image channels. The image is only used for its shape and data type.
 
 Calling the model runs the loop below ``n_iters`` times and returns the final graph, or a list
 with the graph after every iteration when ``return_intermediate_graphs=True``.
@@ -124,17 +124,22 @@ with the graph after every iteration when ``return_intermediate_graphs=True``.
 .. figure:: models/diagrams/im2sim_forward.svg
    :alt: The image is encoded, the features are sampled at graph.coords by the projection, and
          the graph decoder updates the graph. The updated graph feeds the next iteration. If a
-         rasterizer is given, it writes the graph into the image, which is encoded again.
+         rasterizer is given, the drawn graph is added to the image, which is encoded again.
 
-Two details of the loop matter in practice:
+Three details of the loop matter in practice:
 
 * The projection samples features at ``graph.coords``. A decoder with
   ``pred_feature_key="coords"`` and the ``"update"`` protocol moves the nodes, so each iteration
   samples the image at the new node positions.
-* Without a rasterizer, the image is encoded once. With one, the rasterizer overwrites the last
-  channel(s) of the image with the current graph and the encoder runs again on every iteration.
-  Reserve a channel for it, for example ``image_channels=2`` for one intensity channel plus one
-  mask channel.
+* That decoder also receives the current coordinates as node features. In voxels they can exceed
+  100, next to features near 1, which can slow training. Set ``coord_scale`` in the decoder config,
+  e.g. to the image width, to scale them inside the decoder. ``graph.coords`` keeps its units, and
+  the predicted movements are scaled back. ``zero_init=True`` starts the output layer at zero, so
+  training begins exactly at the input graph.
+* Without a rasterizer, the image is encoded once. With one, the model draws the current
+  graph and appends it to the image channels before every encoding, starting with the input graph.
+  The encoder needs room for it, for example ``image_channels=2`` for one intensity channel plus
+  one mask channel. Pass only the intensity channel when calling the model.
 
 :class:`Im2SimGen2` is ``Im2SimBase`` with a :class:`HalfUNet` encoder and a
 :class:`SimpleGraphDecoder`, built from their configs:
@@ -151,7 +156,7 @@ Two details of the loop matter in practice:
 
     model = Im2SimGen2(
         image_shape=(128, 128, 128),
-        image_channels=2,        # intensity + the mask written by the rasterizer
+        image_channels=2,        # 1 intensity channel + the mask from the rasterizer
         projection_channels=64,  # encoder output channels sampled at each node
         graph_channels=32,       # channels of graph.x
         out_channels=3,          # channels written by the decoder
@@ -165,14 +170,14 @@ Two details of the loop matter in practice:
         n_iters=3,
     )
 
-    out_graph = model(image, graph)
+    out_graph = model(image, graph)  # image: [B, 1, 128, 128, 128]
 
 The graph must have ``coords``, and ``batch`` for the projection and rasterizer. Graphs batched
 by the ``DataLoader`` in :doc:`data` already have ``batch``. For a single graph, set
 ``graph.batch = torch.zeros(graph.num_nodes, dtype=torch.long)``.
 
 ``image_input`` may be ``None`` when a rasterizer is given. The model then starts from an empty
-image of shape ``image_shape`` and rasterizes the input graph into it.
+image of shape ``image_shape`` and appends the rasterized input graph to it.
 
 Custom architectures
 ~~~~~~~~~~~~~~~~~~~~

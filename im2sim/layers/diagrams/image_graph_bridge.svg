@@ -91,7 +91,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="20" y="330">are rescaled by feature size / image_dim, so features from any</text>
 <text class="s" x="20" y="345">encoder level can be sampled.</text>
 <text class="mb" x="420" y="34">MaskRasterizer(voxel_sizes)</text>
-<text class="s" x="420" y="52">graph → image: mark voxels that contain nodes</text>
+<text class="s" x="420" y="52">graph → image: mark the voxel nearest each node</text>
 <rect x="430" y="72" width="30" height="30" fill="#fde68a" stroke="#e2e8f0" stroke-width="1"/>
 <rect x="460" y="72" width="30" height="30" fill="#fde68a" stroke="#e2e8f0" stroke-width="1"/>
 <rect x="490" y="72" width="30" height="30" fill="#f59e0b" stroke="#e2e8f0" stroke-width="1"/>
@@ -144,7 +144,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <rect class="op" x="662" y="168" width="122" height="46" rx="6"/>
 <text class="m" x="672" y="187">image[:, -1]</text>
 <text class="s" x="672" y="204">← mask</text>
-<text class="s" x="420" y="300">Voxel index = floor(coords / voxel_sizes). The mask replaces the</text>
-<text class="s" x="420" y="315">last channel of the image it is given. FeatureRasterizer writes</text>
-<text class="s" x="420" y="330">node features into the last channels instead of a 0/1 mask.</text>
+<text class="s" x="420" y="300">Voxel i is centred at i * voxel_size. The mask is returned as one</text>
+<text class="s" x="420" y="315">channel, which the model adds to the image. FeatureRasterizer</text>
+<text class="s" x="420" y="330">returns one channel per node feature instead of a 0/1 mask.</text>
 </svg>

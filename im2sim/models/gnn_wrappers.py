@@ -94,8 +94,17 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         pred_feature_channels: list[int] | None = None,
         include_ids: list[str] | None = None,
         exclude_ids: list[str] | None = None,
+        coord_scale: float | None = None,
     ):
         super().__init__()
+
+        if coord_scale is not None:
+            if pred_feature_key != "coords":
+                raise ValueError(
+                    f"coord_scale needs pred_feature_key='coords', got '{pred_feature_key}'."
+                )
+            if not coord_scale > 0:
+                raise ValueError(f"coord_scale must be positive, got {coord_scale}.")
 
         if include_ids is not None and exclude_ids is not None:
             print(
@@ -110,6 +119,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         self.pred_feature_channels = pred_feature_channels
         self.include_ids = include_ids
         self.exclude_ids = exclude_ids
+        self.coord_scale = coord_scale
 
     def _prepare_graph(
         self,
@@ -161,13 +171,10 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         # If predicting/updating a feature other than x, provide the
         # selected existing feature channels as input to the module.
         if self.pred_feature_key != "x":
-            graph.x = torch.cat(
-                [
-                    graph.x,
-                    graph[self.pred_feature_key][:, pred_feature_channels],
-                ],
-                dim=-1,
-            )
+            features = graph[self.pred_feature_key][:, pred_feature_channels]
+            if self.coord_scale is not None:
+                features = features / self.coord_scale
+            graph.x = torch.cat([graph.x, features], dim=-1)
 
         return (
             graph,
@@ -192,6 +199,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         output = self.module(graph)
         # under autocast the module can return half precision
         output.x = output.x.to(out_graph[self.pred_feature_key].dtype)
+        if self.coord_scale is not None:
+            output.x = output.x * self.coord_scale
 
         return self._write_output(
             out_graph,
@@ -236,6 +245,10 @@ class GraphUpdater(_GraphFeatureWrapper):
         exclude_ids:
             Graph keys identifying nodes to exclude. Ignored when
             ``include_ids`` is provided.
+
+        coord_scale:
+            If given, coordinates are divided by it before they enter the module, and the
+            module's output is multiplied by it. Requires ``pred_feature_key="coords"``.
     """
 
     def _write_output(
@@ -289,6 +302,10 @@ class GraphPredictor(_GraphFeatureWrapper):
         exclude_ids:
             Graph keys identifying nodes to exclude. Ignored when
             ``include_ids`` is provided.
+
+        coord_scale:
+            If given, coordinates are divided by it before they enter the module, and the
+            module's output is multiplied by it. Requires ``pred_feature_key="coords"``.
     """
 
     def _write_output(

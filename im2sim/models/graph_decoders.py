@@ -75,6 +75,9 @@ class SimpleGraphDecoder(torch.nn.Module):
         in_channels += out_channels if cfg.pred_feature_key != "x" else 0
 
         module = self._build_module(in_channels, out_channels, cfg)
+        if cfg.zero_init:
+            for parameter in self._output_layer(module).parameters():
+                torch.nn.init.zeros_(parameter)
 
         self.decoder = GNN_PROTOCOLS[cfg.protocol](
             module=module,
@@ -84,6 +87,7 @@ class SimpleGraphDecoder(torch.nn.Module):
             pred_feature_channels=cfg.pred_feature_channels,
             include_ids=cfg.include_ids,
             exclude_ids=cfg.exclude_ids,
+            coord_scale=cfg.coord_scale,
         )
 
     def _build_module(
@@ -123,6 +127,10 @@ class SimpleGraphDecoder(torch.nn.Module):
         )
 
         return torch.nn.Sequential(*process_blocks, out_conv)
+
+    def _output_layer(self, module: torch.nn.Module) -> torch.nn.Module:
+        """The last layer of the module from `_build_module`, which `cfg.zero_init` sets to zero."""
+        return module[-1]
 
     def forward(
         self, in_graph: pyg.data.Data, projected_features: torch.Tensor = None

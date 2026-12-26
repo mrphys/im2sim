@@ -46,6 +46,17 @@ class SimpleGraphDecoderConfig:
 
         exclude_ids (list[str]):
             List of graph attributes that contain node IDs to exclude from the prediction. If `None`, no nodes will be excluded. Default is `None`.
+
+        coord_scale (float):
+            Only for `pred_feature_key="coords"`. The coordinates are divided by this value before they enter the network,
+            and its output is multiplied by it, so the network works with small numbers while `graph.coords` keeps its
+            units. The image width in the units of `coords` is a good choice. If `None`, raw coordinates are used, which
+            can slow down training when they are large (e.g. voxels). Default is `None`.
+
+        zero_init (bool):
+            Start with the weights of the output layer at zero, so an untrained decoder with the `'update'` protocol
+            returns the graph unchanged. Useful for deforming a template, especially with `coord_scale`, which also
+            scales the first random movements. Default is `False`.
     """
 
     n_blocks: int = 1
@@ -55,3 +66,5 @@ class SimpleGraphDecoderConfig:
     pred_feature_channels: list[int] = None
     include_ids: list[str] = None
     exclude_ids: list[str] = None
+    coord_scale: float | None = None
+    zero_init: bool = False

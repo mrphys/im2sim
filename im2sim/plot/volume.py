@@ -36,13 +36,13 @@ def rasterise_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)
     Each node marks the voxel it falls in and the result is dilated to close the gaps between
     nodes. This is the mask the models' `MaskRasterizer` layer produces, so it is what the
     network sees. It is only as accurate as the node spacing: use a volume mesh, as a surface
-    mesh with few nodes leaves holes in the middle. Voxel `(i, j, k)` covers
-    `origin + [i, i + 1) * spacing` here, as in `pointcloud_to_mask`.
+    mesh with few nodes leaves holes in the middle. Voxel `(i, j, k)` is centred at
+    `origin + (i, j, k) * spacing`, as in `rasterise_mesh`.
 
     Args:
         mesh: Anything `im2sim.plot.to_pyvista` accepts.
         shape (tuple of int): Grid size `(X, Y, Z)`.
-        spacing, origin (optional): Voxel size and the position of the grid's corner.
+        spacing, origin (optional): Voxel size and the position of voxel `(0, 0, 0)`.
 
     Returns:
         np.ndarray: Boolean array of `shape`.

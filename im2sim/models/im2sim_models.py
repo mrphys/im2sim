@@ -58,12 +58,12 @@ class Im2SimBase(torch.nn.Module):
     A base class for the Im2Sim model that combines an image encoder, a graph decoder, and optional rasterization.
 
     Args:
-        image_shape (tuple[int, int, int]): The spatial shape of the input image. Used to create the image passed to the rasterizer when no image input is given.
-        image_encoder (torch.nn.Module): The image encoder module. Must have an `in_channels` attribute if a rasterizer is used.
+        image_shape (tuple[int, int, int]): The spatial shape of the input image. Used when no image input is given.
+        image_encoder (torch.nn.Module): The image encoder module. If a rasterizer is used, it must have an `in_channels` attribute that counts the image channels plus the rasterized channels.
         graph_decoder (torch.nn.Module): The graph decoder module, with forward signature `(in_graph, projected_features)`.
         projections (torch.nn.Module | list[torch.nn.Module]): The projection module(s) that project image features onto the graph,
             with forward signature `(image_features, graph)`. If a list is given, the image encoder must return a list of features, one per projection.
-        rasterizer (torch.nn.Module, optional): The rasterizer module that generates an image from the graph. Default is None.
+        rasterizer (torch.nn.Module, optional): The rasterizer module that draws the current graph as extra image channels in every iteration. It returns only those channels. Default is None.
         n_iters (int, optional): The number of iterations to run the model. Default is 1.
         return_intermediate_graphs (bool, optional): Whether to return intermediate graphs after each iteration. Default is False.
     """
@@ -104,6 +104,27 @@ class Im2SimBase(torch.nn.Module):
         self.n_iters = n_iters
         self.return_intermediate_graphs = return_intermediate_graphs
 
+    def _add_rasterized(self, image_input, graph):
+        """Append the rasterized graph to the image channels. `None` stands for an empty image."""
+        in_channels = getattr(self.image_encoder, "in_channels", None)
+
+        if image_input is None:
+            batch_size = int(graph.batch.max()) + 1 if graph.batch is not None else 1
+            blank = torch.zeros(batch_size, 1, *self.image_shape, device=graph.coords.device)
+            rasterized = self.rasterizer(graph, blank)
+            image_input = blank.expand(-1, max(in_channels - rasterized.shape[1], 0), -1, -1, -1)
+        else:
+            rasterized = self.rasterizer(graph, image_input)
+
+        n_image, n_rasterized = image_input.shape[1], rasterized.shape[1]
+        if in_channels is not None and n_image + n_rasterized != in_channels:
+            raise ValueError(
+                f"The image has {n_image} channels and the rasterizer adds {n_rasterized}, but the "
+                f"image encoder expects {in_channels}. Pass only the image channels: the model "
+                "appends the rasterized graph itself, so no channel should be reserved for it."
+            )
+        return torch.cat([image_input, rasterized], dim=1)
+
     def forward(
         self, image_input: torch.Tensor, in_graph: pyg.data.Data
     ) -> pyg.data.Data | list[pyg.data.Data]:
@@ -111,30 +132,16 @@ class Im2SimBase(torch.nn.Module):
         Forward pass of the Im2Sim model.
 
         Args:
-            image_input (torch.Tensor): The input image tensor. If None, the rasterizer will be used to generate an image from the graph.
+            image_input (torch.Tensor): The input image tensor. With a rasterizer, pass only the image channels: the rasterized graph is appended to them.
+                If None, the image channels are empty and only the rasterized graph is given to the encoder.
             in_graph (pyg.data.Data): The input graph data. Must have a `coords` attribute.
 
         Returns:
             pyg.data.Data | list[pyg.data.Data]: The output graph, or the graphs from every iteration if `return_intermediate_graphs` is True.
         """
         graph = in_graph.clone()
-        # If image_input is None, use the rasteriser to generate an image from the graph
-        if image_input is None:
-            if self.rasterizer is None:
-                raise ValueError("Image input is None and no rasteriser is provided.")
-            batch_size = int(graph.batch.max()) + 1 if graph.batch is not None else 1
-            image_input = torch.zeros(
-                batch_size,
-                self.image_encoder.in_channels,
-                *self.image_shape,
-                device=graph.x.device,
-            )
-            image_input = self.rasterizer(graph, image_input)
-        elif self.rasterizer is not None and self.n_iters > 1 and image_input.shape[1] < 2:
-            raise ValueError(
-                "The rasterizer replaces the last image channel, so an image with one channel would be "
-                "lost after the first iteration. Add an empty channel for the rasterized graph."
-            )
+        if image_input is None and self.rasterizer is None:
+            raise ValueError("Image input is None and no rasteriser is provided.")
 
         if "coords" not in graph:
             raise ValueError("Graph must have 'coords' attribute for projection.")
@@ -147,7 +154,7 @@ class Im2SimBase(torch.nn.Module):
         for _ in range(self.n_iters):
             # Encode the image each iteration if rasteriser is provided
             if self.rasterizer is not None:
-                image_features = self.image_encoder(image_input)
+                image_features = self.image_encoder(self._add_rasterized(image_input, graph))
 
             if not isinstance(self.projections, torch.nn.ModuleList):
                 projected_features = self.projections(image_features, graph)
@@ -159,10 +166,6 @@ class Im2SimBase(torch.nn.Module):
             # Decode the graph
             graph = self.graph_decoder(graph, projected_features)
             out_graphs.append(graph)
-
-            # Rasterise if rasteriser is provided
-            if self.rasterizer is not None:
-                image_input = self.rasterizer(graph, image_input)
 
         if self.return_intermediate_graphs:
             return out_graphs
@@ -176,14 +179,14 @@ class Im2SimGen2(Im2SimBase):
 
     Args:
         image_shape (tuple[int, int, int]): The spatial shape of the input image.
-        image_channels (int): The number of channels in the input image.
+        image_channels (int): The number of input channels of the image encoder: the channels of the input image, plus the channels added by the rasterizer if there is one.
         projection_channels (int): The number of channels in the projected image features (the output channels of the 3D HalfUNet encoder).
         graph_channels (int): The number of channels in the input graph features.
         out_channels (int): The number of channels in the output graph features.
         encoder_cfg (HalfUNetConfig): Configuration for the HalfUNet image encoder.
         decoder_cfg (SimpleGraphDecoderConfig): Configuration for the SimpleGraphDecoder graph decoder.
         projection (torch.nn.Module): The projection module that projects image features onto the graph.
-        rasterizer (torch.nn.Module, optional): The rasterizer module that generates an image from the graph. Default is None.
+        rasterizer (torch.nn.Module, optional): The rasterizer module that draws the current graph as extra image channels in every iteration. It returns only those channels. Default is None.
         n_iters (int, optional): The number of iterations to run the model. Default is 1.
         return_intermediate_graphs (bool, optional): Whether to return intermediate graphs after each iteration. Default is False.
     """
@@ -280,7 +283,7 @@ if __name__ == "__main__":
     ).to(device)
     in_graph.x = in_graph.x.requires_grad_(True)
 
-    image_input = torch.randn(1, 3, 128, 128, 128).to(device)  # Example image input
+    image_input = torch.randn(1, 2, 128, 128, 128).to(device)  # Example image input
     image_input = image_input.requires_grad_(True)
     image_copy = image_input.clone()
 

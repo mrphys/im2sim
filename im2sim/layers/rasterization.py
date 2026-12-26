@@ -25,19 +25,18 @@ def pointcloud_to_mask(points, im_shape, vox_sizes):
     """
     Fast voxelization.
 
-    A point is assigned to voxel ``floor(point / vox_size)``, i.e. voxel ``i`` covers the half-open
-    interval ``[i * vox_size, (i + 1) * vox_size)`` in the units of ``points``. Note that
-    `TrilinearProjection` instead treats voxel ``i`` as centred at coordinate ``i``, so a point is
-    rasterised half a voxel differently to how it is sampled from the image features.
+    A point is assigned to the nearest voxel, where voxel ``i`` is centred at ``i * vox_size`` in
+    the units of ``points``. This is the convention of `TrilinearProjection`, so a point is drawn
+    where its image features are sampled. Points outside the image are drawn on its border.
     """
     device = points.device
 
     # Convert world coords → voxel indices
-    idx = (points / torch.tensor(vox_sizes, device=device)).long()
+    idx = torch.floor(points / torch.tensor(vox_sizes, device=device) + 0.5).long()
 
-    # Ignore points outside the image
-    size = torch.tensor(im_shape, device=device)
-    idx = idx[((points >= 0) & (idx < size)).all(dim=1)]
+    # Clamp to valid range
+    for d in range(len(im_shape)):
+        idx[:, d] = idx[:, d].clamp(0, im_shape[d] - 1)
 
     # Create mask
     mask = torch.zeros(im_shape, device=device)
@@ -99,6 +98,9 @@ class MaskRasterizer(torch.nn.Module):
     """
     Rasterizes a point cloud graph into a 3D mask image.
 
+    Voxel ``i`` is centred at ``i * voxel_size``, as in `TrilinearProjection`. Points outside the
+    image are drawn on its border. The mask is binary, so no gradient reaches ``graph.coords``.
+
     Args:
         voxel_sizes (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
 
@@ -114,10 +116,11 @@ class MaskRasterizer(torch.nn.Module):
 
         Args:
             graph (pyg.data.Data): Input graph data containing 'coords' and 'batch' attributes.
-            image_input (torch.Tensor): Input image tensor of shape (B, C, D, H, W) used to determine the shape of the mask.
+            image_input (torch.Tensor): Image tensor of shape (B, C, D, H, W). Only its batch size, spatial shape and
+                data type are used.
 
         Returns:
-            torch.Tensor: Image tensor with the last channel replaced by the rasterized mask.
+            torch.Tensor: The mask, of shape (B, 1, D, H, W).
         """
         if "coords" not in graph:
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
@@ -134,11 +137,7 @@ class MaskRasterizer(torch.nn.Module):
             )
             masks.append(mask.unsqueeze(0))
 
-        masks = torch.stack(masks, dim=0).to(image_input.dtype)
-
-        image_input = torch.cat([image_input[:, :-1], masks], dim=1)
-
-        return image_input
+        return torch.stack(masks, dim=0).to(image_input.dtype)
 
 
 class FeatureRasterizer(torch.nn.Module):
@@ -163,10 +162,11 @@ class FeatureRasterizer(torch.nn.Module):
 
         Args:
             graph (pyg.data.Data): Input graph data containing 'coords', 'batch' and `feature_key` attributes.
-            image_input (torch.Tensor): Input image tensor used to determine the shape of the rasterized image.
+            image_input (torch.Tensor): Image tensor of shape (B, C, D, H, W). Only its batch size, spatial shape and
+                data type are used.
 
         Returns:
-            torch.Tensor: Image tensor with the last channels replaced by the rasterized features.
+            torch.Tensor: The rasterized features, of shape (B, n_features, D, H, W).
         """
         if "coords" not in graph:
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
@@ -188,10 +188,4 @@ class FeatureRasterizer(torch.nn.Module):
             # (D, H, W, C) -> (1, C, D, H, W)
             rasterised_feats.append(rasterised_feat.permute(3, 0, 1, 2).unsqueeze(0))
 
-        rasterised_feats = torch.cat(rasterised_feats, dim=0)
-
-        image_input = torch.cat(
-            [image_input[:, : -rasterised_feats.shape[1]], rasterised_feats], dim=1
-        )
-
-        return image_input
+        return torch.cat(rasterised_feats, dim=0).to(image_input.dtype)

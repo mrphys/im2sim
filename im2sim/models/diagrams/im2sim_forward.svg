@@ -67,7 +67,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="672" y="176">optional</text>
 <path class="lo" d="M720 226 V186" marker-end="url(#o)"/>
 <path class="lo" d="M720 140 V58 Q720 50 712 50 H108 Q100 50 100 58 V78" marker-end="url(#o)"/>
-<text class="s" x="410" y="66" text-anchor="middle" style="fill:#b45309">writes the graph into the last image channel(s); the encoder runs again</text>
+<text class="s" x="410" y="66" text-anchor="middle" style="fill:#b45309">draws the graph as extra image channel(s); the encoder runs again</text>
 
 <text class="s" x="20" y="362">Without a rasterizer the image is encoded once, and each iteration re-samples those features at the moved node coordinates.</text>
 </svg>

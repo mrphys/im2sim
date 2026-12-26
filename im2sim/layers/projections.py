@@ -97,7 +97,7 @@ class TrilinearProjection(nn.Module):
                 It must have 'coords' and 'batch' attributes. Only the first 3 columns of 'coords' are used.
 
         Returns:
-            torch.Tensor: The projected features of shape [num_nodes, channels].
+            torch.Tensor: The projected features of shape [num_nodes, channels], in the data type of `image_features`.
         """
         coords = graph.coords
         batch = graph.batch

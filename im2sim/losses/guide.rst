@@ -150,9 +150,9 @@ Mesh quality
     * - ``FaceNormalLoss(face_key)``
       - ``coords``, ``batch``, triangles ``[3, M]``
       - spread of the unit face normals; zero for a flat set of faces
-    * - ``InversionLoss(cell_key, min_vol)``
+    * - ``InversionLoss(cell_key, template)``
       - ``coords``, tetrahedra ``[4, M]``
-      - mean of ``max(0, min_vol - V)`` over signed tetrahedron volumes ``V``
+      - mean of ``max(0, min_fraction - V / V_template)`` over signed tetrahedron volumes ``V``
 
 ``cell_key`` and ``face_key`` name the graph attribute that holds the connectivity, such as the
 ``*_cell_index`` attributes created by :doc:`mesh_ops`.
@@ -172,6 +172,13 @@ the prediction alone. Pass ``None`` as the target. With ``supervised=True``, the
 * ``FaceNormalLoss`` adds the distance between the mean face normals of the two meshes to the
   prediction's own spread.
 
+``EdgeLengthDeviationLoss``, ``AspectRatioLoss`` and ``FaceNormalLoss`` are computed for each graph
+and averaged over the batch, so every graph counts equally, whatever its size.
+
+``InversionLoss`` compares each tetrahedron with the same one in the template, so the predicted
+meshes must keep the template's connectivity, and both must use the same units. A tetrahedron is
+penalised once it has less than ``min_fraction`` (default ``0.1``) of its template volume.
+
 ``InversionLoss`` is always unsupervised, and ``ChamferLoss`` is always supervised.
 
 Combining losses
@@ -186,7 +193,7 @@ and terms for what it looks like:
 
     chamfer = ChamferLoss()
     edges = EdgeLengthDeviationLoss(supervised=True)
-    inversion = InversionLoss(cell_key="vol_cell_index")
+    inversion = InversionLoss(cell_key="vol_cell_index", template=template_graph)
 
     loss = (
         chamfer(target_graph, prediction_graph)

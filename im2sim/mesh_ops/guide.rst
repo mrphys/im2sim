@@ -65,9 +65,9 @@ The attributes these functions produce are the inputs used elsewhere in ``im2sim
 
 * ``coords`` is read by ``TrilinearProjection``, ``MaskRasterizer`` and every graph loss.
 * ``*_index`` attributes can be passed as ``include_ids`` / ``exclude_ids`` to the graph decoder
-  (see :doc:`models`), or as ``id_attr`` to ``ChamferLoss``.
+  (see :doc:`graph`), or as ``id_attr`` to ``ChamferLoss``.
 * ``*_cell_index`` attributes can be passed as ``cell_attr`` / ``face_attr`` to the mesh quality
-  losses (see :doc:`losses`).
+  losses (see :doc:`graph`).
 
 Other utilities
 ---------------
@@ -82,6 +82,6 @@ Other utilities
     Coarsens a mesh graph with Graclus clustering, weighted by inverse edge length.
 ``rasterize``
     Distance from every voxel centre of a grid to the nearest point of a point cloud.
-    Voxel ``i`` is centred at ``i * voxel_size``, as in the rasterizers in :doc:`layers`.
+    Voxel ``i`` is centred at ``i * voxel_size``, as in the rasterizers in :doc:`hybrid`.
 ``hard_threshold``, ``soft_threshold``
     Turn such a distance map into a mask: a step, or a differentiable sigmoid.

@@ -1,7 +1,7 @@
 ``plot`` draws 3D results with pyvista, so it needs the ``mesh`` extra
 (``pip install -e ".[mesh]"``). :class:`PointCloudPlot` is a quick grid of point clouds for
 comparing, for example, predicted and target node positions, or the graph after each iteration
-of an ``Im2SimGen2`` model. :class:`Figure` is the general version: it combines meshes, graphs,
+of a ``HybridModel``. :class:`Figure` is the general version: it combines meshes, graphs,
 streamlines, point clouds and line charts in one image or animation (see `Figures`_ below).
 
 Rendering happens off screen. Before the first render, ``plot`` checks in a subprocess that this

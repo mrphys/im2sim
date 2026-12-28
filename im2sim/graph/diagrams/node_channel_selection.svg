@@ -17,7 +17,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
 <rect class="card" x="0.5" y="0.5" width="759" height="339" rx="10"/>
 <text class="h" x="20" y="30">Only the selected nodes and channels are written</text>
-<text class="ms" x="20" y="50">pred_attr="velocity", pred_channels=[0, 2],</text>
+<text class="ms" x="20" y="50">predict="velocity", predict_channels=[0, 2],</text>
 <text class="ms" x="20" y="65">include_ids=["inlet_index", "outlet_index"]</text>
 <text class="s" x="150" y="126" text-anchor="end">node 0 · inlet</text>
 <rect class="k" x="165" y="110" width="34" height="24"/>

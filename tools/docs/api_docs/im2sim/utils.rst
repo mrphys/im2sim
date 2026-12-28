@@ -32,8 +32,12 @@ level, so import from its submodules. Most users only need it to register custom
 Layer registries (``im2sim.utils.layer_util``)
 ----------------------------------------------
 
-Every ``LayerConfig`` name in :doc:`configs` is resolved through one of these registries. The
-lookup order is shown in :doc:`layers`.
+Every name in a ``LayerConfig`` is resolved through one of these registries when a model is built.
+
+.. figure:: utils/diagrams/layer_registry.svg
+   :alt: get_image_layer looks up the name with a rank suffix, then without, and returns a class.
+         get_graph_layer looks in the im2sim graph layers first, then in PyTorch Geometric,
+         wrapping PyG layers so that they take and return a graph.
 
 .. list-table::
     :header-rows: 1

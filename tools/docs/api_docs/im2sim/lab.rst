@@ -101,17 +101,16 @@ Wrapping a model
 
     pyg_model = ModelAdapter(gnn.GCN(1, 32, num_layers=4, out_channels=2))   # model(x, edge_index)
     block = ModelAdapter(GraphConvBlock(1, 2, cfg))                          # model(graph) -> Data
-    full = ModelAdapter(Im2SimGen2(...), output_key="cfd", image=my_image)   # model(image, graph)
+    full = ModelAdapter(HybridModel(...), output_key="cfd", image=my_image)   # model(image, graph)
 
 The calling convention is detected from the model; pass ``kind=`` (``"pyg_xe"``, ``"pyg_data"``,
-``"graph"``, ``"im2sim"``) or ``call_fn=`` to override it. Notes:
+``"graph"``, ``"hybrid"``) or ``call_fn=`` to override it. Notes:
 
 * Experiments inject their test signals into ``graph.<input_key>`` (``x`` by default).
-* im2sim decoders with ``pred_attr="x"`` write into the *existing* ``x`` channels, so the
-  output has as many channels as the input. For another output width predict into another key
-  (e.g. ``"cfd"``) and set ``output_key``.
+* The output is read from ``x``. For a model that predicts another attribute, such as ``"cfd"``, set
+  ``output_key``.
 * ``hidden_states`` hooks ``MessagePassing`` layers by default; pass ``hidden_filter`` to choose
-  others. ``Im2SimBase`` models need an ``image`` (or a rasterizer, in which case ``image=None``).
+  others. Hybrid models need an ``image`` (or a rasterizer, in which case ``image=None``).
 
 A trained experiment's factory is ``factory(in_channels, out_channels) -> ModelAdapter``:
 

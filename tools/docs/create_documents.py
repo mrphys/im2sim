@@ -100,17 +100,20 @@ ${module_guide_text}
 # One-line description of each module, shown in the table on the im2sim page.
 # Modules are listed in this order; any module missing here is added at the end.
 MODULE_DESCRIPTIONS = {
-    'configs': 'Configuration classes for im2sim `models` and `layers`.',
-    'data': 'Datasets, pipelines and data loading for imaging and simulation tasks.',
-    'lab': 'Controlled experiments for testing what a graph neural network can and cannot do.',
-    'layers': 'Building blocks for constructing image and graph neural networks.',
-    'losses': 'Loss functions for training neural networks.',
-    'mesh_ops': 'Mesh operations for 3D data processing and manipulation.',
-    'models': 'Neural network models for imaging and simulation tasks.',
-    'plot': 'Plotting utilities for visualizing point clouds, meshes, graphs and volumes.',
+    'image': 'Image models, with the layers and losses to build and train them.',
+    'graph': 'Graph and mesh models, with the layers and losses to build and train them.',
+    'hybrid': 'Models that predict on a graph from an image.',
+    'data': 'Datasets, pipelines and data loading.',
     'transforms': 'Data transformations to be used alongside `im2sim.data`.',
+    'mesh_ops': 'Mesh operations for 3D data processing and manipulation.',
+    'plot': 'Plotting utilities for visualising point clouds, meshes, graphs and volumes.',
+    'lab': 'Controlled experiments for testing what a graph neural network can and cannot do.',
     'utils': 'Internal utilities, such as the layer registries.',
 }
+
+
+# These folders only hold code. Their contents are imported from, and documented in, image, graph and hybrid.
+INTERNAL = ('models', 'configs', 'layers', 'losses')
 
 
 def module_rows(names):
@@ -154,8 +157,12 @@ namespaces = [
     name
     for name in os.listdir(code_path)
     if os.path.isdir(os.path.join(code_path, name)) and not name.startswith("__") and not name.startswith(".")
+    and name not in INTERNAL
 ]
 
+
+# Same order as on the im2sim page.
+namespaces.sort(key=lambda n: (n not in MODULE_DESCRIPTIONS, [*MODULE_DESCRIPTIONS, n].index(n)))
 
 modules = {}
 for namespace in namespaces:
@@ -202,4 +209,4 @@ with open(filename, 'w') as f:
   namespaces = list(modules.keys())
   namespaces = ['api_docs/im2sim/' + namespace for namespace in namespaces]
   f.write(INDEX_TEMPLATE.substitute(
-      namespaces='\n   '.join(sorted(namespaces))))
+      namespaces='\n   '.join(namespaces)))

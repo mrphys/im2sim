@@ -49,6 +49,9 @@ NAMESPACES = [
     name
     for name in os.listdir(code_path)
     if os.path.isdir(os.path.join(code_path, name))
+    # These folders only hold code, documented in image, graph and hybrid.
+    and name not in ('models', 'configs', 'layers', 'losses')
+    and not name.startswith('__')
 ]
 
 TEMPLATE_PATH = os.path.join(

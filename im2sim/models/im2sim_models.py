@@ -21,12 +21,8 @@ import torch_geometric as pyg
 
 from im2sim.configs.graph_decoder import SimpleGraphDecoderConfig
 from im2sim.configs.halfunet import HalfUNetConfig
-from im2sim.layers.projections import TrilinearProjection
-from im2sim.layers.rasterization import MaskRasterizer
 from im2sim.models.graph_decoders import SimpleGraphDecoder
 from im2sim.models.halfunet import HalfUNet
-
-# TODO: Make an iteration config that allows rasterisation and feedback to make the iteration functional.
 
 
 def check_graph_decoder_signature(graph_decoder: torch.nn.Module):
@@ -109,6 +105,11 @@ class Im2SimBase(torch.nn.Module):
         in_channels = getattr(self.image_encoder, "in_channels", None)
 
         if image_input is None:
+            if in_channels is None:
+                raise ValueError(
+                    f"The image encoder {type(self.image_encoder).__name__} needs an `in_channels` "
+                    "attribute to run without an image, so that the size of the empty image is known."
+                )
             batch_size = int(graph.batch.max()) + 1 if graph.batch is not None else 1
             blank = torch.zeros(batch_size, 1, *self.image_shape, device=graph.coords.device)
             rasterized = self.rasterizer(graph, blank)
@@ -141,18 +142,18 @@ class Im2SimBase(torch.nn.Module):
         """
         graph = graph.clone()
         if image_input is None and self.rasterizer is None:
-            raise ValueError("Image input is None and no rasteriser is provided.")
+            raise ValueError("Image input is None and no rasterizer is provided.")
 
         if "coords" not in graph:
             raise ValueError("Graph must have 'coords' attribute for projection.")
 
-        # Encode the image features only once if rasteriser is not provided
+        # Encode the image features only once if rasterizer is not provided
         if self.rasterizer is None:
             image_features = self.image_encoder(image_input)
 
         out_graphs = []
         for _ in range(self.n_iters):
-            # Encode the image each iteration if rasteriser is provided
+            # Encode the image each iteration if rasterizer is provided
             if self.rasterizer is not None:
                 image_features = self.image_encoder(self._add_rasterized(image_input, graph))
 
@@ -205,17 +206,11 @@ class Im2SimGen2(Im2SimBase):
         n_iters: int = 1,
         return_intermediate_graphs: bool = False,
     ):
-
         image_encoder = HalfUNet(
             in_channels=image_channels, out_channels=projection_channels, rank=3, cfg=encoder_cfg
         )
 
         in_graph_channels = graph_channels + projection_channels
-        # if decoder_cfg.pred_attr != "x":
-        #     if decoder_cfg.pred_channels is not None:
-        #         in_graph_channels += len(decoder_cfg.pred_channels)
-        #     else:
-        #         in_graph_channels += out_channels
 
         graph_decoder = SimpleGraphDecoder(
             in_channels=in_graph_channels,
@@ -223,8 +218,6 @@ class Im2SimGen2(Im2SimBase):
             cfg=decoder_cfg,
             graph_channels=graph_channels,
         )
-        # projection = get_image_layer(projection_cfg.name, rank=0)(**projection_cfg.kwargs)
-        # rasterizer = get_image_layer(rasterizer_cfg.name, rank=0)(**rasterizer_cfg.kwargs) if rasterizer_cfg is not None else None
 
         super().__init__(
             image_shape=image_shape,
@@ -235,68 +228,3 @@ class Im2SimGen2(Im2SimBase):
             n_iters=n_iters,
             return_intermediate_graphs=return_intermediate_graphs,
         )
-
-
-if __name__ == "__main__":
-    device = torch.device("cpu")
-    # Example usage
-    encoder_cfg = HalfUNetConfig()
-    # block_cfg = GraphConvBlockConfig()
-    decoder_cfg = SimpleGraphDecoderConfig(pred_attr="coords")
-    cfd_cfg = SimpleGraphDecoderConfig(pred_attr="cfd")
-    projection = TrilinearProjection(image_shape=(128, 128, 128))
-    rasterizer = MaskRasterizer()
-
-    coords_model = Im2SimGen2(
-        image_shape=(128, 128, 128),
-        image_channels=3,
-        projection_channels=64,
-        graph_channels=32,
-        out_channels=3,
-        encoder_cfg=encoder_cfg,
-        decoder_cfg=decoder_cfg,
-        projection=projection,
-        rasterizer=rasterizer,
-        n_iters=2,
-        return_intermediate_graphs=False,
-    ).to(device)
-
-    cfd_model = Im2SimGen2(
-        image_shape=(128, 128, 128),
-        image_channels=1,
-        projection_channels=64,
-        graph_channels=32,
-        out_channels=4,
-        encoder_cfg=encoder_cfg,
-        decoder_cfg=cfd_cfg,
-        projection=projection,
-        rasterizer=rasterizer,
-        n_iters=1,
-        return_intermediate_graphs=False,
-    ).to(device)
-
-    graph = pyg.data.Data(
-        x=torch.randn(10, 32),
-        batch=torch.zeros(10, dtype=torch.long),
-        coords=torch.rand(10, 3),
-        edge_index=torch.tensor([[0, 1], [1, 2]]),
-    ).to(device)
-    graph.x = graph.x.requires_grad_(True)
-
-    image_input = torch.randn(1, 2, 128, 128, 128).to(device)  # Example image input
-    image_input = image_input.requires_grad_(True)
-    image_copy = image_input.clone()
-
-    coords_graph = coords_model(image_input, graph)
-    out_graph = cfd_model(None, coords_graph)
-    print(out_graph.cfd)
-    print(graph.coords - out_graph.coords)
-    loss = out_graph.x.sum()  # Example loss
-    loss.backward()
-    assert out_graph.x.shape[-1] == 32, (
-        "Output graph channels do not match expected output channels"
-    )
-    assert image_input.grad is not None, "Image input gradient is None"
-    assert torch.isfinite(image_input.grad).all(), "Image input gradient contains NaN/Inf"
-    assert graph.x.grad is not None, "Input graph gradient is None"
-    assert torch.isfinite(graph.x.grad).all(), "Input graph gradient contains NaN/Inf"

@@ -42,7 +42,9 @@ def decoder(depth, in_ch=1, out_ch=1, norm=None):
         protocol="predict",
         pred_attr="x",
         n_blocks=2,
-        block_cfg=GraphConvBlockConfig(depth=depth, activation="ReLU", norm_cfg=norm),
+        block_cfg=GraphConvBlockConfig(
+            depth=depth, hidden_channels=16, activation="ReLU", norm_cfg=norm
+        ),
     )
     return SimpleGraphDecoder(in_channels=in_ch, out_channels=out_ch, cfg=cfg)
 

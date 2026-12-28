@@ -14,16 +14,14 @@
 # limitations under the License.
 # ==============================================================================
 
-from dataclasses import fields
-
 import torch
 
-from im2sim.configs.core import LayerConfig
 from im2sim.configs.unet import UNetConfig
 from im2sim.layers.image_blocks import ImageConvBlock
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
+    check_combine_type,
     get_image_layer,
     resize_nearest,
 )
@@ -158,8 +156,12 @@ class UNet(torch.nn.Module):
         cfg: UNetConfig,
         supervision_levels: int | list[int] = 0,
     ):
-        """ """
         super().__init__()
+        fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
+
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.rank = rank
 
         filters = cfg.filters
         self.L = len(filters)
@@ -215,12 +217,29 @@ class UNet(torch.nn.Module):
 
         if isinstance(supervision_levels, int):
             supervision_levels = [supervision_levels]
+        invalid = [i for i in supervision_levels if not 0 <= i < self.L]
+        if invalid or not supervision_levels:
+            raise ValueError(
+                f"supervision_levels must be between 0 and {self.L - 1}, got {list(supervision_levels)}."
+            )
 
         self.supervision_levels = supervision_levels
 
         # ---- decoder ----
         self.decoders = torch.nn.ModuleList()
         self.out_blocks = torch.nn.ModuleList()
+
+        # The lowest level has no decoder, so its output comes from the last encoder
+        if self.L - 1 in supervision_levels:
+            self.out_blocks.append(
+                ImageConvBlock(
+                    in_channels=filters[-1],
+                    out_channels=out_channels,
+                    rank=rank,
+                    cfg=cfg.out_block_cfg,
+                    temporal=cfg.enable_temporal,
+                )
+            )
 
         for i in reversed(range(self.L - 1)):
             in_ch = filters[i]
@@ -237,7 +256,7 @@ class UNet(torch.nn.Module):
 
             self.ups.append(up)
 
-            if cfg.fusion_type.strip().lower() == "concat":
+            if fusion_type == "concat":
                 in_ch += filters[i + 1]
 
             out_ch = filters[i]
@@ -269,7 +288,7 @@ class UNet(torch.nn.Module):
                     )
                 )
 
-        self.fusion_type = cfg.fusion_type
+        self.fusion_type = fusion_type
 
     def forward(self, x):
         """
@@ -288,6 +307,10 @@ class UNet(torch.nn.Module):
         # ---- decoder ----
         decoder_outputs = []
         ctr = 0
+        if self.L - 1 in self.supervision_levels:
+            decoder_outputs.append(self.out_blocks[ctr](x))
+            ctr += 1
+
         for i, (up, dec) in enumerate(zip(self.ups, self.decoders, strict=True)):
             x = up(x)
             skip = skips[-(i + 1)]
@@ -314,83 +337,3 @@ class UNet(torch.nn.Module):
 
         # if only one output, return it directly
         return decoder_outputs[-1]
-
-
-if __name__ == "__main__":
-
-    def cfg_print(cfg):
-        print("###################")
-        for field in fields(cfg):
-            value = getattr(cfg, field.name)
-            print(f"  {field.name}: {value}")
-
-    pool_cfg = [
-        LayerConfig(name="MaxPool", kwargs={"kernel_size": (1, 2, 2)}),
-        LayerConfig(name="AvgPool", kwargs={"kernel_size": 2}),
-        LayerConfig(name="MaxPool", kwargs={"kernel_size": 2}),
-    ]
-    upsample_cfg = [
-        LayerConfig(name="Upsample", kwargs={"scale_factor": 2, "mode": "bilinear"}),
-        LayerConfig(name="Upsample", kwargs={"scale_factor": 2, "mode": "bilinear"}),
-        LayerConfig(name="Upsample", kwargs={"scale_factor": (1, 2, 2), "mode": "bilinear"}),
-    ]
-    cfg = UNetConfig(filters=[32, 64, 128, 256], pool_cfg=pool_cfg, upsample_cfg=upsample_cfg)
-
-    model1D = UNet(
-        rank=1,
-        in_channels=32,
-        out_channels=32,
-        cfg=cfg,
-    )
-    model2D = UNet(
-        rank=2,
-        in_channels=32,
-        out_channels=32,
-        cfg=cfg,
-    )
-    model3D = UNet(
-        rank=3,
-        in_channels=32,
-        out_channels=32,
-        cfg=cfg,
-    )
-
-    total_params = sum(p.numel() for p in model3D.parameters())
-    print(f"Parameters: {total_params:,}")
-
-    print(model3D)
-
-    x = torch.randn(1, 32, 64, 64, 64)  # Example input for a 3D tensor
-
-    def check_gradients(model, x):
-        model.train()
-
-        # Ensure input tracks gradients if you want to test input gradients
-        x = x.requires_grad_(True)
-
-        print(x.shape)
-        # Forward
-        y = model(x)
-        print(y[-1].shape)
-
-        # Use a scalar loss
-        loss = sum([output.sum() for output in y]) if isinstance(y, list) else y.sum()
-        # Backward
-        loss.backward()
-
-        # Check input gradient
-        assert x.grad is not None, "Input gradient is None"
-        assert torch.isfinite(x.grad).all(), "Input gradient contains NaN/Inf"
-
-        # Check parameter gradients
-        for name, param in model.named_parameters():
-            if param.requires_grad:
-                assert param.grad is not None, f"{name} gradient is None"
-                assert torch.isfinite(param.grad).all(), f"{name} gradient contains NaN/Inf"
-                assert param.grad.abs().sum() > 0, f"{name} gradient is zero"
-
-        return True
-
-    # Check gradients
-    if check_gradients(model3D, x):
-        print("Gradient check passed.")

@@ -187,12 +187,12 @@ class GraphECA(torch.nn.Module):
     Efficient Channel Attention (ECA) for graph data.
 
     Args:
-        in_channels (int): The number of input channels.
+        channels (int): The number of channels.
     """
 
-    def __init__(self, in_channels: int):
+    def __init__(self, channels: int):
         super().__init__()
-        self.eca = EfficientChannelAttn(in_channels, rank=1)
+        self.eca = EfficientChannelAttn(channels, rank=1)
 
     def forward(self, x: torch.Tensor, batch: torch.Tensor) -> torch.Tensor:
         """
@@ -223,12 +223,12 @@ class GraphSE(torch.nn.Module):
     Squeeze-and-Excitation (SE) for graph data.
 
     Args:
-        in_channels (int): The number of input channels.
+        channels (int): The number of channels.
     """
 
-    def __init__(self, in_channels: int):
+    def __init__(self, channels: int):
         super().__init__()
-        self.se = SqueezeExcite(in_channels, rank=1)
+        self.se = SqueezeExcite(channels, rank=1)
 
     def forward(self, x: torch.Tensor, batch: torch.Tensor) -> torch.Tensor:
         """

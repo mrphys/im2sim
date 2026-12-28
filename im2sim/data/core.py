@@ -172,7 +172,6 @@ class Transform:
         channel_dim=-1,
         name=None,
     ):
-
         if keys is None or keys == []:
             raise ValueError("keys must be specified")
 
@@ -214,6 +213,11 @@ class Transform:
     # -----------------------------
 
     def _get_target(self, data, key):
+        if key not in data:
+            raise KeyError(
+                f"The sample has no '{key}', needed by the transform '{self.name}'. It has {list(data)}."
+            )
+
         if self.attr is None or self.attr == "all":
             return data[key]
 
@@ -230,7 +234,6 @@ class Transform:
             setattr(data[key], self.attr, value)
 
     def _ensure_per_channel_ops(self, x):
-
         if not self.per_channel:
             return
 
@@ -244,7 +247,6 @@ class Transform:
         self.op = [copy.deepcopy(self.op) for _ in channels]
 
     def _apply_channel_op(self, x, fn, no_return=False):
-
         if self.channels is None and not self.per_channel:
             return getattr(self.op, fn)(x)
 
@@ -287,7 +289,6 @@ class Transform:
     # -----------------------------
 
     def _apply_op(self, data, fn, no_return=False):
-
         # --- MULTI-KEY ---
         if self.is_multikey:
             # ---- multikey op ----
@@ -426,7 +427,6 @@ class Transform:
         return {}
 
     def load_state_dict(self, state):
-
         if self.per_channel:
             if not isinstance(self.op, list):
                 if len(state) == 0:
@@ -448,7 +448,32 @@ class Transform:
 
 
 class Pipeline:
-    def __init__(self, transforms):
+    """
+    Runs transforms in order. It can be fitted, inverted, saved and loaded.
+
+    Args:
+        transforms (list[Transform]): The transforms to run.
+        allow_missing (bool): If `True`, a transform is skipped for samples that do not have all of its
+            keys, e.g. samples without targets. If `False`, this raises a `KeyError`, which catches
+            mistyped keys. `inverse()` always skips, because predictions rarely have every key.
+            Default is `False`.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([Norm(keys=["image"]), FitZScore(keys=["graph"], attr="x")])
+            pipeline.fit(train_dataset)
+
+            sample = pipeline(sample)
+            prediction = pipeline.inverse(prediction)
+
+            # A sample without all the keys
+            inputs = pipeline(inputs, allow_missing=True)
+    """
+
+    def __init__(self, transforms, allow_missing=False):
+        self.allow_missing = allow_missing
         # State is saved and restored by transform name, so names must be unique. Repeated names
         # (e.g. the same op applied twice to one key) get a positional suffix instead of silently
         # sharing one state entry. The names are saved in `config()`, so reloads stay consistent.
@@ -469,8 +494,23 @@ class Pipeline:
     # -----------------------------
     # Forward
     # -----------------------------
-    def __call__(self, data):
+    def __call__(self, data, allow_missing=None):
+        """
+        Apply the transforms to a sample.
+
+        Args:
+            data (dict): The sample.
+            allow_missing (bool, optional): Overrides the pipeline's `allow_missing` for this sample.
+        """
+        allow_missing = self.allow_missing if allow_missing is None else allow_missing
         transforms = self._get_applicable_transforms(data.keys())
+        if not allow_missing and len(transforms) < len(self.transforms):
+            skipped = next(t for t in self.transforms if t not in transforms)
+            missing = [key for key in skipped.keys if key not in data]
+            raise KeyError(
+                f"The sample has no {missing}, needed by the transform '{skipped.name}'. It has "
+                f"{list(data)}. If this is intended, use allow_missing=True."
+            )
         for t in transforms:
             logger.debug(f"before {t.name}")
             _log_data(data)
@@ -520,7 +560,7 @@ class Pipeline:
             if self.transforms[i].is_fittable:
                 # Feed unbatched samples: batching would prepend a dimension and shift any
                 # non-negative ``channel_dim``.
-                temp_dataset.transforms = [Pipeline(self.transforms[:i])]
+                temp_dataset.transforms = [Pipeline(self.transforms[:i], self.allow_missing)]
                 self.transforms[i].fit(iter_samples(temp_dataset))
         return self
 
@@ -528,7 +568,10 @@ class Pipeline:
     # Serialization
     # -----------------------------
     def config(self):
-        return {"transforms": [t.config() for t in self.transforms]}
+        return {
+            "transforms": [t.config() for t in self.transforms],
+            "allow_missing": self.allow_missing,
+        }
 
     def state_dict(self):
         return {t.name: t.state_dict() for t in self.transforms}
@@ -538,12 +581,17 @@ class Pipeline:
     # -----------------------------
     @classmethod
     def from_config(cls, config):
-
         transforms = []
 
         for tconf in config["transforms"]:
             op_cls = TRANSFORM_REGISTRY[tconf["op"]]
             op_args = tconf["op_args"]
+            # Files saved by version 0.1.0 use the old names of these arguments
+            renamed = _RENAMED_OP_ARGS.get(tconf["op"], {})
+            op_args = {
+                "args": op_args["args"],
+                "kwargs": {renamed.get(k, k): v for k, v in op_args["kwargs"].items()},
+            }
 
             # Per-channel ops with no listed channels are created from a single op once the
             # number of channels is known (in load_state_dict or on first use).
@@ -569,10 +617,10 @@ class Pipeline:
 
             transforms.append(t)
 
-        return cls(transforms)
+        # Pipelines saved by version 0.1.0 always skipped transforms with missing keys
+        return cls(transforms, allow_missing=config.get("allow_missing", True))
 
     def load_state_dict(self, state_dict):
-
         for t in self.transforms:
             if t.name in state_dict:
                 t.load_state_dict(state_dict[t.name])
@@ -621,7 +669,6 @@ def iter_samples(dataset):
 
 
 def save_pipeline(pipeline, path):
-
     unfitted = [t.name for t in pipeline.transforms if t.is_fittable and not t.fitted]
     if unfitted:
         raise RuntimeError(f"Fit the pipeline before saving it. Not fitted: {unfitted}")
@@ -632,7 +679,6 @@ def save_pipeline(pipeline, path):
 
 
 def load_pipeline(path):
-
     try:
         obj = torch.load(path, map_location="cpu", weights_only=True)
     except TypeError:  # torch < 1.13 has no ``weights_only``
@@ -664,7 +710,29 @@ def _log_data(data: dict[str, Any]) -> None:
 TRANSFORM_REGISTRY = {}
 
 
+_RENAMED_OP_ARGS = {
+    "RangeNormOp": {"a": "low", "b": "high"},
+    "FitRangeNormOp": {"a": "low", "b": "high"},
+}
+
+
 def register_op(cls):
+    """
+    Class decorator that registers an `Operation` by name, so that pipelines using it can be saved and
+    loaded.
+
+    Examples:
+
+        .. code-block:: python
+
+            @register_op
+            class LogOp(InvertibleOperation):
+                def forward(self, x):
+                    return torch.log(x)
+
+                def inverse(self, x):
+                    return torch.exp(x)
+    """
     TRANSFORM_REGISTRY[cls.__name__] = cls
     return cls
 

@@ -14,16 +14,14 @@
 # limitations under the License.
 # ==============================================================================
 
-from dataclasses import fields
-
 import torch
 
-from im2sim.configs.core import LayerConfig
 from im2sim.configs.halfunet import HalfUNetConfig
 from im2sim.layers.image_blocks import ImageConvBlock
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
+    check_combine_type,
     get_image_layer,
     resize_nearest,
 )
@@ -32,6 +30,8 @@ from im2sim.utils.layer_util import (
 class HalfUNet(torch.nn.Module):
     """
     A flexible HalfUNet [1] implementation for image segmentation and reconstruction tasks.
+
+    It has no decoder levels, so it has no deep supervision. Use `UNet` or `ReverseHalfUNet` for that.
 
     Args:
         in_channels (int):
@@ -138,8 +138,8 @@ class HalfUNet(torch.nn.Module):
     """
 
     def __init__(self, in_channels: int, out_channels: int, rank: int, cfg: HalfUNetConfig):
-        """ """
         super().__init__()
+        fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
 
         self.in_channels = in_channels
         self.out_channels = out_channels
@@ -198,7 +198,7 @@ class HalfUNet(torch.nn.Module):
         for i in reversed(range(self.n_levels - 1)):
             channels = (
                 self.hidden_channels
-                if cfg.fusion_type == "add"
+                if fusion_type != "concat"
                 else self.hidden_channels * (self.n_levels - i - 1)
             )
             up = call_with_supported_kwargs(
@@ -208,11 +208,11 @@ class HalfUNet(torch.nn.Module):
             self.ups.append(up)
 
         # ---- out_conv ----
-        self.fusion_type = cfg.fusion_type
+        self.fusion_type = fusion_type
 
         self.out_block = ImageConvBlock(
             in_channels=self.hidden_channels
-            if self.fusion_type == "add"
+            if fusion_type != "concat"
             else self.hidden_channels * self.n_levels,
             out_channels=out_channels,
             rank=rank,
@@ -246,60 +246,3 @@ class HalfUNet(torch.nn.Module):
 
         output = self.out_block(x)
         return output
-
-
-if __name__ == "__main__":
-
-    def cfg_print(cfg):
-        print("###################")
-        for field in fields(cfg):
-            value = getattr(cfg, field.name)
-            print(f"  {field.name}: {value}")
-
-    cfg = HalfUNetConfig(
-        upsample_cfg=LayerConfig(name="ConvTranspose", kwargs={"kernel_size": 2, "stride": 2}),
-        fusion_type="concat",
-    )
-
-    # cfg = cfg.apply_presets(["single_class_segmentation", "residual", "SE", "ghost_depthwise_separable"])
-    model = HalfUNet(rank=2, in_channels=20, out_channels=1, cfg=cfg)
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Parameters: {total_params:,}")
-
-    print(model)
-
-    x = torch.randn(1, 20, 64, 64)  # Example input for a 3D tensor
-
-    def check_gradients(model, x):
-        model.train()
-
-        # Ensure input tracks gradients if you want to test input gradients
-        x = x.requires_grad_(True)
-
-        print(x.shape)
-        # Forward
-        y = model(x)
-        print(y.shape)
-
-        # Use a scalar loss
-        loss = sum([output.sum() for output in y]) if isinstance(y, list) else y.sum()
-
-        # Backward
-        loss.backward()
-
-        # Check input gradient
-        assert x.grad is not None, "Input gradient is None"
-        assert torch.isfinite(x.grad).all(), "Input gradient contains NaN/Inf"
-
-        # Check parameter gradients
-        for name, param in model.named_parameters():
-            if param.requires_grad:
-                assert param.grad is not None, f"{name} gradient is None"
-                assert torch.isfinite(param.grad).all(), f"{name} gradient contains NaN/Inf"
-                assert param.grad.abs().sum() > 0, f"{name} gradient is zero"
-
-        return True
-
-    # Check gradients
-    if check_gradients(model, x):
-        print("Gradient check passed.")

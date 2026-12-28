@@ -15,16 +15,16 @@
 # ==============================================================================
 
 
-from copy import deepcopy
 from dataclasses import dataclass, field
 
-from im2sim.configs.core import Config, LayerConfig, register_config
+from im2sim.configs.core import LayerConfig, preset, register_config
 from im2sim.configs.image_blocks import ImageConvBlockConfig
+from im2sim.configs.unet_base import UNetConfigBase
 
 
 @register_config
 @dataclass
-class UNetConfig(Config):
+class UNetConfig(UNetConfigBase):
     """
     Configuration class for the UNet model (see `im2sim.models.UNet`).
 
@@ -232,59 +232,15 @@ class UNetConfig(Config):
 
     _reversed_fields = ("decoder_block_cfg", "upsample_cfg")
 
+    def _levels(self) -> int:
+        return len(self.filters)
+
     def __post_init__(self):
-
         if self.filters is None:
-            base = 64
-            self.filters = [base * (2**i) for i in range(3)]
+            self.filters = [64, 128, 256]
+        super().__post_init__()
 
-        L = len(self.filters)
-
-        # Encoder configs
-        if self.encoder_block_cfg is None:
-            self.encoder_block_cfg = [deepcopy(self.block_cfg) for _ in range(L)]
-        elif isinstance(self.encoder_block_cfg, ImageConvBlockConfig):
-            self.encoder_block_cfg = [deepcopy(self.encoder_block_cfg) for _ in range(L)]
-        else:
-            assert len(self.encoder_block_cfg) == L, (
-                f"Length of encoder_block_cfg ({len(self.encoder_block_cfg)}) must be equal to number of levels ({L})"
-            )
-
-        # Decoder configs
-        if self.decoder_block_cfg is None:
-            self.decoder_block_cfg = [deepcopy(self.block_cfg) for _ in range(L)]
-        elif isinstance(self.decoder_block_cfg, ImageConvBlockConfig):
-            self.decoder_block_cfg = [deepcopy(self.decoder_block_cfg) for _ in range(L)]
-        else:
-            assert len(self.decoder_block_cfg) == L, (
-                f"Length of decoder_block_cfg ({len(self.decoder_block_cfg)}) must be equal to number of levels ({L})"
-            )
-        self.decoder_block_cfg = list(reversed(self.decoder_block_cfg))
-
-        if self.skip_connection_cfg is None:
-            self.skip_connection_cfg = deepcopy(self.block_cfg)
-            self.skip_connection_cfg = self.skip_connection_cfg.nullify()
-
-        if self.out_block_cfg is None:
-            self.out_block_cfg = deepcopy(self.block_cfg).to_single_conv()
-            self.out_block_cfg.conv_cfg.kwargs.update({"kernel_size": 1, "stride": 1, "padding": 0})
-            self.out_block_cfg.out_activation = self.out_activation
-
-        if isinstance(self.pool_cfg, LayerConfig):
-            self.pool_cfg = [deepcopy(self.pool_cfg) for _ in range(L - 1)]
-        else:
-            assert len(self.pool_cfg) == L - 1, (
-                f"Length of pool_cfg ({len(self.pool_cfg)}) must be equal to levels - 1 ({L - 1})"
-            )
-
-        if isinstance(self.upsample_cfg, LayerConfig):
-            self.upsample_cfg = [deepcopy(self.upsample_cfg) for _ in range(L - 1)]
-        else:
-            assert len(self.upsample_cfg) == L - 1, (
-                f"Length of upsample_cfg ({len(self.upsample_cfg)}) must be equal to levels - 1 ({L - 1})"
-            )
-        self.upsample_cfg = list(reversed(self.upsample_cfg))
-
+    @preset
     def add_input_residual(self):
         """
         Apply an input residual connection (see `ImageConvBlockConfig.add_input_residual()`) to all encoder blocks except the first,
@@ -294,12 +250,11 @@ class UNetConfig(Config):
         This can help with gradient flow and improve training stability.
 
         Note:
-            This method requires all levels to have the same number of filters. If they do not, an assertion error will be raised.
+            This method requires all levels to have the same number of filters. If they do not, a `ValueError` is raised.
             With `'concat'` fusion the decoder blocks receive more channels than they output, so they are left unchanged.
         """
-        assert all(self.filters[0] == f for f in self.filters), (
-            "All filters must be the same for input residual connection"
-        )
+        if any(f != self.filters[0] for f in self.filters):
+            raise ValueError("All filters must be the same for input residual connection")
 
         for e in self.encoder_block_cfg[1:]:
             e.add_input_residual()
@@ -310,6 +265,7 @@ class UNetConfig(Config):
 
         return self
 
+    @preset
     def add_conv1_residual(self):
         """
         Apply a residual connection from the first convolutional layer in all encoder and decoder blocks in the UNet configuration.
@@ -331,6 +287,7 @@ class UNetConfig(Config):
 
         return self
 
+    @preset
     def dilate_bottleneck(self, dilation: int = 2):
         """
         Apply dilated convolutions to the bottleneck (lowest resolution) block in the UNet configuration.
@@ -344,6 +301,7 @@ class UNetConfig(Config):
         self.encoder_block_cfg[-1] = self.encoder_block_cfg[-1].dilate_convs(dilation)
         return self
 
+    @preset
     def double_bottleneck(self):
         """
         Apply a double bottleneck configuration to the UNet.
@@ -353,6 +311,7 @@ class UNetConfig(Config):
         self.encoder_block_cfg[-1].depth = self.encoder_block_cfg[-1].depth * 2
         return self
 
+    @preset
     def reconstruction_mode(self):
         """
         Apply a reconstruction preset to all blocks in the UNet configuration.
@@ -369,7 +328,14 @@ class UNetConfig(Config):
             d = d.reconstruction_mode()
         return self
 
+    @preset
     def segmentation_mode(self):
+        """
+        Apply the parts of the segmentation presets that do not depend on the number of classes.
+
+        The output block gives logits, without an activation. Use `single_class_segmentation_mode()` or
+        `multiclass_segmentation_mode()` to get probabilities.
+        """
         self.out_block_cfg.out_activation = None
         self.out_block_cfg = self.out_block_cfg.segmentation_mode()
         # The output block produces the logits: normalising them (per instance) forces a zero
@@ -380,6 +346,7 @@ class UNetConfig(Config):
             d = d.segmentation_mode()
         return self
 
+    @preset
     def single_class_segmentation_mode(self):
         """
         Apply a single-class segmentation preset to all blocks in the UNet configuration.
@@ -391,6 +358,7 @@ class UNetConfig(Config):
         self.out_block_cfg.out_activation = "sigmoid"
         return self
 
+    @preset
     def multiclass_segmentation_mode(self):
         """
         Apply a multi-class segmentation preset to all blocks in the UNet configuration.
@@ -402,6 +370,7 @@ class UNetConfig(Config):
         self.out_block_cfg.out_activation = "softmax"
         return self
 
+    @preset
     def to_depthwise_separable(self):
         """
         Apply a depthwise separable convolution (see `im2sim.layers.DepthwiseSeparableConv`) preset to all encoder and decoder blocks in the UNet configuration.
@@ -411,6 +380,7 @@ class UNetConfig(Config):
             d.conv_cfg.name = "DepthwiseSeparableConv"
         return self
 
+    @preset
     def to_ghost_depthwise(self):
         """
         Apply a ghost depthwise convolution (see `im2sim.layers.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
@@ -420,6 +390,7 @@ class UNetConfig(Config):
             d.conv_cfg.name = "GhostConv"
         return self
 
+    @preset
     def to_ghost_depthwise_separable(self):
         """
         Apply a ghost depthwise separable convolution (see `im2sim.layers.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
@@ -431,6 +402,7 @@ class UNetConfig(Config):
             d.conv_cfg.kwargs["separable"] = True
         return self
 
+    @preset
     def add_eca(self):
         """
         Apply an Efficient Channel Attention (ECA) (see `im2sim.layers.EfficientChannelAttn`) preset to all encoder and decoder blocks in the UNet configuration.
@@ -440,6 +412,7 @@ class UNetConfig(Config):
             d.add_eca()
         return self
 
+    @preset
     def add_se(self):
         """
         Apply a Squeeze-and-Excitation (SE) (see `im2sim.layers.SqueezeExcite`) preset to all encoder and decoder blocks in the UNet configuration.
@@ -449,6 +422,7 @@ class UNetConfig(Config):
             d.add_se()
         return self
 
+    @preset
     def add_skip_eca(self):
         """
         Apply an Efficient Channel Attention (ECA) (see `im2sim.layers.EfficientChannelAttn`) preset to all skips in the UNet configuration.
@@ -456,6 +430,7 @@ class UNetConfig(Config):
         self.skip_connection_cfg.add_eca()
         return self
 
+    @preset
     def add_skip_se(self):
         """
         Apply a Squeeze-and-Excitation (SE) (see `im2sim.layers.SqueezeExcite`) preset to all skips in the UNet configuration.

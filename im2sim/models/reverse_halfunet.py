@@ -14,8 +14,6 @@
 # limitations under the License.
 # ==============================================================================
 
-from dataclasses import fields
-
 import torch
 
 from im2sim.configs.reverse_halfunet import ReverseHalfUNetConfig
@@ -23,6 +21,7 @@ from im2sim.layers.image_blocks import ImageConvBlock
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
+    check_combine_type,
     get_image_layer,
     resize_nearest,
 )
@@ -162,8 +161,12 @@ class ReverseHalfUNet(torch.nn.Module):
         cfg: ReverseHalfUNetConfig,
         supervision_levels: int | list[int] = 0,
     ):
-        """ """
         super().__init__()
+        fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
+
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.rank = rank
 
         self.hidden_channels = cfg.hidden_channels
         self.n_levels = cfg.n_levels
@@ -201,10 +204,15 @@ class ReverseHalfUNet(torch.nn.Module):
         # ---- deep supervision ----
         if isinstance(supervision_levels, int):
             supervision_levels = [supervision_levels]
+        invalid = [i for i in supervision_levels if not 0 <= i < self.n_levels]
+        if invalid or not supervision_levels:
+            raise ValueError(
+                f"supervision_levels must be between 0 and {self.n_levels - 1}, got {list(supervision_levels)}."
+            )
 
         self.supervision_levels = supervision_levels
 
-        self.fusion_type = cfg.fusion_type
+        self.fusion_type = fusion_type
 
         # ---- decoder ----
         self.decoders = torch.nn.ModuleList()
@@ -214,7 +222,7 @@ class ReverseHalfUNet(torch.nn.Module):
             # in channels is hidden_channels if fusion_type is 'add' or if we are at the last level, otherwise it is hidden_channels * 2 (for concatenation)
             in_ch = (
                 self.hidden_channels
-                if self.fusion_type.strip().lower() == "add" or i == (self.n_levels - 1)
+                if fusion_type != "concat" or i == (self.n_levels - 1)
                 else self.hidden_channels * 2
             )
 
@@ -304,63 +312,3 @@ class ReverseHalfUNet(torch.nn.Module):
 
         # if only one output, return it directly
         return decoder_outputs[-1]
-
-
-if __name__ == "__main__":
-
-    def cfg_print(cfg):
-        print("###################")
-        for field in fields(cfg):
-            value = getattr(cfg, field.name)
-            print(f"  {field.name}: {value}")
-
-    model_deep_supervision = ReverseHalfUNet(
-        rank=2,
-        in_channels=32,
-        out_channels=32,
-        supervision_levels=[0, 1],  # Apply deep supervision at top 2 levels
-    )
-    model = model_deep_supervision
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Parameters: {total_params:,}")
-
-    print(model)
-
-    x = torch.randn(1, 32, 64, 64)  # Example input for a 3D tensor
-
-    def check_gradients(model, x):
-        model.train()
-
-        # Ensure input tracks gradients if you want to test input gradients
-        x = x.requires_grad_(True)
-
-        print(x.shape)
-        # Forward
-        y = model(x)
-        if isinstance(y, list):
-            for output in y:
-                print(output.shape)
-        else:
-            print(y.shape)
-        # Use a scalar loss
-        loss = sum([output.sum() for output in y]) if isinstance(y, list) else y.sum()
-
-        # Backward
-        loss.backward()
-
-        # Check input gradient
-        assert x.grad is not None, "Input gradient is None"
-        assert torch.isfinite(x.grad).all(), "Input gradient contains NaN/Inf"
-
-        # Check parameter gradients
-        for name, param in model.named_parameters():
-            if param.requires_grad:
-                assert param.grad is not None, f"{name} gradient is None"
-                assert torch.isfinite(param.grad).all(), f"{name} gradient contains NaN/Inf"
-                assert param.grad.abs().sum() > 0, f"{name} gradient is zero"
-
-        return True
-
-    # Check gradients
-    if check_gradients(model, x):
-        print("Gradient check passed.")

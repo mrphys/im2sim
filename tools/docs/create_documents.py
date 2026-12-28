@@ -192,7 +192,6 @@ for name, module in modules.items():
 # Write top-level API doc im2sim.rst.
 filename = os.path.join(API_DOCS_PATH, 'im2sim.rst')
 with open(filename, 'w') as f:
-  # namespaces = api_util.get_submodule_names()
   namespaces = list(modules.keys())
   f.write(im2sim_DOC_TEMPLATE.substitute(
       module_rows=module_rows(namespaces)))
@@ -200,7 +199,6 @@ with open(filename, 'w') as f:
 # Write index.rst.
 filename = os.path.join(DOCS_PATH, 'index.rst')
 with open(filename, 'w') as f:
-  # namespaces = api_util.get_submodule_names()
   namespaces = list(modules.keys())
   namespaces = ['api_docs/im2sim/' + namespace for namespace in namespaces]
   f.write(INDEX_TEMPLATE.substitute(

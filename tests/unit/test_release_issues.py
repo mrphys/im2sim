@@ -54,20 +54,10 @@ def test_projection_samples_pooled_features_at_the_right_place(pool, axis):
     assert torch.allclose(out[:, 0], voxels[:, axis], atol=1e-4)
 
 
-@pytest.mark.parametrize("kwargs", [{}, {"image_dim": 8, "image_shape": (8, 8, 8)}])
-def test_projection_needs_exactly_one_image_size(kwargs):
-    with pytest.raises(ValueError, match="either image_dim or image_shape"):
-        TrilinearProjection(**kwargs)
-
-
-def test_image_dim_is_deprecated():
-    with pytest.warns(FutureWarning, match="image_shape"):
-        old = TrilinearProjection(image_dim=8)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        new = TrilinearProjection(image_shape=(8, 8, 8))
-    features, graph = torch.rand(1, 2, 8, 8, 8), Data(coords=torch.rand(5, 3) * 7)
-    assert torch.allclose(old(features, graph), new(features, graph), atol=1e-5)
+@pytest.mark.parametrize("image_shape", [8, (8, 8)])
+def test_projection_needs_three_dimensions(image_shape):
+    with pytest.raises(ValueError, match="three values"):
+        TrilinearProjection(image_shape)
 
 
 # --- 2. Transforms and gradients, without changing the caller's data ---

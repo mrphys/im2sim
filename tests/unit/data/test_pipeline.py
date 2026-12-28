@@ -186,12 +186,21 @@ def test_pipeline_inverse_order():
     assert torch.allclose(inv["a"], data["a"])
 
 
-def test_pipeline_skips_missing_keys():
-    t = Transform(DummyOp(), keys="b")
-    p = Pipeline([t])
+def test_pipeline_reports_missing_keys():
+    p = Pipeline([Transform(DummyOp(), keys="b")])
 
+    with pytest.raises(KeyError, match="no \\['b'\\]"):
+        p({"a": torch.tensor([1.0])})
+
+
+@pytest.mark.parametrize("on_call", [True, False])
+def test_pipeline_skips_missing_keys_if_allowed(on_call):
+    t = Transform(DummyOp(), keys="b")
     data = {"a": torch.tensor([1.0])}
-    out = p(data)
+    if on_call:
+        out = Pipeline([t])(data, allow_missing=True)
+    else:
+        out = Pipeline([t], allow_missing=True)(data)
 
     assert "a" in out
     assert "b" not in out

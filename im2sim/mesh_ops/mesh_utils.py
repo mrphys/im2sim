@@ -25,6 +25,7 @@ from torch_geometric.data import Data
 from torch_geometric.utils import to_undirected
 
 from im2sim.losses.mesh import compute_edge_lengths
+from im2sim.utils.layer_util import to_per_axis
 from im2sim.utils.pyg_ops import graclus, knn
 
 if TYPE_CHECKING:
@@ -385,7 +386,9 @@ def cluster_pool(mesh: Data) -> Data:
     return pooled_mesh
 
 
-def rasterize(points: torch.Tensor, image_shape: list[int], voxel_size: list[float]) -> torch.Tensor:
+def rasterize(
+    points: torch.Tensor, image_shape: list[int], voxel_size: float | list[float]
+) -> torch.Tensor:
     """
     Computes the Euclidean distance from each voxel centroid in a 3D grid to the nearest point in a pointcloud.
 
@@ -395,7 +398,8 @@ def rasterize(points: torch.Tensor, image_shape: list[int], voxel_size: list[flo
             (e.g. 3 for 3D meshes).
         image_shape (list[int]): A list of dim sizes for the image/mask corresponding
             to the point cloud.
-        voxel_size (list[float]): A list of voxel sizes for each dimension, in the same units as `points`
+        voxel_size (float | list[float]): Voxel size in the same units as `points`, as one number or one
+            per dimension.
 
     Returns:
         distances (torch.Tensor): A tensor of shape specified by image_shape where each voxel
@@ -421,7 +425,7 @@ def rasterize(points: torch.Tensor, image_shape: list[int], voxel_size: list[flo
     # voxel centroids in world coordinates
     im_coords = [
         torch.arange(n, dtype=points.dtype, device=points.device) * size + size / 2
-        for n, size in zip(image_shape, voxel_size, strict=True)
+        for n, size in zip(image_shape, to_per_axis(voxel_size, len(image_shape)), strict=True)
     ]
     grids = torch.meshgrid(*im_coords, indexing="ij")
     coord_tensor = torch.stack(grids, dim=-1).reshape(-1, len(image_shape))

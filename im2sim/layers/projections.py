@@ -15,10 +15,11 @@
 # ==============================================================================
 
 import logging
-import warnings
 
 import torch
 from torch import nn
+
+from im2sim.utils.layer_util import to_per_axis
 
 logger = logging.getLogger(__name__)
 
@@ -28,35 +29,26 @@ class TrilinearProjection(nn.Module):
     TrilinearProjection layer projects image features onto graph coordinates using trilinear interpolation.
 
     Args:
-        image_dim (int):
-            The size of each dimension of the image the graph coordinates are defined in (i.e. the full resolution input image).
-            The coordinates are scaled by `image_features.shape[-3] / image_dim` to map them onto the image feature map.
-            Deprecated, use `image_shape`: `image_dim` is only exact for feature maps at full resolution. On pooled
-            feature maps the two sample different places, so a model trained that way must be retrained to switch.
         image_shape (tuple[int, int, int]):
             Shape of the full resolution input image. Each axis is scaled separately, and the half voxel shift
             caused by pooling is corrected.
-        voxel_size (float): Size of a full resolution voxel in the units of the coordinates. Only used with
-            `image_shape`. Default is 1.0 (coordinates in voxels).
+        voxel_size (float | tuple[float, float, float]): Size of a full resolution voxel in the units of the
+            coordinates, as one number or one per axis. Default is 1.0 (coordinates in voxels).
+
+    Examples:
+
+        .. code-block:: python
+
+            projection = TrilinearProjection(image_shape=(128, 128, 64), voxel_size=(1.0, 1.0, 2.5))
+            node_features = projection(image_features, graph)  # [num_nodes, channels]
     """
 
-    def __init__(self, image_dim=None, image_shape=None, voxel_size=1.0):
+    def __init__(self, image_shape, voxel_size=1.0):
         super().__init__()
-        if (image_dim is None) == (image_shape is None):
-            raise ValueError("Give either image_dim or image_shape.")
-        if image_dim is not None:
-            # FutureWarning, because Python hides DeprecationWarning from most users
-            warnings.warn(
-                "TrilinearProjection(image_dim=...) is deprecated and will be removed in a future "
-                "release. Use image_shape=(X, Y, Z) instead, with voxel_size if the coordinates are "
-                "not in voxels. The results are the same on full resolution feature maps. On pooled "
-                "ones image_dim samples the wrong place, so models trained that way need retraining.",
-                FutureWarning,
-                stacklevel=2,
-            )
-        self.image_dim = image_dim
-        self.image_shape = image_shape
-        self.voxel_size = voxel_size
+        if isinstance(image_shape, int) or len(image_shape) != 3:
+            raise ValueError(f"image_shape must have three values, (X, Y, Z), got {image_shape}.")
+        self.image_shape = tuple(image_shape)
+        self.voxel_size = to_per_axis(voxel_size)
 
     def forward(self, image_features, graph):
         """
@@ -94,15 +86,13 @@ class TrilinearProjection(nn.Module):
             y = coords[batch == i, 1]
             z = coords[batch == i, 2]
 
-            if self.image_shape is None:
-                factor = torch.tensor(self.image_dim / h, dtype=x.dtype, device=x.device)
-                x, y, z = x / factor, y / factor, z / factor
-            else:
-                # voxel i is centred at coordinate i, so voxel edges are at i - 0.5
-                x, y, z = (
-                    (c / self.voxel_size + 0.5) * size / full - 0.5
-                    for c, size, full in zip((x, y, z), (h, w, d), self.image_shape, strict=True)
+            # voxel i is centred at coordinate i * voxel_size, so voxel edges are at i - 0.5
+            x, y, z = (
+                (c / voxel + 0.5) * size / full - 0.5
+                for c, voxel, size, full in zip(
+                    (x, y, z), self.voxel_size, (h, w, d), self.image_shape, strict=True
                 )
+            )
 
             # Lower corner is floor(coord) and upper corner is lower + 1, both clamped to the grid.
             # Using ceil for the upper corner would give x1 == x2 for integer coordinates and

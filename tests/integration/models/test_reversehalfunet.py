@@ -116,7 +116,7 @@ def test_decoder_config_length_must_match_levels():
     block_cfg = ReverseHalfUNetConfig().block_cfg
 
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of decoder_block_cfg",
     ):
         ReverseHalfUNetConfig(
@@ -135,7 +135,7 @@ def test_pool_config_length_must_equal_levels_minus_one():
     )
 
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of pool_cfg",
     ):
         ReverseHalfUNetConfig(
@@ -158,7 +158,7 @@ def test_upsample_config_length_must_equal_levels_minus_one():
     )
 
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of upsample_cfg",
     ):
         ReverseHalfUNetConfig(

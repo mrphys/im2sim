@@ -18,6 +18,7 @@
 import torch
 import torch.nn.functional as F
 
+from im2sim.utils.layer_util import to_per_axis
 from im2sim.utils.pyg_ops import knn_interpolate
 
 
@@ -25,14 +26,14 @@ def pointcloud_to_mask(points, image_shape, voxel_size):
     """
     Fast voxelization.
 
-    A point is assigned to the nearest voxel, where voxel ``i`` is centred at ``i * vox_size`` in
+    A point is assigned to the nearest voxel, where voxel ``i`` is centred at ``i * voxel_size`` in
     the units of ``points``. This is the convention of `TrilinearProjection`, so a point is drawn
     where its image features are sampled. Points outside the image are drawn on its border.
     """
     device = points.device
 
     # Convert world coords → voxel indices
-    idx = torch.floor(points / torch.tensor(voxel_size, device=device) + 0.5).long()
+    idx = torch.floor(points / torch.tensor(to_per_axis(voxel_size), device=device) + 0.5).long()
 
     # Clamp to valid range
     for d in range(len(image_shape)):
@@ -70,7 +71,7 @@ def _graph_batch(graph, image_input):
     return batch, n_images
 
 
-def rasterize_feats(coords, feats, image_shape, voxel_size=(1.0, 1.0, 1.0)):
+def rasterize_feats(coords, feats, image_shape, voxel_size=1.0):
     device = coords.device
     x = torch.arange(0, image_shape[0], device=device)
     y = torch.arange(0, image_shape[1], device=device)
@@ -80,16 +81,18 @@ def rasterize_feats(coords, feats, image_shape, voxel_size=(1.0, 1.0, 1.0)):
 
     # voxel positions in the units of `coords`
     img_coords = torch.stack([X.flatten(), Y.flatten(), Z.flatten()], dim=-1).to(torch.float32)
-    img_coords = img_coords * torch.tensor(voxel_size, dtype=torch.float32, device=device)
+    img_coords = img_coords * torch.tensor(
+        to_per_axis(voxel_size), dtype=torch.float32, device=device
+    )
     # create mask in global coordinates, flattened to index img_coords
     mask = dilate_mask(pointcloud_to_mask(coords, image_shape, voxel_size)).flatten().bool()
 
     # interpolate only active voxels
-    rasterised_features = knn_interpolate(feats, coords, img_coords[mask], k=1)
+    rasterized_features = knn_interpolate(feats, coords, img_coords[mask], k=1)
 
     img = torch.zeros((*image_shape, feats.shape[-1]), device=feats.device, dtype=torch.float32)
 
-    img.view(-1, feats.shape[-1])[mask] = rasterised_features.float()
+    img.view(-1, feats.shape[-1])[mask] = rasterized_features.float()
 
     return img
 
@@ -102,13 +105,14 @@ class MaskRasterizer(torch.nn.Module):
     image are drawn on its border. The mask is binary, so no gradient reaches ``graph.coords``.
 
     Args:
-        voxel_size (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
+        voxel_size (float | tuple[float, float, float]): Size of a voxel in the units of `graph.coords`, as one
+            number or one per axis. Default is 1.0 (coordinates in voxels).
 
     """
 
-    def __init__(self, voxel_size=(1.0, 1.0, 1.0)):
+    def __init__(self, voxel_size=1.0):
         super().__init__()
-        self.voxel_size = voxel_size
+        self.voxel_size = to_per_axis(voxel_size)
 
     def forward(self, graph, image_input):
         """
@@ -133,7 +137,9 @@ class MaskRasterizer(torch.nn.Module):
         masks = []
         for b in range(n_images):
             mask = dilate_mask(
-                pointcloud_to_mask(graph.coords[batch == b], image_shape, voxel_size=self.voxel_size)
+                pointcloud_to_mask(
+                    graph.coords[batch == b], image_shape, voxel_size=self.voxel_size
+                )
             )
             masks.append(mask.unsqueeze(0))
 
@@ -145,14 +151,15 @@ class FeatureRasterizer(torch.nn.Module):
     Rasterizes a point cloud graph into a 3D feature image.
 
     Args:
-        voxel_size (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
+        voxel_size (float | tuple[float, float, float]): Size of a voxel in the units of `graph.coords`, as one
+            number or one per axis. Default is 1.0 (coordinates in voxels).
         attr (str): Key in the graph data where the features are stored. Default is 'x'.
         channels (list[int]): List of channel indices to rasterize. If None, all channels will be rasterized. Default is None.
     """
 
-    def __init__(self, voxel_size=(1.0, 1.0, 1.0), attr="x", channels=None):
+    def __init__(self, voxel_size=1.0, attr="x", channels=None):
         super().__init__()
-        self.voxel_size = voxel_size
+        self.voxel_size = to_per_axis(voxel_size)
         self.attr = attr
         self.channels = channels
 
@@ -180,12 +187,12 @@ class FeatureRasterizer(torch.nn.Module):
 
         batch, n_images = _graph_batch(graph, image_input)
 
-        rasterised_feats = []
+        rasterized_feats = []
         for b in range(n_images):
-            rasterised_feat = rasterize_feats(
+            rasterized_feat = rasterize_feats(
                 graph.coords[batch == b], feats[batch == b], image_shape, self.voxel_size
             )
             # (D, H, W, C) -> (1, C, D, H, W)
-            rasterised_feats.append(rasterised_feat.permute(3, 0, 1, 2).unsqueeze(0))
+            rasterized_feats.append(rasterized_feat.permute(3, 0, 1, 2).unsqueeze(0))
 
-        return torch.cat(rasterised_feats, dim=0).to(image_input.dtype)
+        return torch.cat(rasterized_feats, dim=0).to(image_input.dtype)

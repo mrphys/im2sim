@@ -17,11 +17,13 @@
 
 from dataclasses import dataclass, field
 
+from im2sim.configs.core import Config, register_config
 from im2sim.configs.graph_blocks import GraphConvBlockConfig
 
 
+@register_config
 @dataclass
-class SimpleGraphDecoderConfig:
+class SimpleGraphDecoderConfig(Config):
     """
     Configuration class for defining the parameters of a graph decoder.
 
@@ -33,7 +35,8 @@ class SimpleGraphDecoderConfig:
             Configuration for the graph convolution block.
 
         protocol (str):
-            The GNN protocol to use (`'update'` or `'predict'`). Default is `'update'`.
+            `'predict'` writes the output into the graph. `'update'` adds it to the values already there, e.g. to
+            move a template mesh. Default is `'predict'`.
 
         pred_attr (str):
             The key in the graph data where the predicted features will be stored. Default is `'x'`.
@@ -59,14 +62,27 @@ class SimpleGraphDecoderConfig:
             Start with the weights of the output layer at zero, so an untrained decoder with the `'update'` protocol
             returns the graph unchanged. Useful for deforming a template, especially with `coord_scale`, which also
             scales the first random movements. Default is `False`.
+
+    Examples:
+
+        .. code-block:: python
+
+            # Predict a new feature, graph.pressure
+            cfg = SimpleGraphDecoderConfig(n_blocks=2, pred_attr="pressure")
+
+            # Move the nodes of a template mesh
+            cfg = SimpleGraphDecoderConfig(protocol="update", pred_attr="coords", zero_init=True)
+
+            cfg.save("my_config.json")
+            loaded_cfg = SimpleGraphDecoderConfig.load("my_config.json")
     """
 
     n_blocks: int = 1
     block_cfg: GraphConvBlockConfig = field(default_factory=GraphConvBlockConfig)
-    protocol: str = "update"
+    protocol: str = "predict"
     pred_attr: str = "x"
-    pred_channels: list[int] = None
-    include_ids: list[str] = None
-    exclude_ids: list[str] = None
+    pred_channels: list[int] | None = None
+    include_ids: list[str] | None = None
+    exclude_ids: list[str] | None = None
     coord_scale: float | str | None = "auto"
     zero_init: bool = False

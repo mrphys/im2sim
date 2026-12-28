@@ -14,8 +14,10 @@
 # limitations under the License.
 # ==============================================================================
 
+import difflib
 import inspect
 import re
+import warnings
 from collections.abc import Callable
 from copy import copy
 from typing import Any
@@ -26,7 +28,6 @@ import torch_geometric.nn as gnn
 
 
 def make_registry(lib: Any, regex: Callable):
-
     if lib is None:
         registry = NormalizedDict({})
     else:
@@ -51,17 +52,23 @@ def normalize_key(key: str) -> str:
 class NormalizedDict:
     def __init__(self, data: dict):
         self._data = {}
+        self._names = {}
         for key, val in data.items():
             self[key] = val
 
     def __setitem__(self, key, value):
         self._data[normalize_key(key)] = value
+        self._names[normalize_key(key)] = key
 
     def __getitem__(self, key):
         return self._data[normalize_key(key)]
 
     def __contains__(self, key):
         return normalize_key(key) in self._data
+
+    def names(self):
+        """The keys as they were given."""
+        return self._names.values()
 
     def keys(self):
         return self._data.keys()
@@ -107,12 +114,56 @@ class UnsupportedTemporalLayerError(ValueError):
     pass
 
 
-class InvalidBlockConfigError(ValueError, AssertionError):
-    """
-    A block config is invalid. Also an `AssertionError`, which older versions raised (with `assert`),
-    so existing `except AssertionError` handlers keep working, but unlike `assert` it is not
-    stripped by `python -O`.
-    """
+class InvalidBlockConfigError(ValueError):
+    """A block config is invalid."""
+
+
+COMBINE_TYPES = ("add", "concat", "multiply", "average")
+
+
+def unknown_name_message(kind: str, name: Any, valid) -> str:
+    """Error message for a name that is not in `valid`, with the closest match or all valid names."""
+    valid = sorted(set(valid))
+    matches = difflib.get_close_matches(str(name).lower(), [v.lower() for v in valid], n=1)
+    match = next((v for v in valid if matches and v.lower() == matches[0]), None)
+    hint = f" Did you mean '{match}'?" if match else ""
+    shown = f" Valid names: {', '.join(valid)}." if len(valid) <= 40 else ""
+    return f"Unknown {kind} '{name}'.{hint}{shown}"
+
+
+def check_combine_type(argument: str, value: str) -> str:
+    """Check a `residual_type` or `fusion_type`, and return it in lower case."""
+    normalized = str(value).strip().lower()
+    if normalized not in COMBINE_TYPES:
+        raise ValueError(unknown_name_message(argument, value, COMBINE_TYPES))
+    return normalized
+
+
+def warn_if_relu_before(cfg):
+    """Warn if a block config applies a ReLU directly before a sigmoid or softmax."""
+    if (
+        isinstance(cfg.activation, str)
+        and isinstance(cfg.out_activation, str)
+        and cfg.activation.lower() == "relu"
+        and cfg.out_activation.lower() in {"sigmoid", "softmax"}
+    ):
+        warnings.warn(
+            f"activation='{cfg.activation}' is applied before "
+            f"out_activation='{cfg.out_activation}', which then never sees negative values (a "
+            "sigmoid cannot go below 0.5). Set activation=None for an output block.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
+def to_per_axis(voxel_size: float | tuple[float, ...], n_axes: int = 3) -> tuple[float, ...]:
+    """One value per axis, from a single number or a sequence with `n_axes` values."""
+    if isinstance(voxel_size, (int, float)):
+        return (float(voxel_size),) * n_axes
+    voxel_size = tuple(float(v) for v in voxel_size)
+    if len(voxel_size) != n_axes:
+        raise ValueError(f"voxel_size must be one number or {n_axes}, got {len(voxel_size)}.")
+    return voxel_size
 
 
 def register_with_ranks(base_name, ranks=(1, 2, 3), register=register_image_layer):
@@ -188,8 +239,9 @@ def get_image_layer(name: str, rank: int, temporal: bool = False) -> torch.nn.Mo
         try:
             layer_class = IMAGE_LAYERS[name]
         except KeyError:
+            names = {re.sub(r"[123]d$", "", n) for n in IMAGE_LAYERS.names()}
             raise ValueError(
-                f"Layer {name} with rank {rank} not found in PyTorch layers registry"
+                unknown_name_message(f"rank {rank} image layer", name, names)
             ) from None
 
     return layer_class
@@ -213,6 +265,8 @@ def get_activation(name: str | None) -> torch.nn.Module:
     if name is None:
         return torch.nn.Identity()
 
+    if name not in ACTIVATIONS:
+        raise ValueError(unknown_name_message("activation", name, ACTIVATIONS.names()))
     activation = ACTIVATIONS[name]
 
     if activation is torch.nn.Softmax:
@@ -289,7 +343,6 @@ class GraphIdentity(torch.nn.Module):
 def get_graph_layer(
     name: str, args: list[Any] = None, kwargs: dict[str, Any] = None
 ) -> torch.nn.Module:
-
     if name is None:
         return GraphIdentity()
 
@@ -303,7 +356,9 @@ def get_graph_layer(
     elif name in PYG_LAYERS:
         module = PyG_Wrapper(PYG_LAYERS[name](*args, **kwargs))
     else:
-        raise ValueError(f"Layer {name} not found in graph layers registry")
+        raise ValueError(
+            unknown_name_message("graph layer", name, [*GRAPH_LAYERS.names(), *PYG_LAYERS.names()])
+        )
 
     return module
 

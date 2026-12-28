@@ -50,7 +50,21 @@ def transform_from_fn(
     channel_dim: int = -1,
     name: str = None,
 ) -> Transform:
+    """
+    Factory function to create a transform from any function. It cannot be inverted or saved.
 
+    Args:
+        fn (Callable): Function that takes a tensor and returns a tensor.
+        keys (list): List of keys to which the function will be applied.
+        attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
+        channels (list, optional): List of channels to which the function will be applied. Defaults to None.
+        per_channel (bool, optional): Whether to apply the function per channel. Defaults to False.
+        channel_dim (int, optional): Dimension of the channel axis. Defaults to -1.
+        name (str, optional): Name of the transform. Defaults to None.
+
+    Returns:
+        Transform: An instance of `im2sim.data.Transform` that applies the function.
+    """
     return Transform(
         op=FnOp(fn),
         keys=keys,
@@ -127,7 +141,7 @@ def RangeNorm(
         Transform: An instance of `im2sim.data.Transform` configured with the RangeNorm operation.
     """
     return Transform(
-        op=RangeNormOp(a=low, b=high),
+        op=RangeNormOp(low=low, high=high),
         keys=keys,
         attr=attr,
         channels=channels,
@@ -280,7 +294,7 @@ def FitRangeNorm(
         Transform: An instance of `im2sim.data.Transform` configured with the fittable range normalization operation.
     """
     return Transform(
-        op=FitRangeNormOp(a=low, b=high),
+        op=FitRangeNormOp(low=low, high=high),
         keys=keys,
         attr=attr,
         channels=channels,

@@ -20,10 +20,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from im2sim.utils import api_util
 
-
-@api_util.export("losses.SSIMLoss")
 class SSIMLoss(nn.Module):
     r"""Structural Similarity Index Measure (SSIM) loss.
 
@@ -350,15 +347,15 @@ class SSIMLoss(nn.Module):
 
     def forward(
         self,
-        y_pred: Tensor,
         y_true: Tensor,
+        y_pred: Tensor,
     ) -> Tensor:
         """Calculate `1 - SSIM`."""
         if y_pred.shape != y_true.shape:
             raise ValueError(
-                "y_pred and y_true must have identical shapes. "
-                f"Got {tuple(y_pred.shape)} and "
-                f"{tuple(y_true.shape)}."
+                "y_true and y_pred must have identical shapes. "
+                f"Got {tuple(y_true.shape)} and "
+                f"{tuple(y_pred.shape)}."
             )
 
         batch_dims, image_dims = self._resolve_dims(y_true)

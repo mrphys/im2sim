@@ -15,8 +15,8 @@
 # ==============================================================================
 
 import torch
-import torch.nn.functional as F
 
+from im2sim.losses.mesh import _batch_vector, mean_per_graph
 from im2sim.utils.pyg_ops import knn_interpolate
 
 
@@ -24,6 +24,7 @@ class KnnFeatureLoss(torch.nn.Module):
     """
     Computes the loss between features of two graphs using k-nearest neighbors interpolation based on their coordinates.
     This loss can be used to compare the features of a predicted graph against a ground truth graph when they are not in point-to-point correspondence.
+    It is computed for each graph and averaged over the batch, so every graph counts the same.
 
     Args:
         mode (str): The type of loss to compute. Options are 'l1' for L1 loss and 'l2' for L2 loss. Default is 'l1'.
@@ -46,14 +47,9 @@ class KnnFeatureLoss(torch.nn.Module):
             raise ValueError("Both true_graph and pred_graph must have 'coords' attribute.")
 
         if not hasattr(true_graph, self.attr) or not hasattr(pred_graph, self.attr):
-            raise ValueError(
-                f"Both true_graph and pred_graph must have '{self.attr}' attribute."
-            )
+            raise ValueError(f"Both true_graph and pred_graph must have '{self.attr}' attribute.")
 
-        if (
-            getattr(true_graph, self.attr) is None
-            or getattr(pred_graph, self.attr) is None
-        ):
+        if getattr(true_graph, self.attr) is None or getattr(pred_graph, self.attr) is None:
             raise ValueError(
                 f"Both true_graph and pred_graph must have non-None '{self.attr}' attribute."
             )
@@ -68,16 +64,11 @@ class KnnFeatureLoss(torch.nn.Module):
             f1 = getattr(true_graph, self.attr)
             f2 = getattr(pred_graph, self.attr)
 
-        if not hasattr(true_graph, "batch") or not hasattr(pred_graph, "batch"):
-            b1 = torch.zeros(c1.size(0), dtype=torch.long, device=c1.device)
-            b2 = torch.zeros(c2.size(0), dtype=torch.long, device=c2.device)
-        else:
-            b1 = true_graph.batch
-            b2 = pred_graph.batch
+        b1, b2 = _batch_vector(true_graph), _batch_vector(pred_graph)
 
         f1_interp = knn_interpolate(f1, c1, c2, b1, b2, k=self.k)
 
-        if self.mode == "l1":
-            return F.l1_loss(f1_interp, f2)
-        else:
-            return F.mse_loss(f1_interp, f2)
+        difference = f1_interp - f2
+        error = difference.abs() if self.mode == "l1" else difference**2
+        error = error.flatten(1).mean(dim=1)
+        return mean_per_graph(error, b2, int(b2.max()) + 1).mean()

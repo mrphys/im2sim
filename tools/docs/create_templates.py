@@ -23,7 +23,6 @@ ROOT_PATH = os.path.join(DOCS_PATH, '..', '..')
 
 sys.path.insert(0, ROOT_PATH)
 
-from im2sim.utils import api_util
 
 
 CLASS_TEMPLATE = string.Template(
@@ -44,7 +43,6 @@ FUNCTION_TEMPLATE = string.Template(
 .. auto{{ objtype }}:: {{ objname }}
 """)
 
-# NAMESPACES = api_util.get_submodule_names()
 code_path = os.path.join(ROOT_PATH, "im2sim")
 
 NAMESPACES = [

@@ -15,16 +15,16 @@
 # ==============================================================================
 
 
-from copy import deepcopy
 from dataclasses import dataclass, field
 
-from im2sim.configs.core import Config, LayerConfig, register_config
+from im2sim.configs.core import LayerConfig, preset, register_config
 from im2sim.configs.image_blocks import ImageConvBlockConfig
+from im2sim.configs.unet_base import UNetConfigBase
 
 
 @register_config
 @dataclass
-class ReverseHalfUNetConfig(Config):
+class ReverseHalfUNetConfig(UNetConfigBase):
     """
     Configuration class for the ReverseHalfUNet model (see `im2sim.models.ReverseHalfUNet`).
 
@@ -231,46 +231,7 @@ class ReverseHalfUNetConfig(Config):
 
     _reversed_fields = ("decoder_block_cfg", "upsample_cfg")
 
-    def __post_init__(self):
-
-        L = self.n_levels
-
-        # stem block configs
-        if self.stem_block_cfg is None:
-            self.stem_block_cfg = deepcopy(self.block_cfg)
-            self.stem_block_cfg = self.stem_block_cfg.to_single_block()
-
-        # Decoder configs
-        if self.decoder_block_cfg is None:
-            self.decoder_block_cfg = [deepcopy(self.block_cfg) for _ in range(L)]
-        elif isinstance(self.decoder_block_cfg, ImageConvBlockConfig):
-            self.decoder_block_cfg = [deepcopy(self.decoder_block_cfg) for _ in range(L)]
-        else:
-            assert len(self.decoder_block_cfg) == L, (
-                f"Length of decoder_block_cfg ({len(self.decoder_block_cfg)}) must be equal to number of levels ({L})"
-            )
-        self.decoder_block_cfg = list(reversed(self.decoder_block_cfg))
-
-        if self.out_block_cfg is None:
-            self.out_block_cfg = deepcopy(self.block_cfg).to_single_conv()
-            self.out_block_cfg.conv_cfg.kwargs.update({"kernel_size": 1, "stride": 1, "padding": 0})
-            self.out_block_cfg.out_activation = self.out_activation
-
-        if isinstance(self.pool_cfg, LayerConfig):
-            self.pool_cfg = [deepcopy(self.pool_cfg) for _ in range(L - 1)]
-        else:
-            assert len(self.pool_cfg) == L - 1, (
-                f"Length of pool_cfg ({len(self.pool_cfg)}) must be equal to levels - 1 ({L - 1})"
-            )
-
-        if isinstance(self.upsample_cfg, LayerConfig):
-            self.upsample_cfg = [deepcopy(self.upsample_cfg) for _ in range(L - 1)]
-        else:
-            assert len(self.upsample_cfg) == L - 1, (
-                f"Length of upsample_cfg ({len(self.upsample_cfg)}) must be equal to levels - 1 ({L - 1})"
-            )
-        self.upsample_cfg = list(reversed(self.upsample_cfg))
-
+    @preset
     def add_input_residual(self):
         """
         Apply an input residual connection (see `ImageConvBlockConfig.add_input_residual()`) to the decoder blocks.
@@ -283,7 +244,7 @@ class ReverseHalfUNetConfig(Config):
             since the other decoder blocks receive more channels than they output.
         """
 
-        if self.fusion_type.strip().lower() == "add":
+        if self.fusion_type.strip().lower() != "concat":
             decoder_blocks = self.decoder_block_cfg
         else:
             # decoder_block_cfg is stored highest resolution first
@@ -294,6 +255,20 @@ class ReverseHalfUNetConfig(Config):
 
         return self
 
+    @preset
+    def add_conv1_residual(self):
+        """
+        Apply a residual connection from the first to the last convolutional layer of every decoder block (see `ImageConvBlockConfig.add_conv1_residual()`).
+
+        Note:
+            This needs at least 2 convolutional layers per block. The depth of blocks with only one is set to 2.
+        """
+        for block in self.decoder_block_cfg:
+            block.depth = max(2, block.depth)
+            block.add_conv1_residual()
+        return self
+
+    @preset
     def dilate_bottleneck(self, dilation: int = 2):
         """
         Apply dilated convolutions to the bottleneck (lowest resolution) block in the ReverseHalfUNet configuration.
@@ -306,6 +281,7 @@ class ReverseHalfUNetConfig(Config):
         self.decoder_block_cfg[-1] = self.decoder_block_cfg[-1].dilate_convs(dilation)
         return self
 
+    @preset
     def double_bottleneck(self):
         """
         Apply a double bottleneck configuration to the ReverseHalfUNet.
@@ -315,6 +291,7 @@ class ReverseHalfUNetConfig(Config):
         self.decoder_block_cfg[-1].depth = self.decoder_block_cfg[-1].depth * 2
         return self
 
+    @preset
     def reconstruction_mode(self):
         """
         Apply a reconstruction preset to all blocks in the ReverseHalfUNet configuration.
@@ -330,7 +307,14 @@ class ReverseHalfUNetConfig(Config):
             d = d.reconstruction_mode()
         return self
 
+    @preset
     def segmentation_mode(self):
+        """
+        Apply the parts of the segmentation presets that do not depend on the number of classes.
+
+        The output block gives logits, without an activation. Use `single_class_segmentation_mode()` or
+        `multiclass_segmentation_mode()` to get probabilities.
+        """
         self.out_block_cfg.out_activation = None
         self.out_block_cfg = self.out_block_cfg.segmentation_mode()
         # The output block produces the logits: normalising them (per instance) forces a zero
@@ -340,6 +324,7 @@ class ReverseHalfUNetConfig(Config):
             d = d.segmentation_mode()
         return self
 
+    @preset
     def single_class_segmentation_mode(self):
         """
         Apply a single-class segmentation preset to all blocks in the ReverseHalfUNet configuration.
@@ -351,6 +336,7 @@ class ReverseHalfUNetConfig(Config):
         self.out_block_cfg.out_activation = "sigmoid"
         return self
 
+    @preset
     def multiclass_segmentation_mode(self):
         """
         Apply a multi-class segmentation preset to all blocks in the ReverseHalfUNet configuration.
@@ -362,6 +348,7 @@ class ReverseHalfUNetConfig(Config):
         self.out_block_cfg.out_activation = "softmax"
         return self
 
+    @preset
     def to_depthwise_separable(self):
         """
         Apply a depthwise separable convolution (see `im2sim.layers.DepthwiseSeparableConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
@@ -371,6 +358,7 @@ class ReverseHalfUNetConfig(Config):
             d.conv_cfg.name = "DepthwiseSeparableConv"
         return self
 
+    @preset
     def to_ghost_depthwise(self):
         """
         Apply a ghost depthwise convolution (see `im2sim.layers.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
@@ -380,6 +368,7 @@ class ReverseHalfUNetConfig(Config):
             d.conv_cfg.name = "GhostConv"
         return self
 
+    @preset
     def to_ghost_depthwise_separable(self):
         """
         Apply a ghost depthwise separable convolution (see `im2sim.layers.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
@@ -391,6 +380,7 @@ class ReverseHalfUNetConfig(Config):
             d.conv_cfg.kwargs["separable"] = True
         return self
 
+    @preset
     def add_eca(self):
         """
         Apply an Efficient Channel Attention (ECA) (see `im2sim.layers.EfficientChannelAttn`) preset to all decoder blocks in the ReverseHalfUNet configuration.
@@ -400,6 +390,7 @@ class ReverseHalfUNetConfig(Config):
 
         return self
 
+    @preset
     def add_se(self):
         """
         Apply a Squeeze-and-Excitation (SE) (see `im2sim.layers.SqueezeExcite`) preset to all decoder blocks in the ReverseHalfUNet configuration.

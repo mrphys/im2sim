@@ -7,7 +7,7 @@ eps = 1e-8
 
 def test_normtorange_basic():
     x = np.array([0, 5, 10])
-    result = normtorange(x, min=0, max=10, a=0, b=1)
+    result = normtorange(x, min=0, max=10, low=0, high=1)
     expected = np.array([0.0, 0.5, 1.0])
     assert np.allclose(result, expected)
 
@@ -21,14 +21,14 @@ def test_normtorange_auto_min_max():
 
 def test_normtorange_custom_range():
     x = np.array([0, 5, 10])
-    result = normtorange(x, min=0, max=10, a=-1, b=1)
+    result = normtorange(x, min=0, max=10, low=-1, high=1)
     expected = np.array([-1.0, 0.0, 1.0])
     assert np.allclose(result, expected)
 
 
 def test_inv_normtorange_basic():
     x = np.array([0.0, 0.5, 1.0])
-    result = inv_normtorange(x, min=0, max=10, a=0, b=1)
+    result = inv_normtorange(x, min=0, max=10, low=0, high=1)
     expected = np.array([0, 5, 10])
     assert np.allclose(result, expected)
 

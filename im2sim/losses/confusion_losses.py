@@ -19,8 +19,6 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor, nn
 
-from im2sim.utils import api_util
-
 
 @dataclass
 class ConfusionMatrix:
@@ -202,7 +200,6 @@ class ConfusionLoss(nn.Module):
         raise ValueError(f"Unknown reduction: {self.reduction}")
 
 
-@api_util.export("losses.FocalTverskyLoss")
 class FocalTverskyLoss(ConfusionLoss):
     r"""Focal Tversky loss.
 
@@ -316,7 +313,6 @@ class FocalTverskyLoss(ConfusionLoss):
         return base.pow(self.gamma)
 
 
-@api_util.export("losses.TverskyLoss")
 class TverskyLoss(FocalTverskyLoss):
     r"""Tversky loss.
 
@@ -393,7 +389,6 @@ class TverskyLoss(FocalTverskyLoss):
         )
 
 
-@api_util.export("losses.DiceLoss")
 class DiceLoss(TverskyLoss):
     r"""Dice loss, also known as F1 loss.
 
@@ -457,7 +452,6 @@ class DiceLoss(TverskyLoss):
         )
 
 
-@api_util.export("losses.IoULoss")
 class IoULoss(TverskyLoss):
     r"""Intersection over Union (IoU) or Jaccard loss.
 

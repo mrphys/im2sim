@@ -121,3 +121,18 @@ class StructVNConfig(Config):
     exclude_ids: list[str] | None = None
     coord_scale: float | str | None = "auto"
     zero_init: bool = False
+
+    _renamed_fields = {
+        "pred_feature_key": "pred_attr",
+        "pred_feature_channels": "pred_channels",
+    }
+
+    @classmethod
+    def from_dict(cls, data):
+        """
+        Reconstruct a config object from a dictionary.
+
+        Dictionaries saved by version 0.1.0 have no `coord_scale`. They get `None`, because their models
+        were trained without scaling.
+        """
+        return super().from_dict({"coord_scale": None, **data})

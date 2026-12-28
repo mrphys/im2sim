@@ -107,16 +107,14 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
                     f"coord_scale must be a number, 'auto' or None, got '{coord_scale}'."
                 )
             if pred_attr != "coords":
-                raise ValueError(
-                    f"coord_scale needs pred_attr='coords', got '{pred_attr}'."
-                )
+                raise ValueError(f"coord_scale needs pred_attr='coords', got '{pred_attr}'.")
             if not coord_scale > 0:
                 raise ValueError(f"coord_scale must be positive, got {coord_scale}.")
 
         if include_ids is not None and exclude_ids is not None:
-            print(
-                "Warning: Both include_ids and exclude_ids are provided. "
-                "Only include_ids will be used."
+            warnings.warn(
+                "Both include_ids and exclude_ids are given. Only include_ids is used.",
+                stacklevel=2,
             )
 
         self.module = module
@@ -221,9 +219,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         """Write the module output into the output graph."""
 
     def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
-        graph, out_graph, selected_nodes, pred_channels, coord_scale = self._prepare_graph(
-            graph
-        )
+        graph, out_graph, selected_nodes, pred_channels, coord_scale = self._prepare_graph(graph)
 
         output = self.module(graph)
         # under autocast the module can return half precision
@@ -288,7 +284,6 @@ class GraphUpdater(_GraphFeatureWrapper):
         selected_nodes: torch.Tensor,
         pred_channels: list[int],
     ) -> pyg.data.Data:
-
         out_graph[self.pred_attr][
             selected_nodes[:, None],
             pred_channels,
@@ -346,7 +341,6 @@ class GraphPredictor(_GraphFeatureWrapper):
         selected_nodes: torch.Tensor,
         pred_channels: list[int],
     ) -> pyg.data.Data:
-
         out_graph[self.pred_attr][
             selected_nodes[:, None],
             pred_channels,

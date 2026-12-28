@@ -22,6 +22,7 @@ import torch_geometric as pyg
 from im2sim.configs.graph_decoder import SimpleGraphDecoderConfig
 from im2sim.layers.graph_blocks import GraphConvBlock
 from im2sim.models.gnn_wrappers import GNN_PROTOCOLS
+from im2sim.utils.layer_util import unknown_name_message
 
 
 class SimpleGraphDecoder(torch.nn.Module):
@@ -79,6 +80,8 @@ class SimpleGraphDecoder(torch.nn.Module):
             for parameter in self._output_layer(module).parameters():
                 torch.nn.init.zeros_(parameter)
 
+        if cfg.protocol not in GNN_PROTOCOLS:
+            raise ValueError(unknown_name_message("protocol", cfg.protocol, GNN_PROTOCOLS))
         self.decoder = GNN_PROTOCOLS[cfg.protocol](
             module=module,
             in_channels=in_channels,

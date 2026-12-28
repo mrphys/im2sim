@@ -29,6 +29,12 @@ def _batch_vector(graph) -> torch.Tensor:
     return batch
 
 
+def mean_per_graph(values, batch, n_graphs):
+    """Mean of `values` for each graph, of shape `[n_graphs]`. It is 0 for graphs without values."""
+    total = values.new_zeros(n_graphs).index_add(0, batch, values)
+    return total / torch.bincount(batch, minlength=n_graphs).clamp(min=1)
+
+
 def compute_edge_lengths(points: torch.Tensor, edges: torch.Tensor) -> torch.Tensor:
     """
     Computes the Euclidean length of each edge in a mesh.
@@ -286,10 +292,7 @@ def _aspect_ratio(x, cells, batch=None):
     aspect_ratio = distances.max(0).values / distances.mean(0).clamp(min=1e-8)
     if batch is None:
         return aspect_ratio.mean()
-    n_graphs = int(batch.max()) + 1
-    cell_batch = batch[cells[0]]
-    total = aspect_ratio.new_zeros(n_graphs).index_add(0, cell_batch, aspect_ratio)
-    return total / torch.bincount(cell_batch, minlength=n_graphs).clamp(min=1)
+    return mean_per_graph(aspect_ratio, batch[cells[0]], int(batch.max()) + 1)
 
 
 class FaceNormalLoss(MeshLoss):
@@ -456,26 +459,3 @@ def inversion_loss(x, cells, template_volumes, min_fraction=0.1):
         )
     volumes = (tet_det(x, cells) / 6.0).reshape(-1, n_template)
     return F.relu(min_fraction - volumes / template_volumes.to(volumes)).mean()
-
-
-if __name__ == "__main__":
-    from torch_geometric.data import Data
-
-    # Create a simple tetrahedral mesh graph
-    coords = torch.tensor(
-        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.5, 1.0, 0.0], [0.5, 0.5, 1.0]], dtype=torch.float32
-    )
-    edge_index = torch.tensor([[0, 1, 2, 3], [1, 2, 3, 0]], dtype=torch.long)
-    cells = torch.tensor([[0, 1, 2, 3]], dtype=torch.long).T
-
-    graph = Data(coords=coords, edge_index=edge_index, cells=cells)
-
-    # Create a predicted graph with inverted tetrahedron
-    pred_coords = torch.tensor(
-        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.5, -1.0, 0.0], [0.5, -0.5, -1.0]], dtype=torch.float32
-    )
-    pred_graph = Data(coords=pred_coords, edge_index=edge_index, cells=cells)
-
-    # Compute inversion loss
-    inv_loss = EdgeLengthDeviationLoss(supervised=True)
-    loss_value = inv_loss(graph, pred_graph=pred_graph)

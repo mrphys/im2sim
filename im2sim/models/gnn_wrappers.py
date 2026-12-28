@@ -52,12 +52,12 @@ def _get_selected_nodes(
 
     def get_ids_from_keys(keys):
         ids = []
-        for id_key in keys:
-            if id_key in graph:
-                _warn_if_not_offset_in_batch(graph, id_key)
-                ids.append(graph[id_key])
+        for id_attr in keys:
+            if id_attr in graph:
+                _warn_if_not_offset_in_batch(graph, id_attr)
+                ids.append(graph[id_attr])
             else:
-                raise ValueError(f"ID key '{id_key}' not found in graph.")
+                raise ValueError(f"ID key '{id_attr}' not found in graph.")
         return torch.cat(ids, dim=0).unique()
 
     if include_ids is not None:
@@ -80,7 +80,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
     Base class for graph feature wrappers.
 
     The wrapped module is applied to a graph and its output is written to
-    ``graph.<pred_feature_key>`` for the selected nodes and channels.
+    ``graph.<pred_attr>`` for the selected nodes and channels.
 
     Subclasses define how the predicted values are written.
     """
@@ -90,8 +90,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         module: torch.nn.Module,
         in_channels: int,
         out_channels: int,
-        pred_feature_key: str = "x",
-        pred_feature_channels: list[int] | None = None,
+        pred_attr: str = "x",
+        pred_channels: list[int] | None = None,
         include_ids: list[str] | None = None,
         exclude_ids: list[str] | None = None,
         coord_scale: float | str | None = "auto",
@@ -99,16 +99,16 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         super().__init__()
 
         if coord_scale == "auto":
-            if pred_feature_key != "coords":
+            if pred_attr != "coords":
                 coord_scale = None  # nothing to scale
         elif coord_scale is not None:
             if isinstance(coord_scale, str):
                 raise ValueError(
                     f"coord_scale must be a number, 'auto' or None, got '{coord_scale}'."
                 )
-            if pred_feature_key != "coords":
+            if pred_attr != "coords":
                 raise ValueError(
-                    f"coord_scale needs pred_feature_key='coords', got '{pred_feature_key}'."
+                    f"coord_scale needs pred_attr='coords', got '{pred_attr}'."
                 )
             if not coord_scale > 0:
                 raise ValueError(f"coord_scale must be positive, got {coord_scale}.")
@@ -122,8 +122,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         self.module = module
         self.in_channels = in_channels
         self.out_channels = out_channels
-        self.pred_feature_key = pred_feature_key
-        self.pred_feature_channels = pred_feature_channels
+        self.pred_attr = pred_attr
+        self.pred_channels = pred_channels
         self.include_ids = include_ids
         self.exclude_ids = exclude_ids
         self.coord_scale = coord_scale
@@ -145,7 +145,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
 
     def _prepare_graph(
         self,
-        in_graph: pyg.data.Data,
+        graph: pyg.data.Data,
     ) -> tuple[pyg.data.Data, pyg.data.Data, torch.Tensor, list[int], torch.Tensor | float | None]:
         """
         Prepare the input and output graphs before applying the module.
@@ -157,33 +157,33 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
                 Clone of the input graph that will receive the result.
             selected_nodes:
                 Node indices to update.
-            pred_feature_channels:
+            pred_channels:
                 Channels to update.
             coord_scale:
                 Scale of the coordinates, or `None`.
         """
-        graph = in_graph.clone()
-        out_graph = in_graph.clone()
+        graph = graph.clone()
+        out_graph = graph.clone()
 
         # Create the prediction feature if it does not already exist.
-        if self.pred_feature_key not in graph:
-            graph[self.pred_feature_key] = torch.zeros(
+        if self.pred_attr not in graph:
+            graph[self.pred_attr] = torch.zeros(
                 (graph.num_nodes, self.out_channels),
                 device=graph.x.device,
                 dtype=graph.x.dtype,
             )
 
-            out_graph[self.pred_feature_key] = torch.zeros(
+            out_graph[self.pred_attr] = torch.zeros(
                 (graph.num_nodes, self.out_channels),
                 device=graph.x.device,
                 dtype=graph.x.dtype,
             )
 
         # Determine which prediction channels are being operated on.
-        if self.pred_feature_channels is None:
-            pred_feature_channels = list(range(self.out_channels))
+        if self.pred_channels is None:
+            pred_channels = list(range(self.out_channels))
         else:
-            pred_feature_channels = self.pred_feature_channels
+            pred_channels = self.pred_channels
 
         # Determine which nodes are being operated on.
         selected_nodes = _get_selected_nodes(
@@ -196,8 +196,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
 
         # If predicting/updating a feature other than x, provide the
         # selected existing feature channels as input to the module.
-        if self.pred_feature_key != "x":
-            features = graph[self.pred_feature_key][:, pred_feature_channels]
+        if self.pred_attr != "x":
+            features = graph[self.pred_attr][:, pred_channels]
             if coord_scale is not None:
                 features = features / coord_scale
             graph.x = torch.cat([graph.x, features], dim=-1)
@@ -206,7 +206,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
             graph,
             out_graph,
             selected_nodes,
-            pred_feature_channels,
+            pred_channels,
             coord_scale,
         )
 
@@ -216,18 +216,18 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         out_graph: pyg.data.Data,
         output: torch.Tensor,
         selected_nodes: torch.Tensor,
-        pred_feature_channels: list[int],
+        pred_channels: list[int],
     ) -> pyg.data.Data:
         """Write the module output into the output graph."""
 
-    def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
-        graph, out_graph, selected_nodes, pred_feature_channels, coord_scale = self._prepare_graph(
-            in_graph
+    def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
+        graph, out_graph, selected_nodes, pred_channels, coord_scale = self._prepare_graph(
+            graph
         )
 
         output = self.module(graph)
         # under autocast the module can return half precision
-        output.x = output.x.to(out_graph[self.pred_feature_key].dtype)
+        output.x = output.x.to(out_graph[self.pred_attr].dtype)
         if coord_scale is not None:
             output.x = output.x * coord_scale
 
@@ -235,7 +235,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
             out_graph,
             output,
             selected_nodes,
-            pred_feature_channels,
+            pred_channels,
         )
 
 
@@ -245,9 +245,9 @@ class GraphUpdater(_GraphFeatureWrapper):
 
     The update is:
 
-        graph.<pred_feature_key>[selected_nodes, pred_feature_channels] += module(graph).x[selected_nodes]
+        graph.<pred_attr>[selected_nodes, pred_channels] += module(graph).x[selected_nodes]
 
-    If ``pred_feature_key`` does not exist, it is initialized to zeros. If ``pred_feature_key`` is not
+    If ``pred_attr`` does not exist, it is initialized to zeros. If ``pred_attr`` is not
     ``'x'``, the current values of the updated channels are concatenated to ``graph.x`` before it is
     passed to the module.
 
@@ -261,10 +261,10 @@ class GraphUpdater(_GraphFeatureWrapper):
         out_channels:
             Number of output channels of the module.
 
-        pred_feature_key:
+        pred_attr:
             Graph attribute containing the features to update.
 
-        pred_feature_channels:
+        pred_channels:
             Channels of the feature to update. If ``None``, all channels
             are used.
 
@@ -278,7 +278,7 @@ class GraphUpdater(_GraphFeatureWrapper):
         coord_scale:
             Coordinates are divided by it before they enter the module, and the module's output is
             multiplied by it. ``"auto"`` uses the largest absolute coordinate of each graph, and
-            ``None`` turns scaling off. Only used with ``pred_feature_key="coords"``.
+            ``None`` turns scaling off. Only used with ``pred_attr="coords"``.
     """
 
     def _write_output(
@@ -286,12 +286,12 @@ class GraphUpdater(_GraphFeatureWrapper):
         out_graph: pyg.data.Data,
         output: torch.Tensor,
         selected_nodes: torch.Tensor,
-        pred_feature_channels: list[int],
+        pred_channels: list[int],
     ) -> pyg.data.Data:
 
-        out_graph[self.pred_feature_key][
+        out_graph[self.pred_attr][
             selected_nodes[:, None],
-            pred_feature_channels,
+            pred_channels,
         ] += output.x[selected_nodes]
 
         return out_graph
@@ -303,9 +303,9 @@ class GraphPredictor(_GraphFeatureWrapper):
 
     The prediction is:
 
-        graph.<pred_feature_key>[selected_nodes, pred_feature_channels] = module(graph).x[selected_nodes]
+        graph.<pred_attr>[selected_nodes, pred_channels] = module(graph).x[selected_nodes]
 
-    If ``pred_feature_key`` does not exist, it is initialized to zeros. If ``pred_feature_key`` is not
+    If ``pred_attr`` does not exist, it is initialized to zeros. If ``pred_attr`` is not
     ``'x'``, the current values of the predicted channels are concatenated to ``graph.x`` before it is
     passed to the module.
 
@@ -319,10 +319,10 @@ class GraphPredictor(_GraphFeatureWrapper):
         out_channels:
             Number of output channels of the module.
 
-        pred_feature_key:
+        pred_attr:
             Graph attribute containing the features to predict.
 
-        pred_feature_channels:
+        pred_channels:
             Channels of the feature to predict. If ``None``, all channels
             are used.
 
@@ -336,7 +336,7 @@ class GraphPredictor(_GraphFeatureWrapper):
         coord_scale:
             Coordinates are divided by it before they enter the module, and the module's output is
             multiplied by it. ``"auto"`` uses the largest absolute coordinate of each graph, and
-            ``None`` turns scaling off. Only used with ``pred_feature_key="coords"``.
+            ``None`` turns scaling off. Only used with ``pred_attr="coords"``.
     """
 
     def _write_output(
@@ -344,12 +344,12 @@ class GraphPredictor(_GraphFeatureWrapper):
         out_graph: pyg.data.Data,
         output: torch.Tensor,
         selected_nodes: torch.Tensor,
-        pred_feature_channels: list[int],
+        pred_channels: list[int],
     ) -> pyg.data.Data:
 
-        out_graph[self.pred_feature_key][
+        out_graph[self.pred_attr][
             selected_nodes[:, None],
-            pred_feature_channels,
+            pred_channels,
         ] = output.x[selected_nodes]
 
         return out_graph

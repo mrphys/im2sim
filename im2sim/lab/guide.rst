@@ -53,7 +53,7 @@ The calling convention is detected from the model; pass ``kind=`` (``"pyg_xe"``,
 ``"graph"``, ``"im2sim"``) or ``call_fn=`` to override it. Notes:
 
 * Experiments inject their test signals into ``graph.<input_key>`` (``x`` by default).
-* im2sim decoders with ``pred_feature_key="x"`` write into the *existing* ``x`` channels, so the
+* im2sim decoders with ``pred_attr="x"`` write into the *existing* ``x`` channels, so the
   output has as many channels as the input. For another output width predict into another key
   (e.g. ``"cfd"``) and set ``output_key``.
 * ``hidden_states`` hooks ``MessagePassing`` layers by default; pass ``hidden_filter`` to choose

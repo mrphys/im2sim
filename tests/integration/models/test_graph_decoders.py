@@ -37,7 +37,7 @@ def test_update_protocol(graph, block_cfg):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="update",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -64,7 +64,7 @@ def test_predict_protocol(graph, block_cfg):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -95,7 +95,7 @@ def test_projected_features_are_used(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -132,7 +132,7 @@ def test_projected_features_have_correct_number_of_nodes(
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -149,14 +149,14 @@ def test_projected_features_have_correct_number_of_nodes(
 
 
 def test_predict_selected_channels(graph):
-    """Only pred_feature_channels are replaced by the predictor."""
+    """Only pred_channels are replaced by the predictor."""
 
     graph.pred = torch.randn(6, 6)
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="pred",
-        pred_feature_channels=[1, 3],
+        pred_attr="pred",
+        pred_channels=[1, 3],
     )
 
     decoder = SimpleGraphDecoder(
@@ -185,14 +185,14 @@ def test_predict_selected_channels(graph):
 
 
 def test_update_selected_channels(graph):
-    """Only pred_feature_channels are updated by the updater."""
+    """Only pred_channels are updated by the updater."""
 
     graph.pred = torch.randn(6, 6)
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="update",
-        pred_feature_key="pred",
-        pred_feature_channels=[1, 3],
+        pred_attr="pred",
+        pred_channels=[1, 3],
     )
 
     decoder = SimpleGraphDecoder(
@@ -227,7 +227,7 @@ def test_include_ids(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
         include_ids=["include_nodes"],
     )
 
@@ -261,7 +261,7 @@ def test_exclude_ids(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
         exclude_ids=["exclude_nodes"],
     )
 
@@ -296,7 +296,7 @@ def test_include_takes_precedence_over_exclude(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
         include_ids=["include_nodes"],
         exclude_ids=["exclude_nodes"],
     )
@@ -330,8 +330,8 @@ def test_non_x_prediction_key(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="pred",
-        pred_feature_channels=[0, 1],
+        pred_attr="pred",
+        pred_channels=[0, 1],
     )
 
     # x (4) + pred (2) are fed to the GNN.
@@ -362,8 +362,8 @@ def test_non_x_update_key(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="update",
-        pred_feature_key="pred",
-        pred_feature_channels=[0, 1],
+        pred_attr="pred",
+        pred_channels=[0, 1],
     )
 
     decoder = SimpleGraphDecoder(
@@ -390,7 +390,7 @@ def test_decoder_preserves_graph_structure(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -420,7 +420,7 @@ def test_decoder_does_not_modify_input(graph):
 
     decoder_cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
     )
 
     decoder = SimpleGraphDecoder(
@@ -456,7 +456,7 @@ def test_x_key_repeated_with_projected_features(graph, protocol):
     decoder = SimpleGraphDecoder(
         in_channels=4 + 8,
         out_channels=4,
-        cfg=SimpleGraphDecoderConfig(protocol=protocol, pred_feature_key="x"),
+        cfg=SimpleGraphDecoderConfig(protocol=protocol, pred_attr="x"),
     )
 
     out = graph
@@ -469,7 +469,7 @@ def test_x_key_predict_fewer_channels_keeps_rest(graph):
     decoder = SimpleGraphDecoder(
         in_channels=4 + 8,
         out_channels=2,
-        cfg=SimpleGraphDecoderConfig(protocol="predict", pred_feature_key="x"),
+        cfg=SimpleGraphDecoderConfig(protocol="predict", pred_attr="x"),
     )
 
     out = decoder(graph, torch.randn(graph.num_nodes, 8))
@@ -482,7 +482,7 @@ def test_x_key_writing_past_graph_x_raises(graph):
     decoder = SimpleGraphDecoder(
         in_channels=4 + 8,
         out_channels=6,
-        cfg=SimpleGraphDecoderConfig(protocol="predict", pred_feature_key="x"),
+        cfg=SimpleGraphDecoderConfig(protocol="predict", pred_attr="x"),
     )
 
     with pytest.raises(ValueError, match="writes to channel"):
@@ -494,7 +494,7 @@ def test_non_x_key_repeated_with_projected_features(graph, protocol):
     decoder = SimpleGraphDecoder(
         in_channels=4 + 8,
         out_channels=3,
-        cfg=SimpleGraphDecoderConfig(protocol=protocol, pred_feature_key="coords"),
+        cfg=SimpleGraphDecoderConfig(protocol=protocol, pred_attr="coords"),
         graph_channels=4,
     )
     projected_features = torch.randn(graph.num_nodes, 8, requires_grad=True)
@@ -514,7 +514,7 @@ def test_non_x_key_without_graph_channels_raises(graph):
     decoder = SimpleGraphDecoder(
         in_channels=4 + 8,
         out_channels=3,
-        cfg=SimpleGraphDecoderConfig(pred_feature_key="coords"),
+        cfg=SimpleGraphDecoderConfig(pred_attr="coords"),
     )
 
     with pytest.raises(ValueError, match="graph_channels"):
@@ -522,10 +522,10 @@ def test_non_x_key_without_graph_channels_raises(graph):
 
 
 @pytest.mark.parametrize(
-    "pred_feature_key, protocol, out_channels",
+    "pred_attr, protocol, out_channels",
     [("coords", "update", 3), ("x", "update", 4), ("x", "predict", 4), ("x", "predict", 2)],
 )
-def test_im2sim_gen2_multiple_iters(pred_feature_key, protocol, out_channels):
+def test_im2sim_gen2_multiple_iters(pred_attr, protocol, out_channels):
     from im2sim.configs.halfunet import HalfUNetConfig
     from im2sim.layers.projections import TrilinearProjection
     from im2sim.models.im2sim_models import Im2SimGen2
@@ -538,7 +538,7 @@ def test_im2sim_gen2_multiple_iters(pred_feature_key, protocol, out_channels):
         out_channels=out_channels,
         encoder_cfg=HalfUNetConfig(n_levels=2, hidden_channels=8),
         decoder_cfg=SimpleGraphDecoderConfig(
-            protocol=protocol, pred_feature_key=pred_feature_key
+            protocol=protocol, pred_attr=pred_attr
         ),
         projection=TrilinearProjection(image_shape=(8, 8, 8)),
         n_iters=3,

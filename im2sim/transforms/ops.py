@@ -61,7 +61,7 @@ def inv_normtorange(x, max=None, min=None, a=0, b=1):
     return min + ((x - a) * (max - min + eps)) / (b - a)
 
 
-def normalise(x, max=None, min=None):
+def normalize(x, max=None, min=None):
     """
     Normalizes the input tensor `x` to the range [0, 1].
 
@@ -73,7 +73,7 @@ def normalise(x, max=None, min=None):
     return normtorange(x, max, min)
 
 
-def inv_normalise(x, max, min):
+def inv_normalize(x, max, min):
     """
     Inverse normalization of the input tensor `x` from the range [0, 1] back to its original range.
 
@@ -85,7 +85,7 @@ def inv_normalise(x, max, min):
     return inv_normtorange(x, max, min)
 
 
-def standardise(x, mean=None, std=None):
+def standardize(x, mean=None, std=None):
     """
     Standardizes the input tensor `x` to have zero mean and unit variance.
 
@@ -101,7 +101,7 @@ def standardise(x, mean=None, std=None):
     return (x - mean) / (std + eps)
 
 
-def inv_standardise(x, mean=None, std=None):
+def inv_standardize(x, mean=None, std=None):
     """
     Inverse standardization of the input tensor `x` from zero mean and unit variance back to its original distribution.
 
@@ -110,7 +110,7 @@ def inv_standardise(x, mean=None, std=None):
         mean (float): Mean value for inverse standardization.
         std (float): Standard deviation for inverse standardization.
     """
-    # exact inverse of `standardise`, which divides by (std + eps)
+    # exact inverse of `standardize`, which divides by (std + eps)
     return x * (std + eps) + mean
 
 
@@ -126,7 +126,7 @@ class NormOp(Operation):
     """
 
     def forward(self, x):
-        return normalise(x)
+        return normalize(x)
 
 
 @register_op
@@ -154,7 +154,7 @@ class ZScoreOp(Operation):
     """
 
     def forward(self, x):
-        return standardise(x)
+        return standardize(x)
 
 
 # ------------------------------------------------------------------------------------
@@ -211,10 +211,10 @@ class FitNormOp(FittableOperation):
         self.min = torch.Tensor([torch.inf])
 
     def forward(self, x):
-        return normalise(x, self.max, self.min)
+        return normalize(x, self.max, self.min)
 
     def inverse(self, x):
-        return inv_normalise(x, self.max, self.min)
+        return inv_normalize(x, self.max, self.min)
 
     def fit_step(self, x):
         self.max = torch.maximum(self.max, x.max())
@@ -268,10 +268,10 @@ class FitZScoreOp(FittableOperation):
         self.m2 = None
 
     def forward(self, data):
-        return standardise(data, self.mean, self.std)
+        return standardize(data, self.mean, self.std)
 
     def inverse(self, data):
-        return inv_standardise(data, self.mean, self.std)
+        return inv_standardize(data, self.mean, self.std)
 
     def fit_step(self, data):
         d = data.detach().double()

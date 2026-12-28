@@ -224,7 +224,7 @@ class AspectRatioLoss(MeshLoss):
     It is computed for each graph and averaged over the batch.
 
     Args:
-        cell_key (str): The key in the graph data object that corresponds to the tetrahedral cells.
+        cell_attr (str): The key in the graph data object that corresponds to the tetrahedral cells.
                         This is used to select the appropriate cells for computing the aspect ratio loss.
                         The cell ids should be in the shape of [4, num_cells] for tetrahedral meshes.
         supervised (bool):
@@ -235,7 +235,7 @@ class AspectRatioLoss(MeshLoss):
         The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`).
         If supervised is False, the loss is the mean aspect ratio of the predicted graph.
 
-        For the aspect ratio loss, the graph objects need to have `coords` and a cell_index attribute corresponding to `cell_key` of shape [4, n_cells] to store the ids of each tetrahedron.
+        For the aspect ratio loss, the graph objects need to have `coords` and a cell_index attribute corresponding to `cell_attr` of shape [4, n_cells] to store the ids of each tetrahedron.
         See `im2sim.mesh_ops.get_structure_cells` to generate the cell_index attribute from a tetrahedral mesh.
 
     Example:
@@ -246,33 +246,33 @@ class AspectRatioLoss(MeshLoss):
 
         .. code-block:: python
 
-            skewness_criterion = AspectRatioLoss(cell_key = 'volume_cell_index')
+            skewness_criterion = AspectRatioLoss(cell_attr = 'volume_cell_index')
             skew_loss = skewness_criterion(true_graph, pred_graph)
 
         For unsupervised training:
 
         .. code-block:: python
 
-            skewness_criterion = AspectRatioLoss(cell_key = 'volume_cell_index', supervised=False)
+            skewness_criterion = AspectRatioLoss(cell_attr = 'volume_cell_index', supervised=False)
             skew_loss = skewness_criterion(None, pred_graph)
     """
 
-    def __init__(self, cell_key, supervised=True):
-        super().__init__(required_attrs=[cell_key], supervised=supervised)
-        self.cell_key = cell_key
+    def __init__(self, cell_attr, supervised=True):
+        super().__init__(required_attrs=[cell_attr], supervised=supervised)
+        self.cell_attr = cell_attr
 
     def _compute_loss(self, true_graph, pred_graph):
         if self.supervised:
-            return aspect_ratio_loss(true_graph, pred_graph, self.cell_key)
+            return aspect_ratio_loss(true_graph, pred_graph, self.cell_attr)
         else:
             return _aspect_ratio(
-                pred_graph.coords, pred_graph[self.cell_key], _batch_vector(pred_graph)
+                pred_graph.coords, pred_graph[self.cell_attr], _batch_vector(pred_graph)
             ).mean()
 
 
-def aspect_ratio_loss(gr1, gr2, cell_key):
-    ar1 = _aspect_ratio(gr1.coords, gr1[cell_key], _batch_vector(gr1))
-    ar2 = _aspect_ratio(gr2.coords, gr2[cell_key], _batch_vector(gr2))
+def aspect_ratio_loss(gr1, gr2, cell_attr):
+    ar1 = _aspect_ratio(gr1.coords, gr1[cell_attr], _batch_vector(gr1))
+    ar2 = _aspect_ratio(gr2.coords, gr2[cell_attr], _batch_vector(gr2))
     return (F.relu(ar2 - ar1) ** 2).mean()
 
 
@@ -300,7 +300,7 @@ class FaceNormalLoss(MeshLoss):
     Both are averaged over the graphs in the batch.
 
     Args:
-        face_key (str): The key in the graph data object that corresponds to the triangular faces.
+        face_attr (str): The key in the graph data object that corresponds to the triangular faces.
                         This is used to select the appropriate faces for computing the face normal loss.
                         The face ids should be in the shape of [3, num_faces] for triangular meshes.
         supervised (bool):
@@ -311,20 +311,20 @@ class FaceNormalLoss(MeshLoss):
         The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`).
         If supervised is False, the loss is the face normal consistency of the predicted graph.
 
-        For the face normal loss, the graph objects need to have `coords` and a face_index attribute corresponding to `face_key` of shape [3, n_faces] to store the ids of each triangle face.
+        For the face normal loss, the graph objects need to have `coords` and a face_index attribute corresponding to `face_attr` of shape [3, n_faces] to store the ids of each triangle face.
         See `im2sim.mesh_ops.get_structure_cells` to generate the face_index attribute from a mesh.
 
     """
 
-    def __init__(self, face_key, supervised=True):
-        super().__init__(required_attrs=[face_key], supervised=supervised)
-        self.face_key = face_key
+    def __init__(self, face_attr, supervised=True):
+        super().__init__(required_attrs=[face_attr], supervised=supervised)
+        self.face_attr = face_attr
 
     def _compute_loss(self, true_graph, pred_graph):
         if self.supervised:
-            return face_norm_loss(true_graph, pred_graph, self.face_key)
+            return face_norm_loss(true_graph, pred_graph, self.face_attr)
         else:
-            return face_norm_consistency(pred_graph, self.face_key)
+            return face_norm_consistency(pred_graph, self.face_attr)
 
 
 def _face_norm(face_verts):
@@ -336,9 +336,9 @@ def _face_norm(face_verts):
     return unit_norm
 
 
-def face_norm_consistency(graph, face_key):
-    norm = _face_norm(graph.coords[graph[face_key], :])
-    batch = _batch_vector(graph)[graph[face_key][0]]
+def face_norm_consistency(graph, face_attr):
+    norm = _face_norm(graph.coords[graph[face_attr], :])
+    batch = _batch_vector(graph)[graph[face_attr][0]]
     consistency = torch.Tensor([0.0]).to(norm.device)
     for b in torch.unique(batch).tolist():
         mask = batch == b
@@ -348,13 +348,13 @@ def face_norm_consistency(graph, face_key):
     return consistency / (int(_batch_vector(graph).max()) + 1)
 
 
-def face_norm_loss(true_graph, pred_graph, face_key):
+def face_norm_loss(true_graph, pred_graph, face_attr):
     # x:[N,3], f:[3,M], norm: [3,M,3]
-    norm1 = _face_norm(true_graph.coords[true_graph[face_key], :])
-    norm2 = _face_norm(pred_graph.coords[pred_graph[face_key], :])
+    norm1 = _face_norm(true_graph.coords[true_graph[face_attr], :])
+    norm2 = _face_norm(pred_graph.coords[pred_graph[face_attr], :])
 
-    batch1 = _batch_vector(true_graph)[true_graph[face_key][0]]
-    batch2 = _batch_vector(pred_graph)[pred_graph[face_key][0]]
+    batch1 = _batch_vector(true_graph)[true_graph[face_attr][0]]
+    batch2 = _batch_vector(pred_graph)[pred_graph[face_attr][0]]
 
     consistency = torch.Tensor([0.0]).to(norm1.device)
     similarity = torch.Tensor([0.0]).to(norm1.device)
@@ -380,10 +380,10 @@ class InversionLoss(MeshLoss):
     least `min_fraction` of its template volume, and has the same value in any units.
 
     Args:
-        cell_key (str): The key in the graph data object that corresponds to the tetrahedral cells.
+        cell_attr (str): The key in the graph data object that corresponds to the tetrahedral cells.
                         This is used to select the appropriate cells for computing the inversion loss.
                         The cell ids should be in the shape of [4, num_cells] for tetrahedral meshes.
-        template (torch_geometric.data.Data): The template graph, with `coords` and `cell_key`. Its coordinates must be in
+        template (torch_geometric.data.Data): The template graph, with `coords` and `cell_attr`. Its coordinates must be in
                         the same units as those of the predicted graphs.
         min_fraction (float): The fraction of its template volume below which a tetrahedron is penalised. `0` only
                         penalises inverted tetrahedra. Default is `0.1`.
@@ -402,23 +402,23 @@ class InversionLoss(MeshLoss):
             inversion_loss = inversion_criterion(None, pred_graph)
     """
 
-    def __init__(self, cell_key: str, template, min_fraction: float = 0.1):
-        super().__init__(required_attrs=[cell_key], supervised=False)
+    def __init__(self, cell_attr: str, template, min_fraction: float = 0.1):
+        super().__init__(required_attrs=[cell_attr], supervised=False)
         self._prepare_graphs(None, template)
-        volumes = tet_det(template.coords.detach(), template[cell_key]) / 6.0
+        volumes = tet_det(template.coords.detach(), template[cell_attr]) / 6.0
         if volumes.numel() == 0 or not (volumes > 0).all():
             raise ValueError(
-                f"All tetrahedra in template['{cell_key}'] must have a positive volume, but "
+                f"All tetrahedra in template['{cell_attr}'] must have a positive volume, but "
                 f"{int((~(volumes > 0)).sum())} of {volumes.numel()} do not."
             )
-        self.cell_key = cell_key
+        self.cell_attr = cell_attr
         self.min_fraction = min_fraction
         # Not part of the state dict: it is derived from the template
         self.register_buffer("template_volumes", volumes.clone(), persistent=False)
 
     def _compute_loss(self, true_graph, pred_graph):
         return inversion_loss(
-            pred_graph.coords, pred_graph[self.cell_key], self.template_volumes, self.min_fraction
+            pred_graph.coords, pred_graph[self.cell_attr], self.template_volumes, self.min_fraction
         )
 
 

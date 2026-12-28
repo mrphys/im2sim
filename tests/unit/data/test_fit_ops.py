@@ -7,7 +7,7 @@ from im2sim.transforms.ops import (
     FitZScoreOp,
     NormOp,
     normtorange,
-    standardise,
+    standardize,
 )
 
 
@@ -73,4 +73,4 @@ def test_fit_zscore_inverse_is_exact_for_small_std():
 def test_simple_ops_unchanged():
     x = torch.tensor([0.0, 1.0, 2.0])
     assert torch.allclose(NormOp().forward(x), normtorange(x))
-    assert torch.allclose(standardise(x, 1.0, 1.0), (x - 1.0) / (1.0 + 1e-8))
+    assert torch.allclose(standardize(x, 1.0, 1.0), (x - 1.0) / (1.0 + 1e-8))

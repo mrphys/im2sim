@@ -37,10 +37,10 @@ def tube():
 
 
 def decoder(depth, in_ch=1, out_ch=1, norm=None):
-    # with pred_feature_key='x' the decoder writes into the existing x channels, so out == in
+    # with pred_attr='x' the decoder writes into the existing x channels, so out == in
     cfg = SimpleGraphDecoderConfig(
         protocol="predict",
-        pred_feature_key="x",
+        pred_attr="x",
         n_blocks=2,
         block_cfg=GraphConvBlockConfig(depth=depth, activation="ReLU", norm_cfg=norm),
     )
@@ -98,7 +98,7 @@ def test_im2sim_gen2_with_rasterizer():
     from im2sim.models import Im2SimGen2
 
     size = 16
-    cfd_cfg = SimpleGraphDecoderConfig(pred_feature_key="cfd")
+    cfd_cfg = SimpleGraphDecoderConfig(pred_attr="cfd")
     model = Im2SimGen2(
         image_shape=(size,) * 3,
         image_channels=1,

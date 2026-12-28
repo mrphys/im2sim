@@ -91,11 +91,11 @@ example a predicted pressure field on a deformed mesh against a simulation on th
 
     from im2sim.losses import KnnFeatureLoss
 
-    loss_fn = KnnFeatureLoss(mode="l1", k=3, feature_key="pressure")
+    loss_fn = KnnFeatureLoss(mode="l1", k=3, attr="pressure")
     loss = loss_fn(target_graph, prediction_graph)
 
-Both graphs need ``coords`` and the ``feature_key`` attribute, in the same coordinate system.
-``feature_channels`` restricts the comparison to some channels. Small ``k`` keeps the
+Both graphs need ``coords`` and the ``attr`` attribute, in the same coordinate system.
+``channels`` restricts the comparison to some channels. Small ``k`` keeps the
 interpolation local, and larger ``k`` smooths it. With batched graphs, neighbours are searched
 only within the same sample.
 
@@ -115,7 +115,7 @@ two sets may have different sizes.
     from im2sim.losses import ChamferLoss
 
     loss_fn = ChamferLoss()                       # all nodes
-    wall_fn = ChamferLoss(id_key="wall_index")    # only the wall nodes on both sides
+    wall_fn = ChamferLoss(id_attr="wall_index")    # only the wall nodes on both sides
     loss = loss_fn(target_graph, prediction_graph)
 
 Both directions are needed. The target-to-prediction term alone is low when every target point
@@ -144,17 +144,17 @@ Mesh quality
     * - ``EdgeLengthDeviationLoss``
       - ``coords``, ``edge_index``
       - std / mean of all edge lengths
-    * - ``AspectRatioLoss(cell_key)``
+    * - ``AspectRatioLoss(cell_attr)``
       - ``coords``, tetrahedra ``[4, M]``
       - mean over tetrahedra of longest edge / mean edge (1 for a regular tetrahedron)
-    * - ``FaceNormalLoss(face_key)``
+    * - ``FaceNormalLoss(face_attr)``
       - ``coords``, ``batch``, triangles ``[3, M]``
       - spread of the unit face normals; zero for a flat set of faces
-    * - ``InversionLoss(cell_key, template)``
+    * - ``InversionLoss(cell_attr, template)``
       - ``coords``, tetrahedra ``[4, M]``
       - mean of ``max(0, min_fraction - V / V_template)`` over signed tetrahedron volumes ``V``
 
-``cell_key`` and ``face_key`` name the graph attribute that holds the connectivity, such as the
+``cell_attr`` and ``face_attr`` name the graph attribute that holds the connectivity, such as the
 ``*_cell_index`` attributes created by :doc:`mesh_ops`.
 
 ``FaceNormalLoss`` pulls faces towards a **common plane**, not towards a smooth surface. Apply it
@@ -193,7 +193,7 @@ and terms for what it looks like:
 
     chamfer = ChamferLoss()
     edges = EdgeLengthDeviationLoss(supervised=True)
-    inversion = InversionLoss(cell_key="vol_cell_index", template=template_graph)
+    inversion = InversionLoss(cell_attr="vol_cell_index", template=template_graph)
 
     loss = (
         chamfer(target_graph, prediction_graph)

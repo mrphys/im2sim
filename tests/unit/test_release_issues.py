@@ -273,8 +273,8 @@ class _Encoder(torch.nn.Module):
 class _Shift(torch.nn.Module):
     """Moves every node by 3 voxels."""
 
-    def forward(self, in_graph, projected_features):
-        out = in_graph.clone()
+    def forward(self, graph, projected_features):
+        out = graph.clone()
         out.coords = out.coords + 3
         return out
 
@@ -326,7 +326,7 @@ def test_reserving_a_channel_for_the_rasterizer_raises():
 
 
 def _decoder(kind, protocol="update", conv="GATConv", **kwargs):
-    kwargs = {"protocol": protocol, "pred_feature_key": "coords", **kwargs}
+    kwargs = {"protocol": protocol, "pred_attr": "coords", **kwargs}
     if kind == "struct_vn":
         cfg = StructVNConfig(hidden_channels=16, n_blocks=1, conv_cfg=LayerConfig(conv), **kwargs)
         return StructVNDecoder(2, 3, cfg, ["wall_index"], graph_channels=2)
@@ -361,8 +361,8 @@ def test_coord_scale_matches_scaling_the_graph_by_hand(kind, protocol):
 
 
 def test_coord_scale_is_checked():
-    with pytest.raises(ValueError, match="pred_feature_key"):
-        _decoder("simple", pred_feature_key="y", coord_scale=50.0)
+    with pytest.raises(ValueError, match="pred_attr"):
+        _decoder("simple", pred_attr="y", coord_scale=50.0)
     with pytest.raises(ValueError, match="positive"):
         _decoder("simple", coord_scale=0.0)
     with pytest.raises(ValueError, match="'auto'"):
@@ -393,7 +393,7 @@ def test_default_coord_scale_handles_zero_coords_and_other_features():
     graph = _decoder_graph()
     graph.coords = torch.zeros(20, 3)
     assert _decoder("simple")(graph).coords.isfinite().all()
-    assert _decoder("simple", pred_feature_key="y")(graph).y.shape == (20, 3)
+    assert _decoder("simple", pred_attr="y")(graph).y.shape == (20, 3)
 
 
 @pytest.mark.parametrize("conv", ["GATConv", "SAGEConv", "GCNConv"])

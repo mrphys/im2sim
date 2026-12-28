@@ -48,7 +48,7 @@ def test_loss_matches_reference(
         "alpha": 0.3,
         "beta": 0.7,
         "gamma": 0.75,
-        "epsilon": 1e-5,
+        "eps": 1e-5,
     }
 
     value = _compute_loss(
@@ -71,7 +71,7 @@ def test_loss_matches_reference(
     # PyTorch implementation
     loss_fn = LOSS_CLASSES[loss_name](
         average=average,
-        epsilon=args["epsilon"],
+        eps=args["eps"],
     )
 
     y_true_tensor = torch.from_numpy(y_true)
@@ -107,7 +107,7 @@ def _compute_confusion_matrix(y_true, y_pred, average):
 
 def _compute_loss(name, cm, args):  # pylint: disable=missing-function-docstring
     tp, _, fp, fn = cm
-    eps = args['epsilon']
+    eps = args['eps']
     if name == 'FocalTverskyLoss':
         return (1.0 - ((tp + eps) / \
         (tp + args['alpha'] * fp + args['beta'] * fn + eps))) ** args['gamma']

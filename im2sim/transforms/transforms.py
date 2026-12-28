@@ -101,8 +101,8 @@ def Norm(
 
 
 def RangeNorm(
-    llim: float,
-    hlim: float,
+    low: float,
+    high: float,
     keys: list[str],
     attr: str = None,
     channels: list[int] = None,
@@ -114,8 +114,8 @@ def RangeNorm(
     Factory function to create a range normalization transform using `im2sim.transforms.ops.RangeNormOp`.
 
     Args:
-        llim (float): Lower limit of the target range for normalization.
-        hlim (float): Upper limit of the target range for normalization.
+        low (float): Lower limit of the target range for normalization.
+        high (float): Upper limit of the target range for normalization.
         keys (list): List of keys to which the normalization will be applied.
         attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
         channels (list, optional): List of channels to which the normalization will be applied. Defaults to None.
@@ -127,7 +127,7 @@ def RangeNorm(
         Transform: An instance of `im2sim.data.Transform` configured with the RangeNorm operation.
     """
     return Transform(
-        op=RangeNormOp(a=llim, b=hlim),
+        op=RangeNormOp(a=low, b=high),
         keys=keys,
         attr=attr,
         channels=channels,
@@ -254,8 +254,8 @@ def FitNorm(
 
 
 def FitRangeNorm(
-    llim,
-    hlim,
+    low,
+    high,
     keys: list[str],
     attr: str = None,
     channels: list[int] = None,
@@ -267,8 +267,8 @@ def FitRangeNorm(
     Factory function to create a fit range normalization transform using `im2sim.transforms.ops.FitRangeNormOp`.
 
     Args:
-        llim (float): Lower limit of the target range for normalization.
-        hlim (float): Upper limit of the target range for normalization.
+        low (float): Lower limit of the target range for normalization.
+        high (float): Upper limit of the target range for normalization.
         keys (list): List of keys to which the fit range normalization will be applied.
         attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
         channels (list, optional): List of channels to which the fit range normalization will be applied. Defaults to None.
@@ -280,7 +280,7 @@ def FitRangeNorm(
         Transform: An instance of `im2sim.data.Transform` configured with the fittable range normalization operation.
     """
     return Transform(
-        op=FitRangeNormOp(a=llim, b=hlim),
+        op=FitRangeNormOp(a=low, b=high),
         keys=keys,
         attr=attr,
         channels=channels,

@@ -56,24 +56,24 @@ class ChamferLoss(MeshLoss):
     Computes the Chamfer loss between two point clouds represented as graphs.
 
     Args:
-        id_key (str, optional):
+        id_attr (str, optional):
             The key in the graph data that contains ids for points corresponding a specific structure.
             Set this if you want to compute the loss only for the surface or inlet etc.
             If None, the loss will be computed for all points in both graphs. Default is None.
     """
 
-    def __init__(self, id_key: str = None):
+    def __init__(self, id_attr: str = None):
         required_attrs = ["coords"]
-        if id_key is not None:
-            required_attrs.append(id_key)
+        if id_attr is not None:
+            required_attrs.append(id_attr)
         super().__init__(required_attrs=required_attrs, supervised=True)
-        self.id_key = id_key
+        self.id_attr = id_attr
 
     def _compute_loss(self, true_graph, pred_graph):
 
-        if self.id_key is not None:
-            true_ids = true_graph[self.id_key]
-            pred_ids = pred_graph[self.id_key]
+        if self.id_attr is not None:
+            true_ids = true_graph[self.id_attr]
+            pred_ids = pred_graph[self.id_attr]
         else:
             true_ids = torch.arange(true_graph.coords.shape[0], device=true_graph.coords.device)
             pred_ids = torch.arange(pred_graph.coords.shape[0], device=pred_graph.coords.device)

@@ -37,7 +37,7 @@ graph.
 .. figure:: models/diagrams/graph_decoder.svg
    :alt: graph.x, projected image features and, optionally, the current prediction feature are
          concatenated, passed through n_blocks GraphConvBlocks and a single-convolution output
-         block, and the output is written into graph.<pred_feature_key> with += or =.
+         block, and the output is written into graph.<pred_attr> with += or =.
 
 .. code-block:: python
 
@@ -48,7 +48,7 @@ graph.
         n_blocks=2,
         block_cfg=GraphConvBlockConfig(depth=2),
         protocol="update",
-        pred_feature_key="coords",
+        pred_attr="coords",
     )
 
     # graph.x has 32 channels and the projected image features have 64.
@@ -60,7 +60,7 @@ graph.
 
 The configuration answers three questions.
 
-Which feature is written? (``pred_feature_key``)
+Which feature is written? (``pred_attr``)
     The graph attribute to write. The default is ``"x"``. Any other key, such as ``"coords"`` or
     ``"pressure"``, is created as zeros if it is missing. Its current value is also appended to
     the decoder input, so the decoder can see the state it is changing. The extra
@@ -80,7 +80,7 @@ How is it written? (``protocol``)
     ``"predict"`` overwrites the value (``feature = output``), so the decoder predicts the
     quantity directly, for example a pressure field on a fixed mesh.
 
-Where is it written? (``pred_feature_channels``, ``include_ids``, ``exclude_ids``)
+Where is it written? (``pred_channels``, ``include_ids``, ``exclude_ids``)
     Restricts the write to some channels and some nodes. ``include_ids`` and ``exclude_ids`` name
     graph attributes that hold node indices, such as the ``inlet_index`` attributes created by
     :doc:`mesh_ops`.
@@ -94,15 +94,15 @@ Where is it written? (``pred_feature_channels``, ``include_ids``, ``exclude_ids`
     # Update only the x and z velocity of the inlet and outlet nodes.
     cfg = SimpleGraphDecoderConfig(
         protocol="update",
-        pred_feature_key="velocity",
-        pred_feature_channels=[0, 2],
+        pred_attr="velocity",
+        pred_channels=[0, 2],
         include_ids=["inlet_index", "outlet_index"],
     )
     decoder = SimpleGraphDecoder(
         in_channels=32 + 64, out_channels=2, cfg=cfg, graph_channels=32
     )
 
-``out_channels`` must equal the number of channels written: ``len(pred_feature_channels)``, or the
+``out_channels`` must equal the number of channels written: ``len(pred_channels)``, or the
 width of the feature when no channels are selected. The selection limits only the write.
 Message passing still runs over every node, so nodes that are not written still pass
 information to the nodes that are.
@@ -129,7 +129,7 @@ with the graph after every iteration when ``return_intermediate_graphs=True``.
 Three details of the loop matter in practice:
 
 * The projection samples features at ``graph.coords``. A decoder with
-  ``pred_feature_key="coords"`` and the ``"update"`` protocol moves the nodes, so each iteration
+  ``pred_attr="coords"`` and the ``"update"`` protocol moves the nodes, so each iteration
   samples the image at the new node positions.
 * That decoder also receives the current coordinates as node features. In voxels they can exceed
   100, next to features near 1, so by default (``coord_scale="auto"``) the decoder divides them by
@@ -165,7 +165,7 @@ Three details of the loop matter in practice:
         encoder_cfg=HalfUNetConfig(n_levels=3, hidden_channels=64),
         decoder_cfg=SimpleGraphDecoderConfig(
             block_cfg=GraphConvBlockConfig(depth=2),
-            pred_feature_key="coords",
+            pred_attr="coords",
         ),
         projection=TrilinearProjection(image_shape=(128, 128, 128)),
         rasterizer=MaskRasterizer(),
@@ -196,7 +196,7 @@ Use ``Im2SimBase`` directly to swap in your own components:
     decoder = SimpleGraphDecoder(
         in_channels=32 + 64,
         out_channels=3,
-        cfg=SimpleGraphDecoderConfig(pred_feature_key="coords"),
+        cfg=SimpleGraphDecoderConfig(pred_attr="coords"),
         graph_channels=32,  # channels of graph.x, restored after each iteration
     )
 
@@ -218,7 +218,7 @@ raises a ``ValueError`` if they differ:
     * - Component
       - Required ``forward`` signature
     * - graph decoder
-      - ``forward(self, in_graph, projected_features)``
+      - ``forward(self, graph, projected_features)``
     * - projection
       - ``forward(self, image_features, graph)``
     * - rasterizer

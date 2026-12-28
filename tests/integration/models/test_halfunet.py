@@ -146,7 +146,7 @@ def test_upsample_config_length_must_equal_levels_minus_one():
 def test_add_residual():
     cfg = HalfUNetConfig(n_levels=3)
 
-    result = cfg.add_residual()
+    result = cfg.add_input_residual()
 
     assert result is cfg
 
@@ -159,7 +159,7 @@ def test_add_residual_does_not_modify_first_encoder():
 
     original = cfg.encoder_block_cfg[0].residual_connections
 
-    cfg.add_residual()
+    cfg.add_input_residual()
 
     assert cfg.encoder_block_cfg[0].residual_connections == original
 

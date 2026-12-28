@@ -578,7 +578,7 @@ def test_face_norm_loss_penalizes_different_normal_direction(two_tetra_graph):
 
 def test_face_normal_loss_module_supervised(two_tetra_graph):
     loss_fn = FaceNormalLoss(
-        face_key="faces",
+        face_attr="faces",
         supervised=True,
     )
 
@@ -592,7 +592,7 @@ def test_face_normal_loss_module_supervised(two_tetra_graph):
 
 def test_face_normal_loss_module_unsupervised(two_tetra_graph):
     loss_fn = FaceNormalLoss(
-        face_key="faces",
+        face_attr="faces",
         supervised=False,
     )
 

@@ -71,10 +71,10 @@ class StructVNConfig(Config):
         protocol (str):
             The GNN protocol to use (`'update'` or `'predict'`). Default is `'predict'`.
 
-        pred_feature_key (str):
+        pred_attr (str):
             The key in the graph data where the predicted features will be stored. Default is `'x'`.
 
-        pred_feature_channels (list[int]):
+        pred_channels (list[int]):
             List of channel indices to predict. If `None`, all channels will be predicted. Default is `None`.
 
         include_ids (list[str]):
@@ -84,7 +84,7 @@ class StructVNConfig(Config):
             List of graph attributes that contain node IDs to exclude from the prediction. If `None`, no nodes will be excluded. Default is `None`.
 
         coord_scale (float | str | None):
-            Only used for `pred_feature_key="coords"`. The coordinates are divided by this value before they enter the
+            Only used for `pred_attr="coords"`. The coordinates are divided by this value before they enter the
             network, and its output is multiplied by it, so the network works with small numbers while `graph.coords`
             keeps its units. `"auto"` uses the largest absolute coordinate of each graph. Give a number, e.g. the image
             width in the units of `coords`, for a fixed scale. If `None`, raw coordinates are used, which can slow down
@@ -115,8 +115,8 @@ class StructVNConfig(Config):
     activation: str | None = "GELU"
     checkpointing: bool = False
     protocol: str = "predict"
-    pred_feature_key: str = "x"
-    pred_feature_channels: list[int] | None = None
+    pred_attr: str = "x"
+    pred_channels: list[int] | None = None
     include_ids: list[str] | None = None
     exclude_ids: list[str] | None = None
     coord_scale: float | str | None = "auto"

@@ -180,15 +180,15 @@ class GraphConvBlock(torch.nn.Module):
                 "Residual connections with 'concat' type cannot be created on the last layer since it would change the output channels."
             )
 
-    def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
+    def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
         Args:
-            in_graph (pyg.data.Data): The input graph.
+            graph (pyg.data.Data): The input graph.
 
         Returns:
             pyg.data.Data: A copy of the graph with updated node features `x` and the original `edge_index`.
         """
-        graph = in_graph.clone()
+        graph = graph.clone()
         outputs = [graph.x]
 
         for i, layer in enumerate(self.layers):
@@ -198,7 +198,7 @@ class GraphConvBlock(torch.nn.Module):
 
         graph.x = self._check_and_apply_residual(graph.x, self.depth, outputs)
         graph = self.out_activation(graph)
-        graph.edge_index = in_graph.edge_index
+        graph.edge_index = graph.edge_index
         return graph
 
     def _check_and_apply_residual(self, x, i, outputs):

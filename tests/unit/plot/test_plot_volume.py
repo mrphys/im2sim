@@ -4,7 +4,7 @@ import pytest
 pytest.importorskip("matplotlib")
 pytest.importorskip("PIL")
 
-from im2sim.plot import Mask, MeshMask, VolumePlot, rasterise_mesh, rasterise_nodes  # noqa: E402
+from im2sim.plot import Mask, MeshMask, VolumePlot, rasterize_mesh, rasterize_nodes  # noqa: E402
 from im2sim.plot.volume import _boundary  # noqa: E402
 
 
@@ -85,28 +85,28 @@ def test_bad_slice_and_image(image):
 def test_rasterise_sphere_fills_inside():
     pv = pytest.importorskip("pyvista")
     sphere = pv.Sphere(radius=5.0, center=(8, 8, 8), theta_resolution=40, phi_resolution=40)
-    mask = rasterise_mesh(sphere, (17, 17, 17))
+    mask = rasterize_mesh(sphere, (17, 17, 17))
     assert mask.shape == (17, 17, 17) and mask.dtype == bool
     assert mask[8, 8, 8] and not mask[0, 0, 0]
     expected = 4 / 3 * np.pi * 5**3
     assert abs(mask.sum() - expected) / expected < 0.1
     # indexed as [x, y, z]: a sphere offset along x must shift the mask along axis 0
     shifted = pv.Sphere(radius=3.0, center=(4, 8, 8))
-    com = np.argwhere(rasterise_mesh(shifted, (17, 17, 17))).mean(axis=0)
+    com = np.argwhere(rasterize_mesh(shifted, (17, 17, 17))).mean(axis=0)
     assert com[0] < 6 and abs(com[1] - 8) < 1 and abs(com[2] - 8) < 1
 
 
 def test_rasterise_shell_is_hollow():
     pv = pytest.importorskip("pyvista")
     sphere = pv.Sphere(radius=5.0, center=(8, 8, 8))
-    shell = rasterise_mesh(sphere, (17, 17, 17), fill=False)
+    shell = rasterize_mesh(sphere, (17, 17, 17), fill=False)
     assert shell.any() and not shell[8, 8, 8]
 
 
 def test_rasterise_respects_spacing_and_origin():
     pv = pytest.importorskip("pyvista")
     sphere = pv.Sphere(radius=5.0, center=(10, 10, 10))
-    mask = rasterise_mesh(sphere, (11, 11, 11), spacing=(2, 2, 2), origin=(0, 0, 0))
+    mask = rasterize_mesh(sphere, (11, 11, 11), spacing=(2, 2, 2), origin=(0, 0, 0))
     assert mask[5, 5, 5] and not mask[0, 0, 0]
 
 
@@ -132,7 +132,7 @@ def test_rasterise_nodes_matches_layer_convention():
     pv = pytest.importorskip("pyvista")
     pytest.importorskip("torch_geometric")
     ball = _ball(pv, 4.0, (8.5, 8.5, 8.5))
-    mask = rasterise_nodes(ball, (17, 17, 17))
+    mask = rasterize_nodes(ball, (17, 17, 17))
     assert mask.shape == (17, 17, 17) and mask.dtype == bool
     assert mask[8, 8, 8] and not mask[0, 0, 0]
     assert abs(np.argwhere(mask).mean(axis=0) - 8.5).max() < 1

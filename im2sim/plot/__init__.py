@@ -34,5 +34,5 @@ from im2sim.plot.scales import ColorScale as ColorScale
 from im2sim.plot.volume import Mask as Mask
 from im2sim.plot.volume import MeshMask as MeshMask
 from im2sim.plot.volume import VolumePlot as VolumePlot
-from im2sim.plot.volume import rasterise_mesh as rasterise_mesh
-from im2sim.plot.volume import rasterise_nodes as rasterise_nodes
+from im2sim.plot.volume import rasterize_mesh as rasterize_mesh
+from im2sim.plot.volume import rasterize_nodes as rasterize_nodes

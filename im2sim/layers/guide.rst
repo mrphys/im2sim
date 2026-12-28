@@ -147,7 +147,7 @@ image.
     projection = TrilinearProjection(image_shape=(128, 128, 128))
     node_features = projection(image_features, graph)  # [N, C]
 
-    rasterizer = MaskRasterizer(voxel_sizes=(1.0, 1.0, 1.0))
+    rasterizer = MaskRasterizer(voxel_size=(1.0, 1.0, 1.0))
     mask = rasterizer(graph, image)  # [B, 1, X, Y, Z], the image only sets the shape
 
 Both read ``graph.coords`` and ``graph.batch``:

@@ -47,8 +47,8 @@ class _Encoder(torch.nn.Module):
 
 
 class _Decoder(torch.nn.Module):
-    def forward(self, in_graph, projected_features):
-        return in_graph
+    def forward(self, graph, projected_features):
+        return graph
 
 
 def test_projection_list_is_registered_as_submodules():

@@ -39,14 +39,14 @@ def test_constructor_arguments_are_stored():
     loss = KnnFeatureLoss(
         mode="l2",
         k=5,
-        feature_key="features",
-        feature_channels=[1, 3],
+        attr="features",
+        channels=[1, 3],
     )
 
     assert loss.mode == "l2"
     assert loss.k == 5
-    assert loss.feature_key == "features"
-    assert loss.feature_channels == [1, 3]
+    assert loss.attr == "features"
+    assert loss.channels == [1, 3]
 
 
 # ---------------------------------------------------------------------------
@@ -278,7 +278,7 @@ def test_feature_channels_selects_requested_channels():
     loss = KnnFeatureLoss(
         mode="l1",
         k=1,
-        feature_channels=[0],
+        channels=[0],
     )
 
     result = loss(true_graph, pred_graph)
@@ -313,7 +313,7 @@ def test_feature_channels_can_select_multiple_channels():
     loss = KnnFeatureLoss(
         mode="l1",
         k=1,
-        feature_channels=[0, 2],
+        channels=[0, 2],
     )
 
     result = loss(true_graph, pred_graph)
@@ -361,7 +361,7 @@ def test_custom_feature_key():
     loss = KnnFeatureLoss(
         mode="l1",
         k=1,
-        feature_key="features",
+        attr="features",
     )
 
     result = loss(true_graph, pred_graph)

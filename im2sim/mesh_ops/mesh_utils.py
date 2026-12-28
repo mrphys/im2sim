@@ -385,7 +385,7 @@ def cluster_pool(mesh: Data) -> Data:
     return pooled_mesh
 
 
-def rasterize(points: torch.Tensor, im_shape: list[int], vox_sizes: list[float]) -> torch.Tensor:
+def rasterize(points: torch.Tensor, image_shape: list[int], voxel_size: list[float]) -> torch.Tensor:
     """
     Computes the Euclidean distance from each voxel centroid in a 3D grid to the nearest point in a pointcloud.
 
@@ -393,12 +393,12 @@ def rasterize(points: torch.Tensor, im_shape: list[int], vox_sizes: list[float])
         points (torch.Tensor): Node coordinate tensor of shape (N, D) where N
             is the number of nodes and D is the spatial dimensionality
             (e.g. 3 for 3D meshes).
-        im_shape (list[int]): A list of dim sizes for the image/mask corresponding
+        image_shape (list[int]): A list of dim sizes for the image/mask corresponding
             to the point cloud.
-        vox_sizes (list[float]): A list of voxel sizes for each dimension, in the same units as `points`
+        voxel_size (list[float]): A list of voxel sizes for each dimension, in the same units as `points`
 
     Returns:
-        distances (torch.Tensor): A tensor of shape specified by im_shape where each voxel
+        distances (torch.Tensor): A tensor of shape specified by image_shape where each voxel
             is the distance of the voxel centroid to the pointcloud.
 
     Example:
@@ -411,24 +411,24 @@ def rasterize(points: torch.Tensor, im_shape: list[int], vox_sizes: list[float])
                                    [0.0, 1.0, 1.0]])
 
             # image shape and voxel sizes
-            im_shape = [128, 128, 128]
-            vox_sizes = [1.0, 1.0, 1.0]
+            image_shape = [128, 128, 128]
+            voxel_size = [1.0, 1.0, 1.0]
 
-            distances = rasterize(points, im_shape, vox_sizes)
+            distances = rasterize(points, image_shape, voxel_size)
 
             # distances will be a tensor of shape (128, 128, 128) containing the distance from each voxel centroid to the nearest point in the point cloud
     """
     # voxel centroids in world coordinates
     im_coords = [
         torch.arange(n, dtype=points.dtype, device=points.device) * size + size / 2
-        for n, size in zip(im_shape, vox_sizes, strict=True)
+        for n, size in zip(image_shape, voxel_size, strict=True)
     ]
     grids = torch.meshgrid(*im_coords, indexing="ij")
-    coord_tensor = torch.stack(grids, dim=-1).reshape(-1, len(im_shape))
+    coord_tensor = torch.stack(grids, dim=-1).reshape(-1, len(image_shape))
 
     nns = knn(x=points, y=coord_tensor, k=1)
     dists = torch.linalg.norm(coord_tensor - points[nns[1]], dim=-1)
-    return dists.reshape(im_shape)
+    return dists.reshape(image_shape)
 
 
 def hard_threshold(y: torch.Tensor, threshold: float = 1.0) -> torch.Tensor:

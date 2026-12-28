@@ -229,7 +229,7 @@ class FocalTverskyLoss(ConfusionLoss):
             Focusing parameter. Default is `0.75`.
             Increasing gamma will focus the loss more on hard-to-classify examples, which can be useful in cases of class imbalance.
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -279,7 +279,7 @@ class FocalTverskyLoss(ConfusionLoss):
         alpha: float = 0.3,
         beta: float = 0.7,
         gamma: float = 0.75,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -293,7 +293,7 @@ class FocalTverskyLoss(ConfusionLoss):
         self.alpha = alpha
         self.beta = beta
         self.gamma = gamma
-        self.epsilon = epsilon
+        self.eps = eps
 
     def _forward(
         self,
@@ -308,7 +308,7 @@ class FocalTverskyLoss(ConfusionLoss):
 
         denominator = true_positives + self.alpha * false_positives + self.beta * false_negatives
 
-        tversky_index = (numerator + self.epsilon) / (denominator + self.epsilon)
+        tversky_index = (numerator + self.eps) / (denominator + self.eps)
 
         # d/dx x**gamma is infinite at 0 for gamma < 1, which gives NaN gradients for a perfect
         # prediction (1 - index == 0), so keep the base strictly positive.
@@ -339,7 +339,7 @@ class TverskyLoss(FocalTverskyLoss):
             Weight given to false negatives. Default is `0.7`.
             Increasing beta will penalize false negatives more heavily, which can be useful in cases where false negatives are more detrimental than false positives.
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -377,7 +377,7 @@ class TverskyLoss(FocalTverskyLoss):
         self,
         alpha: float = 0.3,
         beta: float = 0.7,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -386,7 +386,7 @@ class TverskyLoss(FocalTverskyLoss):
             alpha=alpha,
             beta=beta,
             gamma=1.0,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,
@@ -409,7 +409,7 @@ class DiceLoss(TverskyLoss):
 
     Args:
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -442,7 +442,7 @@ class DiceLoss(TverskyLoss):
 
     def __init__(
         self,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -450,7 +450,7 @@ class DiceLoss(TverskyLoss):
         super().__init__(
             alpha=0.5,
             beta=0.5,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,
@@ -472,7 +472,7 @@ class IoULoss(TverskyLoss):
         \right)
 
     Args:
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -505,7 +505,7 @@ class IoULoss(TverskyLoss):
 
     def __init__(
         self,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -513,7 +513,7 @@ class IoULoss(TverskyLoss):
         super().__init__(
             alpha=1.0,
             beta=1.0,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,

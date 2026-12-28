@@ -96,17 +96,17 @@ class GraphContext:
     Args:
         graph (pyg.data.Data): A graph, or a batch of graphs, with ``coords`` (or ``pos``) and
             ``edge_index``.
-        structure_keys (Sequence[str]): Graph attributes holding the node indices of each
+        structure_attrs (Sequence[str]): Graph attributes holding the node indices of each
             structure, in order. Nodes in several structures belong to the last one (e.g. the
             rim where a cap meets the wall). Only needed by :attr:`assign`.
     """
 
-    def __init__(self, graph: Data, structure_keys: Sequence[str]):
+    def __init__(self, graph: Data, structure_attrs: Sequence[str]):
         self.graph = graph
         self.coords = _coords(graph)
         self.edge_index = graph.edge_index
         self.n = self.coords.size(0)
-        self.structure_keys = tuple(structure_keys)
+        self.structure_attrs = tuple(structure_attrs)
         self.batch = (
             graph.batch
             if "batch" in graph and graph.batch is not None
@@ -131,7 +131,7 @@ class GraphContext:
 
         def build():
             assign = torch.full((self.n,), -1, dtype=torch.long, device=self.coords.device)
-            for i, key in enumerate(self.structure_keys):
+            for i, key in enumerate(self.structure_attrs):
                 if key not in self.graph:
                     raise ValueError(f"Structure key '{key}' not found in graph.")
                 if self.num_graphs > 1 and "index" not in key:
@@ -334,15 +334,15 @@ class StructVirtualNode(torch.nn.Module):
         """
         Args:
             h (torch.Tensor): Node features of shape (N, C).
-            ctx (GraphContext): Context of the graph, with ``len(structure_keys) == n_structures``.
+            ctx (GraphContext): Context of the graph, with ``len(structure_attrs) == n_structures``.
 
         Returns:
             torch.Tensor: Node features of shape (N, C).
         """
-        if len(ctx.structure_keys) != self.n_structures:
+        if len(ctx.structure_attrs) != self.n_structures:
             raise ValueError(
                 f"The layer has {self.n_structures} structures but the context defines "
-                f"{len(ctx.structure_keys)} ({ctx.structure_keys})."
+                f"{len(ctx.structure_attrs)} ({ctx.structure_attrs})."
             )
         tok = self.pool(h, ctx) + self.emb
         t = self.norm1(tok)

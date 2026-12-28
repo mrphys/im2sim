@@ -134,7 +134,7 @@ def test_unknown_conv_raises():
 
 
 def test_conv_cfg_in_decoder_and_config_roundtrip(tmp_path):
-    cfg = small_cfg(conv_cfg=GAT, protocol="predict", pred_feature_key="cfd")
+    cfg = small_cfg(conv_cfg=GAT, protocol="predict", pred_attr="cfd")
     cfg.save(tmp_path / "cfg.json")
     assert StructVNConfig.load(tmp_path / "cfg.json") == cfg
     decoder = StructVNDecoder(5, 3, cfg, KEYS)
@@ -142,7 +142,7 @@ def test_conv_cfg_in_decoder_and_config_roundtrip(tmp_path):
 
 
 def test_config_save_and_load(tmp_path):
-    cfg = small_cfg(protocol="update", pred_feature_key="cfd", pred_feature_channels=[0, 1])
+    cfg = small_cfg(protocol="update", pred_attr="cfd", pred_channels=[0, 1])
     cfg.save(tmp_path / "cfg.json")
     assert StructVNConfig.load(tmp_path / "cfg.json") == cfg
 
@@ -164,7 +164,7 @@ def test_lab_sees_global_coupling_through_the_virtual_nodes():
 
 def test_decoder_predicts_into_cfd():
     graph = mesh()
-    decoder = StructVNDecoder(5, 4, small_cfg(pred_feature_key="cfd"), KEYS)
+    decoder = StructVNDecoder(5, 4, small_cfg(pred_attr="cfd"), KEYS)
     out = decoder(graph)
     assert out.cfd.shape == (graph.num_nodes, 4)
     assert out.x.shape == graph.x.shape
@@ -174,7 +174,7 @@ def test_decoder_predicts_into_cfd():
 def test_decoder_with_projected_features_and_update_protocol():
     graph = mesh()
     projected = torch.randn(graph.num_nodes, 3)
-    cfg = small_cfg(protocol="update", pred_feature_key="cfd")
+    cfg = small_cfg(protocol="update", pred_attr="cfd")
     decoder = StructVNDecoder(5 + 3, 4, cfg, KEYS, graph_channels=5)
     graph.cfd = torch.ones(graph.num_nodes, 4)
     out = decoder(graph, projected)
@@ -185,7 +185,7 @@ def test_decoder_with_projected_features_and_update_protocol():
 def test_decoder_include_ids_only_writes_selected_nodes():
     graph = mesh()
     graph.cfd = torch.zeros(graph.num_nodes, 4)
-    cfg = small_cfg(pred_feature_key="cfd", include_ids=["cap_1_index"])
+    cfg = small_cfg(pred_attr="cfd", include_ids=["cap_1_index"])
     out = StructVNDecoder(5, 4, cfg, KEYS)(graph)
     mask = torch.zeros(graph.num_nodes, dtype=torch.bool)
     mask[graph.cap_1_index] = True
@@ -211,7 +211,7 @@ def test_decoder_in_im2sim_base():
         image_shape=(4, 4, 4),
         image_encoder=Encoder(),
         graph_decoder=StructVNDecoder(
-            5 + 3, 4, small_cfg(pred_feature_key="cfd"), KEYS, graph_channels=5
+            5 + 3, 4, small_cfg(pred_attr="cfd"), KEYS, graph_channels=5
         ),
         projections=Projection(),
     )
@@ -224,7 +224,7 @@ def test_decoder_in_im2sim_base():
 
 @pytest.mark.parametrize("keys", [[], "wall_index"])
 def test_structure_keys_must_be_a_non_empty_sequence_of_names(keys):
-    with pytest.raises(ValueError, match="structure_keys"):
+    with pytest.raises(ValueError, match="structure_attrs"):
         StructVN(5, 3, small_cfg(), keys)
 
 

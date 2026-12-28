@@ -192,7 +192,7 @@ class HalfUNetConfig(Config):
 
         .. code-block:: python
 
-            cfg = HalfUNetConfig().to_depthwise_separable().add_residual()
+            cfg = HalfUNetConfig().to_depthwise_separable().add_input_residual()
 
         To save the configuration to a JSON file and load it back, you can use:
 
@@ -269,7 +269,7 @@ class HalfUNetConfig(Config):
             )
         self.upsample_cfg = list(reversed(self.upsample_cfg))
 
-    def add_residual(self):
+    def add_input_residual(self):
         """
         Apply an input residual connection (see `ImageConvBlockConfig.add_input_residual()`) to all encoder blocks except the first (highest resolution) encoder block.
 

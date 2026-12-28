@@ -31,11 +31,11 @@ from im2sim.models.halfunet import HalfUNet
 
 def check_graph_decoder_signature(graph_decoder: torch.nn.Module):
     if list(inspect.signature(graph_decoder.forward).parameters.keys()) != [
-        "in_graph",
+        "graph",
         "projected_features",
     ]:
         raise ValueError(
-            "Graph decoder must have a forward method with signature (in_graph, projected_features)"
+            "Graph decoder must have a forward method with signature (graph, projected_features)"
         )
 
 
@@ -60,7 +60,7 @@ class Im2SimBase(torch.nn.Module):
     Args:
         image_shape (tuple[int, int, int]): The spatial shape of the input image. Used when no image input is given.
         image_encoder (torch.nn.Module): The image encoder module. If a rasterizer is used, it must have an `in_channels` attribute that counts the image channels plus the rasterized channels.
-        graph_decoder (torch.nn.Module): The graph decoder module, with forward signature `(in_graph, projected_features)`.
+        graph_decoder (torch.nn.Module): The graph decoder module, with forward signature `(graph, projected_features)`.
         projections (torch.nn.Module | list[torch.nn.Module]): The projection module(s) that project image features onto the graph,
             with forward signature `(image_features, graph)`. If a list is given, the image encoder must return a list of features, one per projection.
         rasterizer (torch.nn.Module, optional): The rasterizer module that draws the current graph as extra image channels in every iteration. It returns only those channels. Default is None.
@@ -126,7 +126,7 @@ class Im2SimBase(torch.nn.Module):
         return torch.cat([image_input, rasterized], dim=1)
 
     def forward(
-        self, image_input: torch.Tensor, in_graph: pyg.data.Data
+        self, image_input: torch.Tensor, graph: pyg.data.Data
     ) -> pyg.data.Data | list[pyg.data.Data]:
         """
         Forward pass of the Im2Sim model.
@@ -134,12 +134,12 @@ class Im2SimBase(torch.nn.Module):
         Args:
             image_input (torch.Tensor): The input image tensor. With a rasterizer, pass only the image channels: the rasterized graph is appended to them.
                 If None, the image channels are empty and only the rasterized graph is given to the encoder.
-            in_graph (pyg.data.Data): The input graph data. Must have a `coords` attribute.
+            graph (pyg.data.Data): The input graph data. Must have a `coords` attribute.
 
         Returns:
             pyg.data.Data | list[pyg.data.Data]: The output graph, or the graphs from every iteration if `return_intermediate_graphs` is True.
         """
-        graph = in_graph.clone()
+        graph = graph.clone()
         if image_input is None and self.rasterizer is None:
             raise ValueError("Image input is None and no rasteriser is provided.")
 
@@ -211,9 +211,9 @@ class Im2SimGen2(Im2SimBase):
         )
 
         in_graph_channels = graph_channels + projection_channels
-        # if decoder_cfg.pred_feature_key != "x":
-        #     if decoder_cfg.pred_feature_channels is not None:
-        #         in_graph_channels += len(decoder_cfg.pred_feature_channels)
+        # if decoder_cfg.pred_attr != "x":
+        #     if decoder_cfg.pred_channels is not None:
+        #         in_graph_channels += len(decoder_cfg.pred_channels)
         #     else:
         #         in_graph_channels += out_channels
 
@@ -242,8 +242,8 @@ if __name__ == "__main__":
     # Example usage
     encoder_cfg = HalfUNetConfig()
     # block_cfg = GraphConvBlockConfig()
-    decoder_cfg = SimpleGraphDecoderConfig(pred_feature_key="coords")
-    cfd_cfg = SimpleGraphDecoderConfig(pred_feature_key="cfd")
+    decoder_cfg = SimpleGraphDecoderConfig(pred_attr="coords")
+    cfd_cfg = SimpleGraphDecoderConfig(pred_attr="cfd")
     projection = TrilinearProjection(image_shape=(128, 128, 128))
     rasterizer = MaskRasterizer()
 
@@ -275,22 +275,22 @@ if __name__ == "__main__":
         return_intermediate_graphs=False,
     ).to(device)
 
-    in_graph = pyg.data.Data(
+    graph = pyg.data.Data(
         x=torch.randn(10, 32),
         batch=torch.zeros(10, dtype=torch.long),
         coords=torch.rand(10, 3),
         edge_index=torch.tensor([[0, 1], [1, 2]]),
     ).to(device)
-    in_graph.x = in_graph.x.requires_grad_(True)
+    graph.x = graph.x.requires_grad_(True)
 
     image_input = torch.randn(1, 2, 128, 128, 128).to(device)  # Example image input
     image_input = image_input.requires_grad_(True)
     image_copy = image_input.clone()
 
-    coords_graph = coords_model(image_input, in_graph)
+    coords_graph = coords_model(image_input, graph)
     out_graph = cfd_model(None, coords_graph)
     print(out_graph.cfd)
-    print(in_graph.coords - out_graph.coords)
+    print(graph.coords - out_graph.coords)
     loss = out_graph.x.sum()  # Example loss
     loss.backward()
     assert out_graph.x.shape[-1] == 32, (
@@ -298,5 +298,5 @@ if __name__ == "__main__":
     )
     assert image_input.grad is not None, "Image input gradient is None"
     assert torch.isfinite(image_input.grad).all(), "Image input gradient contains NaN/Inf"
-    assert in_graph.x.grad is not None, "Input graph gradient is None"
-    assert torch.isfinite(in_graph.x.grad).all(), "Input graph gradient contains NaN/Inf"
+    assert graph.x.grad is not None, "Input graph gradient is None"
+    assert torch.isfinite(graph.x.grad).all(), "Input graph gradient contains NaN/Inf"

@@ -21,7 +21,7 @@ import torch.nn.functional as F
 from im2sim.utils.pyg_ops import knn_interpolate
 
 
-def pointcloud_to_mask(points, im_shape, vox_sizes):
+def pointcloud_to_mask(points, image_shape, voxel_size):
     """
     Fast voxelization.
 
@@ -32,14 +32,14 @@ def pointcloud_to_mask(points, im_shape, vox_sizes):
     device = points.device
 
     # Convert world coords → voxel indices
-    idx = torch.floor(points / torch.tensor(vox_sizes, device=device) + 0.5).long()
+    idx = torch.floor(points / torch.tensor(voxel_size, device=device) + 0.5).long()
 
     # Clamp to valid range
-    for d in range(len(im_shape)):
-        idx[:, d] = idx[:, d].clamp(0, im_shape[d] - 1)
+    for d in range(len(image_shape)):
+        idx[:, d] = idx[:, d].clamp(0, image_shape[d] - 1)
 
     # Create mask
-    mask = torch.zeros(im_shape, device=device)
+    mask = torch.zeros(image_shape, device=device)
     mask[idx[:, 0], idx[:, 1], idx[:, 2]] = 1.0
 
     return mask
@@ -70,24 +70,24 @@ def _graph_batch(graph, image_input):
     return batch, n_images
 
 
-def rasterise_feats(coords, feats, domain_size, vox_sizes=(1.0, 1.0, 1.0)):
+def rasterize_feats(coords, feats, image_shape, voxel_size=(1.0, 1.0, 1.0)):
     device = coords.device
-    x = torch.arange(0, domain_size[0], device=device)
-    y = torch.arange(0, domain_size[1], device=device)
-    z = torch.arange(0, domain_size[2], device=device)
+    x = torch.arange(0, image_shape[0], device=device)
+    y = torch.arange(0, image_shape[1], device=device)
+    z = torch.arange(0, image_shape[2], device=device)
 
     X, Y, Z = torch.meshgrid(x, y, z, indexing="ij")
 
     # voxel positions in the units of `coords`
     img_coords = torch.stack([X.flatten(), Y.flatten(), Z.flatten()], dim=-1).to(torch.float32)
-    img_coords = img_coords * torch.tensor(vox_sizes, dtype=torch.float32, device=device)
+    img_coords = img_coords * torch.tensor(voxel_size, dtype=torch.float32, device=device)
     # create mask in global coordinates, flattened to index img_coords
-    mask = dilate_mask(pointcloud_to_mask(coords, domain_size, vox_sizes)).flatten().bool()
+    mask = dilate_mask(pointcloud_to_mask(coords, image_shape, voxel_size)).flatten().bool()
 
     # interpolate only active voxels
     rasterised_features = knn_interpolate(feats, coords, img_coords[mask], k=1)
 
-    img = torch.zeros((*domain_size, feats.shape[-1]), device=feats.device, dtype=torch.float32)
+    img = torch.zeros((*image_shape, feats.shape[-1]), device=feats.device, dtype=torch.float32)
 
     img.view(-1, feats.shape[-1])[mask] = rasterised_features.float()
 
@@ -102,13 +102,13 @@ class MaskRasterizer(torch.nn.Module):
     image are drawn on its border. The mask is binary, so no gradient reaches ``graph.coords``.
 
     Args:
-        voxel_sizes (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
+        voxel_size (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
 
     """
 
-    def __init__(self, voxel_sizes=(1.0, 1.0, 1.0)):
+    def __init__(self, voxel_size=(1.0, 1.0, 1.0)):
         super().__init__()
-        self.voxel_sizes = voxel_sizes
+        self.voxel_size = voxel_size
 
     def forward(self, graph, image_input):
         """
@@ -126,14 +126,14 @@ class MaskRasterizer(torch.nn.Module):
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
 
         # Determine the shape of the output mask from the input image
-        im_shape = image_input.shape[-3:]
+        image_shape = image_input.shape[-3:]
 
         batch, n_images = _graph_batch(graph, image_input)
 
         masks = []
         for b in range(n_images):
             mask = dilate_mask(
-                pointcloud_to_mask(graph.coords[batch == b], im_shape, vox_sizes=self.voxel_sizes)
+                pointcloud_to_mask(graph.coords[batch == b], image_shape, voxel_size=self.voxel_size)
             )
             masks.append(mask.unsqueeze(0))
 
@@ -145,23 +145,23 @@ class FeatureRasterizer(torch.nn.Module):
     Rasterizes a point cloud graph into a 3D feature image.
 
     Args:
-        voxel_sizes (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
-        feature_key (str): Key in the graph data where the features are stored. Default is 'x'.
-        feature_channels (list[int]): List of channel indices to rasterize. If None, all channels will be rasterized. Default is None.
+        voxel_size (tuple): Voxel sizes for the rasterization process. Default is (1.0, 1.0, 1.0).
+        attr (str): Key in the graph data where the features are stored. Default is 'x'.
+        channels (list[int]): List of channel indices to rasterize. If None, all channels will be rasterized. Default is None.
     """
 
-    def __init__(self, voxel_sizes=(1.0, 1.0, 1.0), feature_key="x", feature_channels=None):
+    def __init__(self, voxel_size=(1.0, 1.0, 1.0), attr="x", channels=None):
         super().__init__()
-        self.voxel_sizes = voxel_sizes
-        self.feature_key = feature_key
-        self.feature_channels = feature_channels
+        self.voxel_size = voxel_size
+        self.attr = attr
+        self.channels = channels
 
     def forward(self, graph, image_input):
         """
         Rasterizes a point cloud graph into a 3D feature image.
 
         Args:
-            graph (pyg.data.Data): Input graph data containing 'coords', 'batch' and `feature_key` attributes.
+            graph (pyg.data.Data): Input graph data containing 'coords', 'batch' and `attr` attributes.
             image_input (torch.Tensor): Image tensor of shape (B, C, D, H, W). Only its batch size, spatial shape and
                 data type are used.
 
@@ -172,18 +172,18 @@ class FeatureRasterizer(torch.nn.Module):
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
 
         # Determine the shape of the output mask from the input image
-        im_shape = image_input.shape[-3:]
+        image_shape = image_input.shape[-3:]
 
-        feats = graph[self.feature_key]
-        if self.feature_channels is not None:
-            feats = feats[:, self.feature_channels]
+        feats = graph[self.attr]
+        if self.channels is not None:
+            feats = feats[:, self.channels]
 
         batch, n_images = _graph_batch(graph, image_input)
 
         rasterised_feats = []
         for b in range(n_images):
-            rasterised_feat = rasterise_feats(
-                graph.coords[batch == b], feats[batch == b], im_shape, self.voxel_sizes
+            rasterised_feat = rasterize_feats(
+                graph.coords[batch == b], feats[batch == b], image_shape, self.voxel_size
             )
             # (D, H, W, C) -> (1, C, D, H, W)
             rasterised_feats.append(rasterised_feat.permute(3, 0, 1, 2).unsqueeze(0))

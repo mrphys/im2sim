@@ -46,8 +46,8 @@ Available transforms
       - values in ``[0, 1]``
       - each sample
       - no
-    * - ``RangeNorm(llim, hlim)``
-      - values in ``[llim, hlim]``
+    * - ``RangeNorm(low, high)``
+      - values in ``[low, high]``
       - each sample
       - no
     * - ``ZScore``
@@ -58,8 +58,8 @@ Available transforms
       - ``[0, 1]`` over the training set
       - training set
       - yes
-    * - ``FitRangeNorm(llim, hlim)``
-      - ``[llim, hlim]`` over the training set
+    * - ``FitRangeNorm(low, high)``
+      - ``[low, high]`` over the training set
       - training set
       - yes
     * - ``FitZScore``

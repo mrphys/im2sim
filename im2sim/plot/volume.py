@@ -29,7 +29,7 @@ import numpy as np
 from im2sim.plot.data import _import_pyvista, _to_numpy, to_pyvista
 
 
-def rasterise_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):
+def rasterize_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):
     """
     Fast, approximate rasterisation of a mesh's nodes with `im2sim.layers.MaskRasterizer`.
 
@@ -37,7 +37,7 @@ def rasterise_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)
     nodes. This is the mask the models' `MaskRasterizer` layer produces, so it is what the
     network sees. It is only as accurate as the node spacing: use a volume mesh, as a surface
     mesh with few nodes leaves holes in the middle. Voxel `(i, j, k)` is centred at
-    `origin + (i, j, k) * spacing`, as in `rasterise_mesh`.
+    `origin + (i, j, k) * spacing`, as in `rasterize_mesh`.
 
     Args:
         mesh: Anything `im2sim.plot.to_pyvista` accepts.
@@ -57,11 +57,11 @@ def rasterise_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)
         origin, dtype=np.float32
     )
     graph = Data(coords=torch.from_numpy(points), batch=torch.zeros(len(points), dtype=torch.long))
-    layer = MaskRasterizer(voxel_sizes=tuple(float(v) for v in spacing))
+    layer = MaskRasterizer(voxel_size=tuple(float(v) for v in spacing))
     return layer(graph, torch.zeros(1, 1, *shape))[0, -1].numpy() > 0
 
 
-def rasterise_mesh(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0), fill=True):
+def rasterize_mesh(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0), fill=True):
     """
     Rasterise a surface mesh onto a voxel grid.
 
@@ -163,7 +163,7 @@ class MeshMask(Mask):
             `im2sim.layers.MaskRasterizer` layer: fast, and the same mask the models
             see, but about a voxel fatter on every side, and it needs a volume mesh (or enough
             nodes) to fill the inside. "exact" rasterises the surface itself, see
-            `im2sim.plot.rasterise_mesh`: accurate but slow (tens of seconds at 128^3).
+            `im2sim.plot.rasterize_mesh`: accurate but slow (tens of seconds at 128^3).
         fill (bool, optional): With "exact", fill the inside of a closed surface; False draws
             the shell only. Default is `True`.
         spacing, origin (optional): Override the image's voxel size / origin for this mesh.
@@ -186,9 +186,9 @@ class MeshMask(Mask):
         if self._cache is None or self._cache[0] != key:
             spacing, origin = self.spacing or spacing, self.origin or origin
             if self.method == "nodes":
-                voxels = rasterise_nodes(self.mesh, shape, spacing, origin)
+                voxels = rasterize_nodes(self.mesh, shape, spacing, origin)
             else:
-                voxels = rasterise_mesh(self.mesh, shape, spacing, origin, fill=self.fill)
+                voxels = rasterize_mesh(self.mesh, shape, spacing, origin, fill=self.fill)
             self._cache = (key, voxels)
         return self._cache[1]
 

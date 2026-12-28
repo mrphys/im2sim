@@ -32,19 +32,19 @@ class SimpleGraphDecoder(torch.nn.Module):
         in_channels (int):
             Number of input channels for the graph convolution blocks.
             This should match the number of channels in `graph.x` plus the number of channels in `projected_features`.
-            If `cfg.pred_feature_key` is not `'x'`, `out_channels` is added automatically to account for the
+            If `cfg.pred_attr` is not `'x'`, `out_channels` is added automatically to account for the
             predicted/updated features that are concatenated to the input.
 
         out_channels (int):
             Number of output channels for the graph convolution blocks.
-            This should match the number of channels in `graph.<pred_feature_key>` or `pred_feature_channels` if they are specified.
+            This should match the number of channels in `graph.<pred_attr>` or `pred_channels` if they are specified.
 
         cfg (SimpleGraphDecoderConfig):
             Configuration for the graph decoder.
 
         graph_channels (int, optional):
             Number of channels in `graph.x` before the projected features are concatenated.
-            Only used if `cfg.pred_feature_key` is not `'x'`: `graph.x` is then not written by the
+            Only used if `cfg.pred_attr` is not `'x'`: `graph.x` is then not written by the
             decoder, so an MLP maps the concatenated `in_channels` features back to `graph_channels`
             to give the output `graph.x`. This keeps the shape of `graph.x` fixed, so the decoder can
             be applied iteratively. If None, it defaults to `in_channels` (no projected features).
@@ -60,11 +60,11 @@ class SimpleGraphDecoder(torch.nn.Module):
     ):
         super().__init__()
 
-        self.pred_feature_key = cfg.pred_feature_key
+        self.pred_attr = cfg.pred_attr
 
         # Maps graph.x with the projected features concatenated back to its original channels
         self.x_mlp = None
-        if cfg.pred_feature_key != "x":
+        if cfg.pred_attr != "x":
             graph_channels = graph_channels if graph_channels is not None else in_channels
             self.x_mlp = torch.nn.Sequential(
                 torch.nn.Linear(in_channels, in_channels),
@@ -72,7 +72,7 @@ class SimpleGraphDecoder(torch.nn.Module):
                 torch.nn.Linear(in_channels, graph_channels),
             )
 
-        in_channels += out_channels if cfg.pred_feature_key != "x" else 0
+        in_channels += out_channels if cfg.pred_attr != "x" else 0
 
         module = self._build_module(in_channels, out_channels, cfg)
         if cfg.zero_init:
@@ -83,8 +83,8 @@ class SimpleGraphDecoder(torch.nn.Module):
             module=module,
             in_channels=in_channels,
             out_channels=out_channels,
-            pred_feature_key=cfg.pred_feature_key,
-            pred_feature_channels=cfg.pred_feature_channels,
+            pred_attr=cfg.pred_attr,
+            pred_channels=cfg.pred_channels,
             include_ids=cfg.include_ids,
             exclude_ids=cfg.exclude_ids,
             coord_scale=cfg.coord_scale,
@@ -133,11 +133,11 @@ class SimpleGraphDecoder(torch.nn.Module):
         return module[-1]
 
     def forward(
-        self, in_graph: pyg.data.Data, projected_features: torch.Tensor = None
+        self, graph: pyg.data.Data, projected_features: torch.Tensor = None
     ) -> pyg.data.Data:
         """
         Args:
-            in_graph (pyg.data.Data): The input graph.
+            graph (pyg.data.Data): The input graph.
             projected_features (torch.Tensor, optional): Image features projected onto the graph nodes,
                 of shape (N, C). If given, they are concatenated to `graph.x` before decoding.
 
@@ -145,7 +145,7 @@ class SimpleGraphDecoder(torch.nn.Module):
             pyg.data.Data: The updated graph. `graph.x` keeps its original number of channels.
         """
 
-        graph = in_graph.clone()
+        graph = graph.clone()
         init_channels = graph.x.shape[-1]
 
         if projected_features is not None:
@@ -167,8 +167,8 @@ class SimpleGraphDecoder(torch.nn.Module):
             # The prediction is written to the first channels of graph.x. Drop the projected
             # features so graph.x keeps its original number of channels.
             written_channels = (
-                self.decoder.pred_feature_channels
-                if self.decoder.pred_feature_channels is not None
+                self.decoder.pred_channels
+                if self.decoder.pred_channels is not None
                 else range(self.decoder.out_channels)
             )
             if max(written_channels) >= init_channels:

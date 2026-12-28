@@ -90,7 +90,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="20" y="315">(4 in this 2D slice). Coordinates are in input-image voxels and</text>
 <text class="s" x="20" y="330">are rescaled by feature size / image_shape, so features from any</text>
 <text class="s" x="20" y="345">encoder level can be sampled.</text>
-<text class="mb" x="420" y="34">MaskRasterizer(voxel_sizes)</text>
+<text class="mb" x="420" y="34">MaskRasterizer(voxel_size)</text>
 <text class="s" x="420" y="52">graph → image: mark the voxel nearest each node</text>
 <rect x="430" y="72" width="30" height="30" fill="#fde68a" stroke="#e2e8f0" stroke-width="1"/>
 <rect x="460" y="72" width="30" height="30" fill="#fde68a" stroke="#e2e8f0" stroke-width="1"/>

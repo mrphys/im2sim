@@ -179,7 +179,7 @@ def test_upsample_config_length_must_equal_levels_minus_one():
 def test_add_residual():
     cfg = ReverseHalfUNetConfig(n_levels=3, fusion_type="add")
 
-    result = cfg.add_residual()
+    result = cfg.add_input_residual()
 
     assert result is cfg
 
@@ -190,7 +190,7 @@ def test_add_residual():
 def test_add_residual_concat_only_modifies_lowest_resolution_decoder():
     cfg = ReverseHalfUNetConfig(n_levels=3, fusion_type="concat")
 
-    cfg.add_residual()
+    cfg.add_input_residual()
 
     # decoder_block_cfg is stored highest resolution first
     assert cfg.decoder_block_cfg[-1].residual_connections is not None
@@ -206,7 +206,7 @@ def test_add_residual_forward(fusion_type):
         fusion_type=fusion_type,
         upsample_cfg=LayerConfig(name="Upsample", kwargs={"scale_factor": 2}),
         block_cfg=ImageConvBlockConfig(depth=2),
-    ).add_residual()
+    ).add_input_residual()
     model = ReverseHalfUNet(in_channels=4, out_channels=1, rank=2, cfg=cfg)
 
     assert model(torch.randn(1, 4, 16, 16)).shape == (1, 1, 16, 16)

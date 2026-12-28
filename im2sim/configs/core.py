@@ -18,6 +18,7 @@
 import functools
 import inspect
 import json
+import warnings
 from copy import deepcopy
 from dataclasses import dataclass, field, fields
 from enum import Enum
@@ -82,6 +83,9 @@ class Config:
     # Old names of fields, `{old: new}`, so that files saved by earlier versions can be loaded.
     _renamed_fields: ClassVar[dict[str, str]] = {}
 
+    # Fields that no longer exist, with their old default. They are left out when a file is loaded.
+    _removed_fields: ClassVar[dict[str, Any]] = {}
+
     def mod(self, **kwargs):
         """
         Create a modified copy of the config with updated fields.
@@ -140,7 +144,19 @@ class Config:
         if not isinstance(data, dict):
             raise TypeError(f"{cls.__name__} needs a dictionary, got {type(data).__name__}.")
 
-        data = {cls._renamed_fields.get(k, k): v for k, v in data.items() if k != "__class__"}
+        removed = {k: v for k, v in data.items() if k in cls._removed_fields}
+        used = {k: v for k, v in removed.items() if v != cls._removed_fields[k]}
+        if used:
+            warnings.warn(
+                f"{cls.__name__} no longer has the settings {used}. See the migration guide.",
+                stacklevel=2,
+            )
+
+        data = {
+            cls._renamed_fields.get(k, k): v
+            for k, v in data.items()
+            if k != "__class__" and k not in removed
+        }
         unknown = sorted(set(data) - {f.name for f in fields(cls)})
         if unknown:
             raise ValueError(f"{cls.__name__} has no fields named {unknown}.")

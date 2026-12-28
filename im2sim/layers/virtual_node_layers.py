@@ -173,7 +173,7 @@ class DirectionalConv(torch.nn.Linear):
     :class:`SparseOps`): a linear map of the node and its mean and directional differences.
 
     Registered as a graph layer, so it can be used as the ``conv_cfg`` of a
-    :class:`~im2sim.configs.GraphConvBlockConfig` (the graph needs ``coords`` or ``pos``).
+    :class:`~im2sim.graph.GraphConvBlockConfig` (the graph needs ``coords`` or ``pos``).
     Inside a larger model, call :meth:`apply` with shared :class:`SparseOps` instead, so the
     operator is only built once.
 
@@ -296,7 +296,7 @@ class StructVirtualNode(torch.nn.Module):
     """
     Nodes -> one virtual node (VN) per mesh structure -> nodes.
 
-    Each VN is the mean of its structure's (projected) node features, so a dense boundary
+    Each VN is the mean of its structure's (linearly mapped) node features, so a dense boundary
     condition is summarised separately for the wall and each cap. The VNs exchange information
     (self-attention + MLP) and every node reads from them with cross-attention. Messages cost
     ``O(N * K)`` for ``K`` VNs and no ``[N * K, C]`` tensor is built for a single graph.

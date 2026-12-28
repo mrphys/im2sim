@@ -157,3 +157,37 @@ class TrilinearProjection(nn.Module):
             projections[batch == i] = lerp_z.permute(1, 0).to(projections.dtype)
 
         return projections
+
+
+def sample_image(
+    image_features: torch.Tensor | list[torch.Tensor],
+    graph,
+    image_shape: tuple[int, int, int],
+    voxel_size: float | tuple[float, float, float] = 1.0,
+) -> torch.Tensor:
+    """
+    Read image features at the nodes of a graph, by linear interpolation at `graph.coords`.
+
+    Args:
+        image_features (torch.Tensor | list[torch.Tensor]): Features of shape `(B, C, D, H, W)`, at any
+            resolution. With a list, e.g. the levels of a U-Net, the results are concatenated.
+        graph (pyg.data.Data): Graph with `coords`, and `batch` if there are several images.
+        image_shape (tuple[int, int, int]): Size of the full resolution image that the features cover. For a
+            U-Net with `return_levels=True`, use `unet.padded_shape(image.shape[2:])`.
+        voxel_size (float | tuple[float, float, float]): Size of a full resolution voxel in the units of the
+            coordinates. Default is 1.0 (coordinates in voxels).
+
+    Returns:
+        torch.Tensor: Features of shape `(N, C)`.
+
+    Examples:
+
+        .. code-block:: python
+
+            features = sample_image(image, graph, image_shape=image.shape[2:])  # [N, C]
+            graph.x = torch.cat([graph.x, features], dim=-1)
+    """
+    projection = TrilinearProjection(image_shape, voxel_size)
+    if torch.is_tensor(image_features):
+        return projection(image_features, graph)
+    return torch.cat([projection(features, graph) for features in image_features], dim=-1)

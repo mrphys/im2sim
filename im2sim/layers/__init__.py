@@ -14,62 +14,37 @@
 # limitations under the License.
 # ==============================================================================
 
+"""The code of the layers. Import them from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`."""
 
-from im2sim.layers.custom_graph_layers import (
-    ChannelDropout,
-    DefaultGraphNorm,
-    EdgeDropout,
-    GraphActivation,
-    GraphDropout,
-    GraphECA,
-    GraphSE,
-    NodeDropout,
-)
-from im2sim.layers.custom_image_layers import (
-    ConditionedSqueezeExcite,
-    DepthwiseConv,
-    DepthwiseSeparableConv,
-    EfficientChannelAttn,
-    GhostConv,
-    SqueezeExcite,
-)
-from im2sim.layers.graph_blocks import GraphConvBlock
-from im2sim.layers.image_blocks import ImageConvBlock
-from im2sim.layers.projections import TrilinearProjection
-from im2sim.layers.rasterization import FeatureRasterizer, MaskRasterizer
-from im2sim.layers.virtual_node_layers import (
-    DirectionalBlock,
-    DirectionalConv,
-    GraphContext,
-    LocalBlock,
-    SparseOps,
-    StructVirtualNode,
-)
+from im2sim.utils.moved import moved_names
 
-__all__ = [
-    "DepthwiseConv",
-    "DepthwiseSeparableConv",
-    "GhostConv",
-    "EfficientChannelAttn",
-    "SqueezeExcite",
-    "ConditionedSqueezeExcite",
-    "GraphConvBlock",
-    "ImageConvBlock",
-    "TrilinearProjection",
-    "MaskRasterizer",
-    "FeatureRasterizer",
-    "DefaultGraphNorm",
-    "GraphActivation",
-    "GraphDropout",
-    "EdgeDropout",
-    "NodeDropout",
-    "ChannelDropout",
-    "GraphECA",
-    "GraphSE",
-    "DirectionalConv",
-    "DirectionalBlock",
-    "LocalBlock",
-    "StructVirtualNode",
-    "GraphContext",
-    "SparseOps",
-]
+__getattr__ = moved_names(
+    __name__,
+    {
+        "ChannelDropout": "im2sim.graph",
+        "ConditionedSqueezeExcite": "im2sim.image",
+        "DefaultGraphNorm": "im2sim.graph",
+        "DepthwiseConv": "im2sim.image",
+        "DepthwiseSeparableConv": "im2sim.image",
+        "DirectionalBlock": "im2sim.graph",
+        "DirectionalConv": "im2sim.graph",
+        "EdgeDropout": "im2sim.graph",
+        "EfficientChannelAttn": "im2sim.image",
+        "FeatureRasterizer": "im2sim.hybrid",
+        "GhostConv": "im2sim.image",
+        "GraphActivation": "im2sim.graph",
+        "GraphContext": "im2sim.graph",
+        "GraphConvBlock": "im2sim.graph",
+        "GraphDropout": "im2sim.graph",
+        "GraphECA": "im2sim.graph",
+        "GraphSE": "im2sim.graph",
+        "ImageConvBlock": "im2sim.image",
+        "LocalBlock": "im2sim.graph",
+        "MaskRasterizer": "im2sim.hybrid",
+        "NodeDropout": "im2sim.graph",
+        "SparseOps": "im2sim.graph",
+        "SqueezeExcite": "im2sim.image",
+        "StructVirtualNode": "im2sim.graph",
+        "TrilinearProjection": "im2sim.hybrid",
+    },
+)

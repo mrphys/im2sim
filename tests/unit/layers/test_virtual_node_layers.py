@@ -2,12 +2,13 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.configs import GraphConvBlockConfig, LayerConfig
-from im2sim.layers import (
+from im2sim.graph import (
     DirectionalBlock,
     DirectionalConv,
     GraphContext,
     GraphConvBlock,
+    GraphConvBlockConfig,
+    LayerConfig,
     LocalBlock,
     SparseOps,
     StructVirtualNode,

@@ -16,8 +16,11 @@
 
 import torch
 
+from im2sim.configs.core import LayerConfig
+from im2sim.configs.image_blocks import ImageConvBlockConfig
 from im2sim.configs.unet import UNetConfig
 from im2sim.layers.image_blocks import ImageConvBlock
+from im2sim.models.unet_base import UNetBase, resolve_config
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
@@ -27,7 +30,7 @@ from im2sim.utils.layer_util import (
 )
 
 
-class UNet(torch.nn.Module):
+class UNet(UNetBase):
     """
     A flexible U-Net [1] implementation for image segmentation and reconstruction tasks.
 
@@ -36,18 +39,25 @@ class UNet(torch.nn.Module):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels.
+            Number of output channels. `None` with `return_levels=True`.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
             and inputs have shape `(N, C, T, *spatial)`.
 
         cfg (UNetConfig):
-            Configuration object for the U-Net.
+            Configuration object for the U-Net, also available as `UNet.Config`. Default is `UNet.Config()`.
 
         supervision_levels (int | list[int]):
             Levels at which to apply deep supervision. `0` corresponds to the highest resolution output, `1` to the next lower resolution, and so on.
+            All outputs are resized to the size of the image, so they can be compared with the same target.
             Default is `0` (no deep supervision).
+
+        return_levels (bool):
+            Return the decoder features of every level, and the bottleneck, as a list with the finest level first, instead of an output.
+            They keep their own resolution. Their channels are in `level_channels`. Default is `False`.
+
+    The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
     Examples:
 
@@ -127,7 +137,7 @@ class UNet(torch.nn.Module):
             torch.save(model2D.state_dict(), "model.pth")
             model2D.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.UNetConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.image.UNetConfig` class:
 
         .. code-block:: python
 
@@ -148,20 +158,24 @@ class UNet(torch.nn.Module):
 
     """
 
+    Config = UNetConfig
+    BlockConfig = ImageConvBlockConfig
+    LayerConfig = LayerConfig
+
     def __init__(
         self,
         in_channels: int,
-        out_channels: int,
+        out_channels: int | None,
         rank: int,
-        cfg: UNetConfig,
+        cfg: UNetConfig | None = None,
         supervision_levels: int | list[int] = 0,
+        return_levels: bool = False,
     ):
         super().__init__()
+        cfg = resolve_config(type(self), cfg)
         fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
 
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.rank = rank
+        self._set_outputs(in_channels, out_channels, rank, cfg.filters, return_levels)
 
         filters = cfg.filters
         self.L = len(filters)
@@ -217,12 +231,16 @@ class UNet(torch.nn.Module):
 
         if isinstance(supervision_levels, int):
             supervision_levels = [supervision_levels]
+        if return_levels and list(supervision_levels) != [0]:
+            raise ValueError("Use either supervision_levels or return_levels, not both.")
         invalid = [i for i in supervision_levels if not 0 <= i < self.L]
         if invalid or not supervision_levels:
             raise ValueError(
                 f"supervision_levels must be between 0 and {self.L - 1}, got {list(supervision_levels)}."
             )
 
+        # Without output layers there is nothing to supervise
+        supervision_levels = [] if return_levels else supervision_levels
         self.supervision_levels = supervision_levels
 
         # ---- decoder ----
@@ -290,11 +308,7 @@ class UNet(torch.nn.Module):
 
         self.fusion_type = fusion_type
 
-    def forward(self, x):
-        """
-        Forward pass through the U-Net.
-        """
-
+    def _forward_padded(self, x):
         skips = []
 
         # ---- encoder ----
@@ -307,6 +321,7 @@ class UNet(torch.nn.Module):
         # ---- decoder ----
         decoder_outputs = []
         ctr = 0
+        levels = [x]
         if self.L - 1 in self.supervision_levels:
             decoder_outputs.append(self.out_blocks[ctr](x))
             ctr += 1
@@ -321,10 +336,14 @@ class UNet(torch.nn.Module):
 
             x = apply_residual_connection(x, skip, connection_type=self.fusion_type)
             x = dec(x)
+            levels.append(x)
 
             if (self.L - i - 2) in self.supervision_levels:
                 decoder_outputs.append(self.out_blocks[ctr](x))
                 ctr += 1
+
+        if self.return_levels:
+            return levels[::-1]
 
         # get deep supervision outputs and upsample if required
         out_shape = decoder_outputs[-1].shape[2:]

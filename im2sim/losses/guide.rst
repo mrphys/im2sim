@@ -43,7 +43,7 @@ so a small foreground counts as much as a large background.
 
 .. code-block:: python
 
-    from im2sim.losses import DiceLoss, TverskyLoss
+    from im2sim.image import DiceLoss, TverskyLoss
 
     loss_fn = DiceLoss(average="macro")
     loss = loss_fn(target, prediction)  # both [B, C, *spatial], prediction as probabilities
@@ -65,7 +65,7 @@ Gaussian window, so it rewards preserved structure rather than exact intensities
 
 .. code-block:: python
 
-    from im2sim.losses import SSIMLoss
+    from im2sim.image import SSIMLoss
 
     loss_fn = SSIMLoss(max_val=1.0, rank=3)
     loss = loss_fn(target, prediction)  # [B, C, D, H, W]
@@ -88,7 +88,7 @@ example a predicted pressure field on a deformed mesh against a simulation on th
 
 .. code-block:: python
 
-    from im2sim.losses import KnnFeatureLoss
+    from im2sim.graph import KnnFeatureLoss
 
     loss_fn = KnnFeatureLoss(mode="l1", k=3, attr="pressure")
     loss = loss_fn(target_graph, prediction_graph)
@@ -111,7 +111,7 @@ two sets may have different sizes.
 
 .. code-block:: python
 
-    from im2sim.losses import ChamferLoss
+    from im2sim.graph import ChamferLoss
 
     loss_fn = ChamferLoss()                       # all nodes
     wall_fn = ChamferLoss(id_attr="wall_index")    # only the wall nodes on both sides
@@ -189,7 +189,7 @@ and terms for what it looks like:
 
 .. code-block:: python
 
-    from im2sim.losses import ChamferLoss, EdgeLengthDeviationLoss, InversionLoss
+    from im2sim.graph import ChamferLoss, EdgeLengthDeviationLoss, InversionLoss
 
     chamfer = ChamferLoss()
     edges = EdgeLengthDeviationLoss(supervised=True)

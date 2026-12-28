@@ -22,7 +22,7 @@ passed to it when the layer is built.
 
 .. code-block:: python
 
-    from im2sim.configs import ImageConvBlockConfig, LayerConfig, UNetConfig
+    from im2sim.image import ImageConvBlockConfig, LayerConfig, UNetConfig
 
     block_cfg = ImageConvBlockConfig(
         depth=2,

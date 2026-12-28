@@ -26,7 +26,7 @@ class GraphConvBlockConfig(Config):
     """
     Configuration class for defining the parameters of a graph convolutional block.
 
-    The default configuration consists of a single `GCNConv` layer with `im2sim.layers.DefaultGraphNorm` normalization, and no dropout or attention layers.
+    The default configuration consists of a single `GCNConv` layer with `im2sim.graph.DefaultGraphNorm` normalization, and no dropout or attention layers.
     The default `ReLU` activation is applied after every layer, including the last, as in `ImageConvBlockConfig`.
 
     Attributes can either be set directly when creating an instance of the class or modified later.
@@ -57,7 +57,7 @@ class GraphConvBlockConfig(Config):
 
         norm_cfg (LayerConfig):
             Configuration for the normalization layers.
-            Default is `im2sim.layers.DefaultGraphNorm`.
+            Default is `im2sim.graph.DefaultGraphNorm`.
 
         dropout_cfg (LayerConfig):
             Configuration for the dropout layers. Default is no dropout.

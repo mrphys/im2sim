@@ -4,9 +4,11 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.configs import GraphConvBlockConfig, ImageConvBlockConfig
+from im2sim.image import ImageConvBlockConfig
+from im2sim.graph import GraphConvBlockConfig
 from im2sim.data.core import Dataset, Pipeline, Transform
-from im2sim.layers import GraphConvBlock, ImageConvBlock
+from im2sim.image import ImageConvBlock
+from im2sim.graph import GraphConvBlock
 from im2sim.losses.confusion_losses import DiceLoss
 from im2sim.losses.mesh import FaceNormalLoss
 from im2sim.losses.pointcloud import ChamferLoss

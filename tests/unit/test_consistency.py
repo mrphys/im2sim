@@ -16,28 +16,40 @@
 """The conventions that image, graph and hybrid code share. New classes must follow them too."""
 
 import inspect
+import re
 
 import pytest
 import torch
+import torch_geometric
 from torch_geometric.data import Batch, Data
 
 import im2sim
-from im2sim import configs, layers, losses, models
+from im2sim import graph as graph_side
+from im2sim import hybrid as hybrid_side
+from im2sim import image as image_side
 from im2sim import transforms as T
-from im2sim.configs import (
-    GraphConvBlockConfig,
-    HalfUNetConfig,
-    ImageConvBlockConfig,
-    LayerConfig,
-    ReverseHalfUNetConfig,
-    SimpleGraphDecoderConfig,
-    StructVNConfig,
-    UNetConfig,
-)
 from im2sim.configs.core import Config
 from im2sim.data import Pipeline
-from im2sim.layers import FeatureRasterizer, MaskRasterizer, TrilinearProjection
-from im2sim.models import HalfUNet, Im2SimBase, ReverseHalfUNet, SimpleGraphDecoder, UNet
+from im2sim.graph import (
+    GraphConvBlock,
+    GraphConvBlockConfig,
+    GraphPredictor,
+    SimpleGNN,
+    StructVN,
+    StructVNConfig,
+)
+from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
+from im2sim.image import (
+    HalfUNet,
+    HalfUNetConfig,
+    ImageConvBlock,
+    ImageConvBlockConfig,
+    LayerConfig,
+    ReverseHalfUNet,
+    ReverseHalfUNetConfig,
+    UNet,
+    UNetConfig,
+)
 
 U_NETS = [
     (UNet, UNetConfig, {"filters": [4, 4, 4]}),
@@ -49,6 +61,11 @@ U_NET_CONFIGS = [(config, kwargs) for _, config, kwargs in U_NETS]
 
 def public_classes(module):
     return [getattr(module, name) for name in module.__all__]
+
+
+SIDES = [image_side, graph_side, hybrid_side]
+CLASSES = list(dict.fromkeys(obj for side in SIDES for obj in public_classes(side)))
+LOSSES = [cls for cls in CLASSES if cls.__name__.endswith("Loss")]
 
 
 def level_blocks(cfg):
@@ -68,20 +85,21 @@ def make_graph(n=6, seed=0, **kwargs):
 # --- Names ---
 
 
-@pytest.mark.parametrize("cls", public_classes(losses), ids=lambda c: c.__name__)
+@pytest.mark.parametrize("cls", LOSSES, ids=lambda c: c.__name__)
 def test_losses_take_the_truth_first(cls):
     names = [p for p in inspect.signature(cls.forward).parameters if p != "self"]
     assert names in (["y_true", "y_pred"], ["true_graph", "pred_graph"])
 
 
 OLD_NAMES = {
+    *("pred_attr", "pred_channels", "protocol", "node_channels"),
     *("pred_feature_key", "pred_feature_channels", "feature_key", "feature_channels"),
     *("id_key", "cell_key", "face_key", "structure_keys", "in_graph", "llim", "hlim", "epsilon"),
     *("vox_sizes", "voxel_sizes", "im_shape", "domain_size", "image_dim"),
 }
 
 
-@pytest.mark.parametrize("module", [configs, layers, losses, models, T], ids=lambda m: m.__name__)
+@pytest.mark.parametrize("module", [*SIDES, T], ids=lambda m: m.__name__)
 def test_no_argument_uses_an_old_name(module):
     for obj in public_classes(module):
         functions = [obj, getattr(obj, "forward", None)]
@@ -90,15 +108,52 @@ def test_no_argument_uses_an_old_name(module):
 
 
 def test_all_configs_can_be_saved_and_modified():
-    assert all(issubclass(cls, Config) for cls in public_classes(configs))
-    assert SimpleGraphDecoderConfig().protocol == StructVNConfig().protocol == "predict"
+    assert all(issubclass(cls, Config) for cls in CLASSES if cls.__name__.endswith("Config"))
     assert ImageConvBlockConfig().residual_type == GraphConvBlockConfig().residual_type == "add"
+
+
+@pytest.mark.parametrize(
+    "cls", [UNet, HalfUNet, ReverseHalfUNet, StructVN, SimpleGNN, ImageConvBlock, GraphConvBlock]
+)
+def test_models_bring_their_configs(cls):
+    side = image_side if cls in public_classes(image_side) else graph_side
+    assert cls.Config is getattr(side, f"{cls.__name__}Config")
+    assert cls.LayerConfig is side.LayerConfig
+    if hasattr(cls, "BlockConfig"):
+        assert cls.BlockConfig in (image_side.ImageConvBlockConfig, graph_side.GraphConvBlockConfig)
+
+
+GRAPH_WORDS = r"\b(graphs?|mesh(es)?|nodes?|pyg|gnn|edge_index|coords)\b"
+IMAGE_WORDS = r"\b(images?|voxels?|projections?|projected\w*|rasteri\w+|encoder)\b"
+
+
+@pytest.mark.parametrize(
+    "obj, words",
+    [(obj, GRAPH_WORDS) for obj in public_classes(image_side) if obj is not LayerConfig]
+    + [(obj, IMAGE_WORDS) for obj in public_classes(graph_side) if obj is not LayerConfig],
+)
+def test_image_and_graph_users_do_not_meet_each_others_concepts(obj, words):
+    text = f"{inspect.getdoc(obj)} {inspect.signature(obj)}"
+    assert not re.findall(words, text, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("package", ["models", "configs", "layers", "losses"])
+def test_old_import_paths_say_where_to_go(package):
+    old = {
+        "models": ("UNet", "im2sim.image import UNet"),
+        "configs": ("StructVNConfig", "im2sim.graph import StructVNConfig"),
+        "layers": ("MaskRasterizer", "im2sim.hybrid import MaskRasterizer"),
+        "losses": ("DiceLoss", "im2sim.image import DiceLoss"),
+    }
+    name, place = old[package]
+    with pytest.raises(ImportError, match=place):
+        exec(f"from im2sim.{package} import {name}")
 
 
 def test_everything_public_is_loaded_and_documented():
     for name in im2sim.__all__:
         assert hasattr(im2sim, name)
-    for module in (configs, layers, losses, models, T, im2sim.data):
+    for module in (*SIDES, T, im2sim.data):
         for obj in public_classes(module):
             assert obj.__doc__, obj
 
@@ -196,14 +251,15 @@ def test_out_activation_always_reaches_the_output_block(cls, kwargs):
 
 
 def test_struct_vn_config_from_0_1_0():
-    data = {
+    old = {
         "__class__": "StructVNConfig",
-        "pred_feature_key": "coords",
-        "pred_feature_channels": [0],
+        "heads": 2,
+        "protocol": "predict",
+        "pred_feature_key": "x",
     }
-    cfg = StructVNConfig.from_dict(data)
-    assert (cfg.pred_attr, cfg.pred_channels, cfg.coord_scale) == ("coords", [0], None)
-    assert StructVNConfig.from_dict(StructVNConfig().to_dict()).coord_scale == "auto"
+    assert StructVNConfig.from_dict(old) == StructVNConfig(heads=2)
+    with pytest.warns(UserWarning, match="pred_feature_key"):
+        StructVNConfig.from_dict({**old, "pred_feature_key": "coords"})
 
 
 def test_pipeline_from_0_1_0():
@@ -237,31 +293,27 @@ def test_unknown_config_fields_are_reported():
     "build, match",
     [
         (
-            lambda: layers.ImageConvBlock(1, 1, 2, ImageConvBlockConfig(activation="Rellu")),
+            lambda: ImageConvBlock(1, 1, 2, ImageConvBlockConfig(activation="Rellu")),
             "'ReLU'",
         ),
-        (lambda: layers.GraphConvBlock(1, 1, GraphConvBlockConfig(activation="Rellu")), "'ReLU'"),
+        (lambda: GraphConvBlock(1, 1, GraphConvBlockConfig(activation="Rellu")), "'ReLU'"),
         (
-            lambda: layers.ImageConvBlock(
-                1, 1, 2, ImageConvBlockConfig(conv_cfg=LayerConfig("Cnv"))
-            ),
+            lambda: ImageConvBlock(1, 1, 2, ImageConvBlockConfig(conv_cfg=LayerConfig("Cnv"))),
             "'Conv'",
         ),
         (
-            lambda: layers.GraphConvBlock(
-                1, 1, GraphConvBlockConfig(conv_cfg=LayerConfig("GATCnv"))
-            ),
+            lambda: GraphConvBlock(1, 1, GraphConvBlockConfig(conv_cfg=LayerConfig("GATCnv"))),
             "'GATConv'",
         ),
         (
-            lambda: SimpleGraphDecoder(1, 1, SimpleGraphDecoderConfig(protocol="predct")),
-            "'predict'",
+            lambda: GraphPredictor(SimpleGNN(1, 1), 1, 1, mode="replce"),
+            "'replace'",
         ),
         (
-            lambda: layers.ImageConvBlock(1, 1, 2, ImageConvBlockConfig(residual_type="sum")),
+            lambda: ImageConvBlock(1, 1, 2, ImageConvBlockConfig(residual_type="sum")),
             "average",
         ),
-        (lambda: layers.GraphConvBlock(1, 1, GraphConvBlockConfig(residual_type="sum")), "average"),
+        (lambda: GraphConvBlock(1, 1, GraphConvBlockConfig(residual_type="sum")), "average"),
         *(
             (lambda m=m, c=c, k=k: m(1, 1, 2, c(**k, fusion_type="sum")), "fusion_type")
             for m, c, k in U_NETS
@@ -297,7 +349,7 @@ def test_deep_supervision_accepts_every_level(model, config, kwargs):
     sum(o.sum() for o in out).backward()
     assert model(1, 1, 2, config(**kwargs), supervision_levels=2)(
         torch.rand(1, 1, 16, 16)
-    ).shape == (*(1, 1, 4, 4),)
+    ).shape == (1, 1, 16, 16)
     with pytest.raises(ValueError, match="between 0 and 2"):
         model(1, 1, 2, config(**kwargs), supervision_levels=3)
 
@@ -305,13 +357,15 @@ def test_deep_supervision_accepts_every_level(model, config, kwargs):
 @pytest.mark.parametrize("model, config, kwargs", U_NETS)
 def test_every_image_model_runs_from_a_rasterized_graph(model, config, kwargs):
     shape = (8, 8, 8)
-    hybrid = Im2SimBase(
-        image_shape=shape,
+    hybrid = HybridModel(
         image_encoder=model(1, 8, 3, config(**kwargs)),
-        graph_decoder=SimpleGraphDecoder(
-            12, 3, SimpleGraphDecoderConfig(protocol="update", pred_attr="coords"), graph_channels=4
-        ),
-        projections=TrilinearProjection(image_shape=shape),
+        graph_model=SimpleGNN.Config(),
+        image_shape=shape,
+        input_image_channels=0,
+        input_graph_channels=4,
+        out_channels=3,
+        predict="coords",
+        mode="add",
         rasterizer=MaskRasterizer(),
     )
     assert hybrid(None, make_graph()).coords.shape == (6, 3)
@@ -321,9 +375,9 @@ def test_every_image_model_runs_from_a_rasterized_graph(model, config, kwargs):
 def test_activation_follows_every_layer(config):
     cfg = config(depth=2)
     if config is ImageConvBlockConfig:
-        out = layers.ImageConvBlock(4, 32, 2, cfg)(torch.randn(2, 4, 8, 8))
+        out = ImageConvBlock(4, 32, 2, cfg)(torch.randn(2, 4, 8, 8))
     else:
-        out = layers.GraphConvBlock(4, 32, cfg)(make_graph()).x
+        out = GraphConvBlock(4, 32, cfg)(make_graph()).x
     assert out.min() == 0 and out.max() > 0
 
 
@@ -360,10 +414,10 @@ def test_everything_puts_voxel_centres_in_the_same_place():
 @pytest.mark.parametrize(
     "loss",
     [
-        losses.ChamferLoss(),
-        losses.KnnFeatureLoss(mode="l1"),
-        losses.KnnFeatureLoss(mode="l2"),
-        losses.EdgeLengthDeviationLoss(),
+        graph_side.ChamferLoss(),
+        graph_side.KnnFeatureLoss(mode="l1"),
+        graph_side.KnnFeatureLoss(mode="l2"),
+        graph_side.EdgeLengthDeviationLoss(),
     ],
 )
 def test_graph_losses_count_every_graph_the_same(loss):
@@ -377,7 +431,7 @@ def test_graph_losses_count_every_graph_the_same(loss):
 
 # --- Examples in the docstrings ---
 
-EXAMPLE_MODULES = [layers, losses, models, im2sim.data, T]
+EXAMPLE_MODULES = [*SIDES, im2sim.data, T]
 # Base classes, internal parts and the operations behind the transforms
 NO_EXAMPLE = {
     *("ConfusionLoss", "Operation", "InvertibleOperation", "FittableOperation"),
@@ -401,8 +455,8 @@ def example_namespace():
         out.volume_cell_index = volume
         return out
 
-    namespace = {"torch": torch, "im2sim": im2sim}
-    for module in [configs, *EXAMPLE_MODULES]:
+    namespace = {"torch": torch, "torch_geometric": torch_geometric, "im2sim": im2sim}
+    for module in EXAMPLE_MODULES:
         namespace.update({name: getattr(module, name) for name in module.__all__})
     sample = {"image": torch.rand(1, 16, 16, 16), "graph": graph()}
     dataset = im2sim.data.Dataset(

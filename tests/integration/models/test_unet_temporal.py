@@ -191,11 +191,11 @@ class TestUNetTemporal3D:
         )
         model = UNet(in_channels=1, out_channels=1, rank=3, cfg=cfg)
 
-        # T=5 is pooled to 2 and upsampled to 4, so the T=5 skip connection must be resized
+        # T=5 is padded to 6 inside the model, and the output is cropped back
         x = torch.randn(1, 1, 5, 16, 16, 16)
         y = model(x)
 
-        assert y.shape == (1, 1, 4, 16, 16, 16)
+        assert y.shape == (1, 1, 5, 16, 16, 16)
 
     def test_unet_temporal_3d_deep_supervision(self):
         """Test deep supervision outputs are upsampled to the full resolution for 3D+time."""

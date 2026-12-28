@@ -14,20 +14,20 @@
 # limitations under the License.
 # ==============================================================================
 
-from im2sim.models.graph_decoders import SimpleGraphDecoder
-from im2sim.models.halfunet import HalfUNet
-from im2sim.models.im2sim_models import Im2SimBase, Im2SimGen2
-from im2sim.models.reverse_halfunet import ReverseHalfUNet
-from im2sim.models.struct_vn import StructVN, StructVNDecoder
-from im2sim.models.unet import UNet
+"""The code of the models. Import them from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`."""
 
-__all__ = [
-    "HalfUNet",
-    "ReverseHalfUNet",
-    "UNet",
-    "SimpleGraphDecoder",
-    "StructVN",
-    "StructVNDecoder",
-    "Im2SimBase",
-    "Im2SimGen2",
-]
+from im2sim.utils.moved import moved_names
+
+__getattr__ = moved_names(
+    __name__,
+    {
+        "HalfUNet": "im2sim.image",
+        "Im2SimBase": "im2sim.hybrid as HybridModel",
+        "Im2SimGen2": "im2sim.hybrid as HybridModel",
+        "ReverseHalfUNet": "im2sim.image",
+        "SimpleGraphDecoder": "im2sim.graph as SimpleGNN and GraphPredictor",
+        "StructVN": "im2sim.graph",
+        "StructVNDecoder": "im2sim.graph as StructVN and GraphPredictor",
+        "UNet": "im2sim.image",
+    },
+)

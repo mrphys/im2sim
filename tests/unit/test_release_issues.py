@@ -10,30 +10,20 @@ import torch_geometric.transforms as PygT
 from torch_geometric.data import Batch, Data
 
 from im2sim import transforms as T
-from im2sim.configs import (
-    GraphConvBlockConfig,
-    ImageConvBlockConfig,
-    LayerConfig,
-    SimpleGraphDecoderConfig,
-    StructVNConfig,
-)
 from im2sim.data import Pipeline
 from im2sim.data.core import load_pipeline, save_pipeline
-from im2sim.lab import graphs
-from im2sim.layers import (
-    FeatureRasterizer,
-    ImageConvBlock,
-    MaskRasterizer,
-    TrilinearProjection,
-)
-from im2sim.losses import (
+from im2sim.graph import (
     AspectRatioLoss,
-    DiceLoss,
     EdgeLengthDeviationLoss,
     FaceNormalLoss,
-    TverskyLoss,
+    GraphConvBlockConfig,
+    GraphPredictor,
+    SimpleGNN,
+    StructVN,
 )
-from im2sim.models import Im2SimBase, SimpleGraphDecoder, StructVNDecoder
+from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
+from im2sim.image import DiceLoss, ImageConvBlock, ImageConvBlockConfig, LayerConfig, TverskyLoss
+from im2sim.lab import graphs
 
 
 def _ramp(shape, axis):
@@ -263,28 +253,35 @@ class _Encoder(torch.nn.Module):
 class _Shift(torch.nn.Module):
     """Moves every node by 3 voxels."""
 
-    def forward(self, graph, projected_features):
+    def forward(self, graph):
         out = graph.clone()
-        out.coords = out.coords + 3
+        out.x = torch.full((graph.num_nodes, 3), 3.0)
         return out
 
 
-def _rasterizing_model(in_channels, rasterizer=None, n_iters=2):
-    encoder = _Encoder(in_channels)
-    model = Im2SimBase(
-        image_shape=(8, 8, 8),
+def _rasterizing_model(n_image, rasterizer=None, n_iters=2, n_x=1):
+    rasterizer = rasterizer or MaskRasterizer()
+    encoder = _Encoder(n_image + (rasterizer.out_channels or n_x))
+    model = HybridModel(
         image_encoder=encoder,
-        graph_decoder=_Shift(),
-        projections=TrilinearProjection(image_shape=(8, 8, 8)),
-        rasterizer=rasterizer or MaskRasterizer(),
+        graph_model=_Shift(),
+        image_shape=(8, 8, 8),
+        input_image_channels=n_image,
+        input_graph_channels=n_x,
+        out_channels=3,
+        predict="coords",
+        mode="add",
+        coord_scale=None,
+        rasterizer=rasterizer,
         n_iters=n_iters,
     )
+    encoder.seen.clear()  # the model tries the encoder once to count its channels
     return model, encoder
 
 
 @pytest.mark.parametrize("n_channels", [1, 2])
 def test_image_channels_survive_every_iteration(n_channels):
-    model, encoder = _rasterizing_model(n_channels + 1)
+    model, encoder = _rasterizing_model(n_channels)
     image = torch.rand(1, n_channels, 8, 8, 8)
     model(image, Data(x=torch.rand(1, 1), coords=torch.full((1, 3), 2.0)))
 
@@ -298,7 +295,7 @@ def test_image_channels_survive_every_iteration(n_channels):
 def test_missing_image_is_empty_apart_from_the_rasterized_graph():
     graph = Data(x=torch.ones(1, 2), coords=torch.full((1, 3), 2.0))
     for rasterizer, n_drawn in ((MaskRasterizer(), 1), (FeatureRasterizer(), 2)):
-        model, encoder = _rasterizing_model(3, rasterizer, n_iters=1)
+        model, encoder = _rasterizing_model(3 - n_drawn, rasterizer, n_iters=1, n_x=2)
         model(None, graph)
         assert encoder.seen[0].shape == (1, 3, 8, 8, 8)
         assert encoder.seen[0][:, :-n_drawn].eq(0).all()
@@ -306,23 +303,24 @@ def test_missing_image_is_empty_apart_from_the_rasterized_graph():
 
 
 def test_reserving_a_channel_for_the_rasterizer_raises():
-    model, _ = _rasterizing_model(2)
+    model, _ = _rasterizing_model(1)
     graph = Data(x=torch.rand(1, 1), coords=torch.full((1, 3), 2.0))
-    with pytest.raises(ValueError, match="no channel should be reserved"):
+    with pytest.raises(ValueError, match="adds the channels of the rasterizer itself"):
         model(torch.rand(1, 2, 8, 8, 8), graph)
 
 
 # --- 11. Scaled coordinates in the graph decoders ---
 
 
-def _decoder(kind, protocol="update", conv="GATConv", **kwargs):
-    kwargs = {"protocol": protocol, "pred_attr": "coords", **kwargs}
+def _decoder(kind, mode="add", conv="GATConv", predict="coords", **kwargs):
+    n = 5 if predict == "coords" or mode == "add" else 2
     if kind == "struct_vn":
-        cfg = StructVNConfig(hidden_channels=16, n_blocks=1, conv_cfg=LayerConfig(conv), **kwargs)
-        return StructVNDecoder(2, 3, cfg, ["wall_index"], graph_channels=2)
-    block_cfg = GraphConvBlockConfig(depth=1, conv_cfg=LayerConfig(conv))
-    cfg = SimpleGraphDecoderConfig(block_cfg=block_cfg, **kwargs)
-    return SimpleGraphDecoder(2, 3, cfg, graph_channels=2)
+        cfg = StructVN.Config(["wall_index"], 16, n_blocks=1, conv_cfg=LayerConfig(conv))
+        model = StructVN(n, 3, cfg)
+    else:
+        block_cfg = GraphConvBlockConfig(depth=1, conv_cfg=LayerConfig(conv))
+        model = SimpleGNN(n, 3, SimpleGNN.Config(block_cfg=block_cfg))
+    return GraphPredictor(model, 2, 3, predict=predict, mode=mode, **kwargs)
 
 
 def _decoder_graph(n=20, scale=100.0):
@@ -334,11 +332,11 @@ def _decoder_graph(n=20, scale=100.0):
     )
 
 
-@pytest.mark.parametrize("protocol", ["update", "predict"])
+@pytest.mark.parametrize("mode", ["add", "replace"])
 @pytest.mark.parametrize("kind", ["simple", "struct_vn"])
-def test_coord_scale_matches_scaling_the_graph_by_hand(kind, protocol):
-    plain = _decoder(kind, protocol, coord_scale=None).eval()
-    scaled = _decoder(kind, protocol, coord_scale=50.0).eval()
+def test_coord_scale_matches_scaling_the_graph_by_hand(kind, mode):
+    plain = _decoder(kind, mode, coord_scale=None).eval()
+    scaled = _decoder(kind, mode, coord_scale=50.0).eval()
     scaled.load_state_dict(plain.state_dict())
 
     graph = _decoder_graph()
@@ -351,23 +349,23 @@ def test_coord_scale_matches_scaling_the_graph_by_hand(kind, protocol):
 
 
 def test_coord_scale_is_checked():
-    with pytest.raises(ValueError, match="pred_attr"):
-        _decoder("simple", pred_attr="y", coord_scale=50.0)
+    with pytest.raises(ValueError, match="predict="):
+        _decoder("simple", predict="y", coord_scale=50.0)
     with pytest.raises(ValueError, match="positive"):
         _decoder("simple", coord_scale=0.0)
     with pytest.raises(ValueError, match="'auto'"):
         _decoder("simple", coord_scale="image")
 
 
-@pytest.mark.parametrize("protocol", ["update", "predict"])
+@pytest.mark.parametrize("mode", ["add", "replace"])
 @pytest.mark.parametrize("kind", ["simple", "struct_vn"])
-def test_coords_are_scaled_per_graph_by_default(kind, protocol):
-    decoder = _decoder(kind, protocol).eval()
+def test_coords_are_scaled_per_graph_by_default(kind, mode):
+    decoder = _decoder(kind, mode).eval()
     small, large = _decoder_graph(scale=2.0), _decoder_graph(scale=100.0)
     batched = decoder(Batch.from_data_list([small, large])).coords.split(20)
 
     for graph, together in zip((small, large), batched, strict=True):
-        by_hand = _decoder(kind, protocol, coord_scale=graph.coords.abs().max().item()).eval()
+        by_hand = _decoder(kind, mode, coord_scale=graph.coords.abs().max().item()).eval()
         by_hand.load_state_dict(decoder.state_dict())
         expected = by_hand(graph).coords
         assert torch.allclose(decoder(graph).coords, expected, rtol=1e-4, atol=1e-4)
@@ -383,7 +381,7 @@ def test_default_coord_scale_handles_zero_coords_and_other_features():
     graph = _decoder_graph()
     graph.coords = torch.zeros(20, 3)
     assert _decoder("simple")(graph).coords.isfinite().all()
-    assert _decoder("simple", pred_attr="y")(graph).y.shape == (20, 3)
+    assert _decoder("simple", predict="y")(graph).y.shape == (20, 3)
 
 
 @pytest.mark.parametrize("conv", ["GATConv", "SAGEConv", "GCNConv"])

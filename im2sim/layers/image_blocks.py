@@ -107,8 +107,11 @@ class ImageConvBlock(torch.nn.Module):
             torch.save(model.state_dict(), "model.pth")
             model.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.ImageConvBlockConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.image.ImageConvBlockConfig` class:
     """
+
+    Config = ImageConvBlockConfig
+    LayerConfig = LayerConfig
 
     def __init__(
         self,

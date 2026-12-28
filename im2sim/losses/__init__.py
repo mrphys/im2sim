@@ -14,34 +14,24 @@
 # limitations under the License.
 # ==============================================================================
 
-from im2sim.losses.confusion_losses import (
-    ConfusionLoss,
-    DiceLoss,
-    FocalTverskyLoss,
-    IoULoss,
-    TverskyLoss,
-)
-from im2sim.losses.feature import KnnFeatureLoss
-from im2sim.losses.mesh import (
-    AspectRatioLoss,
-    EdgeLengthDeviationLoss,
-    FaceNormalLoss,
-    InversionLoss,
-)
-from im2sim.losses.pointcloud import ChamferLoss
-from im2sim.losses.ssim import SSIMLoss
+"""The code of the losses. Import them from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`."""
 
-__all__ = [
-    "ConfusionLoss",
-    "FocalTverskyLoss",
-    "TverskyLoss",
-    "DiceLoss",
-    "IoULoss",
-    "KnnFeatureLoss",
-    "AspectRatioLoss",
-    "EdgeLengthDeviationLoss",
-    "InversionLoss",
-    "FaceNormalLoss",
-    "ChamferLoss",
-    "SSIMLoss",
-]
+from im2sim.utils.moved import moved_names
+
+__getattr__ = moved_names(
+    __name__,
+    {
+        "AspectRatioLoss": "im2sim.graph",
+        "ChamferLoss": "im2sim.graph",
+        "ConfusionLoss": "im2sim.image",
+        "DiceLoss": "im2sim.image",
+        "EdgeLengthDeviationLoss": "im2sim.graph",
+        "FaceNormalLoss": "im2sim.graph",
+        "FocalTverskyLoss": "im2sim.image",
+        "InversionLoss": "im2sim.graph",
+        "IoULoss": "im2sim.image",
+        "KnnFeatureLoss": "im2sim.graph",
+        "SSIMLoss": "im2sim.image",
+        "TverskyLoss": "im2sim.image",
+    },
+)

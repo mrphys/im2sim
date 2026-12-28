@@ -19,7 +19,7 @@
 import pytest
 import torch
 
-from im2sim.configs import GraphConvBlockConfig, SimpleGraphDecoderConfig
+from im2sim.graph import GraphConvBlockConfig, SimpleGNN
 from im2sim.lab import (
     ModelAdapter,
     equivariance_error,
@@ -28,7 +28,6 @@ from im2sim.lab import (
     run_suite,
     tube_graph,
 )
-from im2sim.models import SimpleGraphDecoder
 
 
 @pytest.fixture
@@ -37,16 +36,13 @@ def tube():
 
 
 def decoder(depth, in_ch=1, out_ch=1, norm=None):
-    # with pred_attr='x' the decoder writes into the existing x channels, so out == in
-    cfg = SimpleGraphDecoderConfig(
-        protocol="predict",
-        pred_attr="x",
+    cfg = SimpleGNN.Config(
         n_blocks=2,
         block_cfg=GraphConvBlockConfig(
             depth=depth, hidden_channels=16, activation="ReLU", norm_cfg=norm
         ),
     )
-    return SimpleGraphDecoder(in_channels=in_ch, out_channels=out_ch, cfg=cfg)
+    return SimpleGNN(in_ch, out_ch, cfg)
 
 
 def test_simple_graph_decoder_through_adapter(tube):
@@ -91,35 +87,31 @@ def test_run_suite_mixes_pyg_and_im2sim(tube):
 
 
 @pytest.mark.slow
-def test_im2sim_gen2_with_rasterizer():
+def test_hybrid_model_with_rasterizer():
     """Full image+graph model: the adapter feeds the graph; the image comes from the rasterizer."""
     from torch_geometric.data import Data
 
-    from im2sim.configs import HalfUNetConfig
-    from im2sim.layers import MaskRasterizer, TrilinearProjection
-    from im2sim.models import Im2SimGen2
+    from im2sim.hybrid import HybridModel, MaskRasterizer
+    from im2sim.image import HalfUNet
 
     size = 16
-    cfd_cfg = SimpleGraphDecoderConfig(pred_attr="cfd")
-    model = Im2SimGen2(
+    model = HybridModel(
+        image_encoder=HalfUNet.Config(hidden_channels=8),
+        graph_model=SimpleGNN.Config(),
         image_shape=(size,) * 3,
-        image_channels=1,
-        projection_channels=8,
-        graph_channels=4,
+        input_image_channels=0,
+        input_graph_channels=4,
         out_channels=2,
-        encoder_cfg=HalfUNetConfig(),
-        decoder_cfg=cfd_cfg,
-        projection=TrilinearProjection(image_shape=(size,) * 3),
+        predict="cfd",
         rasterizer=MaskRasterizer(),
-        n_iters=1,
     )
     g = Data(
         x=torch.randn(30, 4),
         coords=torch.rand(30, 3) * (size - 1),
         edge_index=torch.stack([torch.arange(29), torch.arange(1, 30)]),
     )
-    a = ModelAdapter(model, kind="im2sim", output_key="cfd", image=None)
-    out = a(g)
-    assert out.shape == (30, 2)
+    a = ModelAdapter(model, output_key="cfd", image=None)
+    assert a.kind == "hybrid"
+    assert a(g).shape == (30, 2)
     r = jacobian_reach(a, g, centre=15)
     assert r.arrays["node_sens"].shape == (30,)

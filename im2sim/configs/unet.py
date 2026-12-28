@@ -26,7 +26,7 @@ from im2sim.configs.unet_base import UNetConfigBase
 @dataclass
 class UNetConfig(UNetConfigBase):
     """
-    Configuration class for the UNet model (see `im2sim.models.UNet`).
+    Configuration class for the UNet model (see `im2sim.image.UNet`).
 
     Args:
         filters (list[int]):
@@ -373,7 +373,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def to_depthwise_separable(self):
         """
-        Apply a depthwise separable convolution (see `im2sim.layers.DepthwiseSeparableConv`) preset to all encoder and decoder blocks in the UNet configuration.
+        Apply a depthwise separable convolution (see `im2sim.image.DepthwiseSeparableConv`) preset to all encoder and decoder blocks in the UNet configuration.
         """
         for e, d in zip(self.encoder_block_cfg, self.decoder_block_cfg, strict=True):
             e.conv_cfg.name = "DepthwiseSeparableConv"
@@ -383,7 +383,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise(self):
         """
-        Apply a ghost depthwise convolution (see `im2sim.layers.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
+        Apply a ghost depthwise convolution (see `im2sim.image.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
         """
         for e, d in zip(self.encoder_block_cfg, self.decoder_block_cfg, strict=True):
             e.conv_cfg.name = "GhostConv"
@@ -393,7 +393,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise_separable(self):
         """
-        Apply a ghost depthwise separable convolution (see `im2sim.layers.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
+        Apply a ghost depthwise separable convolution (see `im2sim.image.GhostConv`) preset to all encoder and decoder blocks in the UNet configuration.
         """
         for e, d in zip(self.encoder_block_cfg, self.decoder_block_cfg, strict=True):
             e.conv_cfg.name = "GhostConv"
@@ -405,7 +405,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def add_eca(self):
         """
-        Apply an Efficient Channel Attention (ECA) (see `im2sim.layers.EfficientChannelAttn`) preset to all encoder and decoder blocks in the UNet configuration.
+        Apply an Efficient Channel Attention (ECA) (see `im2sim.image.EfficientChannelAttn`) preset to all encoder and decoder blocks in the UNet configuration.
         """
         for e, d in zip(self.encoder_block_cfg, self.decoder_block_cfg, strict=True):
             e.add_eca()
@@ -415,7 +415,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def add_se(self):
         """
-        Apply a Squeeze-and-Excitation (SE) (see `im2sim.layers.SqueezeExcite`) preset to all encoder and decoder blocks in the UNet configuration.
+        Apply a Squeeze-and-Excitation (SE) (see `im2sim.image.SqueezeExcite`) preset to all encoder and decoder blocks in the UNet configuration.
         """
         for e, d in zip(self.encoder_block_cfg, self.decoder_block_cfg, strict=True):
             e.add_se()
@@ -425,7 +425,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def add_skip_eca(self):
         """
-        Apply an Efficient Channel Attention (ECA) (see `im2sim.layers.EfficientChannelAttn`) preset to all skips in the UNet configuration.
+        Apply an Efficient Channel Attention (ECA) (see `im2sim.image.EfficientChannelAttn`) preset to all skips in the UNet configuration.
         """
         self.skip_connection_cfg.add_eca()
         return self
@@ -433,7 +433,7 @@ class UNetConfig(UNetConfigBase):
     @preset
     def add_skip_se(self):
         """
-        Apply a Squeeze-and-Excitation (SE) (see `im2sim.layers.SqueezeExcite`) preset to all skips in the UNet configuration.
+        Apply a Squeeze-and-Excitation (SE) (see `im2sim.image.SqueezeExcite`) preset to all skips in the UNet configuration.
         """
         self.skip_connection_cfg.add_se()
         return self

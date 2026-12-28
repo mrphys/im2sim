@@ -118,6 +118,7 @@ class MaskRasterizer(torch.nn.Module):
 
     def __init__(self, voxel_size=1.0):
         super().__init__()
+        self.out_channels = 1
         self.voxel_size = to_per_axis(voxel_size)
 
     def forward(self, graph, image_input):
@@ -175,6 +176,7 @@ class FeatureRasterizer(torch.nn.Module):
         self.voxel_size = to_per_axis(voxel_size)
         self.attr = attr
         self.channels = channels
+        self.out_channels = None if channels is None else len(channels)
 
     def forward(self, graph, image_input):
         """

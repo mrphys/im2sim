@@ -26,8 +26,7 @@ spatial rank:
 
 .. code-block:: python
 
-    from im2sim.configs import ImageConvBlockConfig, LayerConfig
-    from im2sim.layers import ImageConvBlock
+    from im2sim.image import ImageConvBlock, ImageConvBlockConfig, LayerConfig
 
     cfg = ImageConvBlockConfig(
         depth=3,
@@ -44,8 +43,7 @@ replace ``graph.x`` and keep ``edge_index`` and every other attribute:
 
 .. code-block:: python
 
-    from im2sim.configs import GraphConvBlockConfig, LayerConfig
-    from im2sim.layers import GraphConvBlock
+    from im2sim.graph import GraphConvBlock, GraphConvBlockConfig, LayerConfig
 
     cfg = GraphConvBlockConfig(
         depth=2,
@@ -106,7 +104,7 @@ return a graph:
 .. code-block:: python
 
     import torch
-    from im2sim.configs import GraphConvBlockConfig, LayerConfig
+    from im2sim.graph import GraphConvBlockConfig, LayerConfig
     from im2sim.utils.layer_util import register_graph_layer
 
     @register_graph_layer(name="LinearGraphLayer")
@@ -139,7 +137,7 @@ image.
 
 .. code-block:: python
 
-    from im2sim.layers import MaskRasterizer, TrilinearProjection
+    from im2sim.hybrid import MaskRasterizer, TrilinearProjection
 
     projection = TrilinearProjection(image_shape=(128, 128, 128))
     node_features = projection(image_features, graph)  # [N, C]

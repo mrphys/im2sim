@@ -82,7 +82,7 @@ def test_dilate_mask_keeps_singleton_spatial_dims():
 def test_rasterizers_accept_graph_without_batch():
     import torch_geometric as pyg
 
-    from im2sim.layers import FeatureRasterizer, MaskRasterizer
+    from im2sim.hybrid import FeatureRasterizer, MaskRasterizer
 
     g = pyg.data.Data(x=torch.rand(5, 1), coords=torch.rand(5, 3) * 7)
     image = torch.zeros(1, 2, 8, 8, 8)
@@ -93,7 +93,7 @@ def test_rasterizers_accept_graph_without_batch():
 def test_mask_rasterizer_keeps_empty_graphs_in_the_batch():
     import torch_geometric as pyg
 
-    from im2sim.layers import MaskRasterizer
+    from im2sim.hybrid import MaskRasterizer
 
     g = pyg.data.Data(
         x=torch.rand(3, 1),
@@ -109,7 +109,7 @@ def test_mask_rasterizer_keeps_empty_graphs_in_the_batch():
 def test_feature_rasterizer_respects_voxel_sizes():
     import torch_geometric as pyg
 
-    from im2sim.layers import FeatureRasterizer
+    from im2sim.hybrid import FeatureRasterizer
 
     coords = torch.tensor([[4.0, 4.0, 4.0]])
     g = pyg.data.Data(x=torch.ones(1, 1), coords=coords, batch=torch.zeros(1, dtype=torch.long))
@@ -125,7 +125,7 @@ def test_projection_raises_clearly_if_batch_exceeds_image_batch():
     import pytest
     import torch_geometric as pyg
 
-    from im2sim.layers import TrilinearProjection
+    from im2sim.hybrid import TrilinearProjection
 
     g = pyg.data.Data(coords=torch.rand(4, 3) * 3, batch=torch.tensor([0, 0, 1, 1]))
     with pytest.raises(ValueError, match="batch size"):
@@ -135,7 +135,7 @@ def test_projection_raises_clearly_if_batch_exceeds_image_batch():
 def test_projection_accepts_graph_without_batch():
     import torch_geometric as pyg
 
-    from im2sim.layers import TrilinearProjection
+    from im2sim.hybrid import TrilinearProjection
 
     g = pyg.data.Data(coords=torch.rand(4, 3) * 3)
     assert TrilinearProjection(image_shape=(4, 4, 4))(torch.rand(1, 2, 4, 4, 4), g).shape == (4, 2)

@@ -15,8 +15,7 @@ everything else from its config. The same config can build a 2D or a 3D model:
 
 .. code-block:: python
 
-    from im2sim.configs import UNetConfig
-    from im2sim.models import UNet
+    from im2sim.image import UNet, UNetConfig
 
     cfg = UNetConfig(filters=[32, 64, 128]).single_class_segmentation_mode()
 
@@ -31,7 +30,7 @@ The graph decoder
 
 :class:`SimpleGraphDecoder` is the graph half of every image-to-graph model. It takes a graph,
 optionally with image features already sampled at its nodes, runs a stack of
-:class:`~im2sim.layers.GraphConvBlock` layers, and writes the result into one feature of the
+:class:`~im2sim.graph.GraphConvBlock` layers, and writes the result into one feature of the
 graph.
 
 .. figure:: models/diagrams/graph_decoder.svg
@@ -41,8 +40,8 @@ graph.
 
 .. code-block:: python
 
-    from im2sim.configs import GraphConvBlockConfig, SimpleGraphDecoderConfig
-    from im2sim.models import SimpleGraphDecoder
+    from im2sim.graph import GraphConvBlockConfig
+    # TODO SimpleGraphDecoderConfig, SimpleGraphDecoder
 
     cfg = SimpleGraphDecoderConfig(
         n_blocks=2,
@@ -148,13 +147,10 @@ Three details of the loop matter in practice:
 
 .. code-block:: python
 
-    from im2sim.configs import (
-        GraphConvBlockConfig,
-        HalfUNetConfig,
-        SimpleGraphDecoderConfig,
-    )
-    from im2sim.layers import MaskRasterizer, TrilinearProjection
-    from im2sim.models import Im2SimGen2
+    from im2sim.image import HalfUNetConfig
+    from im2sim.graph import GraphConvBlockConfig
+    from im2sim.hybrid import MaskRasterizer, TrilinearProjection
+    # TODO SimpleGraphDecoderConfig, Im2SimGen2
 
     model = Im2SimGen2(
         image_shape=(128, 128, 128),
@@ -189,7 +185,8 @@ Use ``Im2SimBase`` directly to swap in your own components:
 
 .. code-block:: python
 
-    from im2sim.models import HalfUNet, Im2SimBase, SimpleGraphDecoder
+    from im2sim.image import HalfUNet
+    # TODO Im2SimBase, SimpleGraphDecoder
 
     encoder = HalfUNet(
         in_channels=2, out_channels=64, rank=3, cfg=HalfUNetConfig(n_levels=3)

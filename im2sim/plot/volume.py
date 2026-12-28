@@ -31,7 +31,7 @@ from im2sim.plot.data import _import_pyvista, _to_numpy, to_pyvista
 
 def rasterize_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):
     """
-    Fast, approximate rasterisation of a mesh's nodes with `im2sim.layers.MaskRasterizer`.
+    Fast, approximate rasterisation of a mesh's nodes with `im2sim.hybrid.MaskRasterizer`.
 
     Each node marks the voxel it falls in and the result is dilated to close the gaps between
     nodes. This is the mask the models' `MaskRasterizer` layer produces, so it is what the
@@ -50,7 +50,7 @@ def rasterize_nodes(mesh, shape, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)
     import torch
     from torch_geometric.data import Data
 
-    from im2sim.layers import MaskRasterizer
+    from im2sim.hybrid import MaskRasterizer
 
     shape = tuple(int(s) for s in shape)
     points = np.asarray(to_pyvista(mesh).points, dtype=np.float32) - np.asarray(
@@ -160,7 +160,7 @@ class MeshMask(Mask):
         mesh: A pyvista mesh, PyG `Data` with `pos` and `face`, or anything else
             `im2sim.plot.to_pyvista` accepts.
         method (str, optional): "nodes" (default) rasterises the mesh's nodes with the
-            `im2sim.layers.MaskRasterizer` layer: fast, and the same mask the models
+            `im2sim.hybrid.MaskRasterizer` layer: fast, and the same mask the models
             see, but about a voxel fatter on every side, and it needs a volume mesh (or enough
             nodes) to fill the inside. "exact" rasterises the surface itself, see
             `im2sim.plot.rasterize_mesh`: accurate but slow (tens of seconds at 128^3).

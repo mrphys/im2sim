@@ -152,7 +152,7 @@ class EdgeLengthDeviationLoss(MeshLoss):
             If `False`, only the edge length deviation of the predicted graph is computed. Default is `True`.
 
     .. note:
-        The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`).
+        The forward() method accepts 2 PyG graphs: true graph and pred_graph.
         If supervised is False, the true graph is not used for loss computation.
 
         For the edge length deviation loss, the graph objects only need to have the `coords` and `edge_index` attributes.
@@ -238,7 +238,7 @@ class AspectRatioLoss(MeshLoss):
             If `False`, only the aspect ratio of the predicted graph is computed. Default is `True`.
 
     .. note:
-        The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`).
+        The forward() method accepts 2 PyG graphs: true graph and pred_graph.
         If supervised is False, the loss is the mean aspect ratio of the predicted graph.
 
         For the aspect ratio loss, the graph objects need to have `coords` and a cell_index attribute corresponding to `cell_attr` of shape [4, n_cells] to store the ids of each tetrahedron.
@@ -311,7 +311,7 @@ class FaceNormalLoss(MeshLoss):
             If `False`, only the face normal consistency of the predicted graph is computed. Default is `True`.
 
     .. note:
-        The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`).
+        The forward() method accepts 2 PyG graphs: true graph and pred_graph.
         If supervised is False, the loss is the face normal consistency of the predicted graph.
 
         For the face normal loss, the graph objects need to have `coords` and a face_index attribute corresponding to `face_attr` of shape [3, n_faces] to store the ids of each triangle face.
@@ -398,7 +398,7 @@ class InversionLoss(MeshLoss):
                         penalises inverted tetrahedra. Default is `0.1`.
 
     .. note:
-        The forward() method accepts 2 PyG graphs: true graph and pred_graph (see `im2sim.losses.MeshLoss`) but only uses the pred_graph for this loss.
+        The forward() method accepts 2 PyG graphs: true graph and pred_graph but only uses the pred_graph for this loss.
 
         The predicted graphs must have the connectivity of the template, with the tetrahedra in the same order. A batch can hold any number of them.
         See `im2sim.mesh_ops.get_structure_cells` to generate the cell_index attribute from a tetrahedral mesh.

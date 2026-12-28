@@ -16,8 +16,11 @@
 
 import torch
 
+from im2sim.configs.core import LayerConfig
 from im2sim.configs.halfunet import HalfUNetConfig
+from im2sim.configs.image_blocks import ImageConvBlockConfig
 from im2sim.layers.image_blocks import ImageConvBlock
+from im2sim.models.unet_base import UNetBase, resolve_config
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
@@ -27,7 +30,7 @@ from im2sim.utils.layer_util import (
 )
 
 
-class HalfUNet(torch.nn.Module):
+class HalfUNet(UNetBase):
     """
     A flexible HalfUNet [1] implementation for image segmentation and reconstruction tasks.
 
@@ -38,14 +41,20 @@ class HalfUNet(torch.nn.Module):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels.
+            Number of output channels. `None` with `return_levels=True`.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
             and inputs have shape `(N, C, T, *spatial)`.
 
         cfg (HalfUNetConfig):
-            Configuration object for the HalfUNet.
+            Configuration object for the HalfUNet, also available as `HalfUNet.Config`. Default is `HalfUNet.Config()`.
+
+        return_levels (bool):
+            Return the encoder features of every level, as a list with the finest level first, instead of an output.
+            They keep their own resolution. Their channels are in `level_channels`. Default is `False`.
+
+    The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
     Examples:
 
@@ -116,7 +125,7 @@ class HalfUNet(torch.nn.Module):
             torch.save(model2D.state_dict(), "model.pth")
             model2D.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.HalfUNetConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.image.HalfUNetConfig` class:
 
         .. code-block:: python
 
@@ -137,13 +146,25 @@ class HalfUNet(torch.nn.Module):
 
     """
 
-    def __init__(self, in_channels: int, out_channels: int, rank: int, cfg: HalfUNetConfig):
+    Config = HalfUNetConfig
+    BlockConfig = ImageConvBlockConfig
+    LayerConfig = LayerConfig
+
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int | None,
+        rank: int,
+        cfg: HalfUNetConfig | None = None,
+        return_levels: bool = False,
+    ):
         super().__init__()
+        cfg = resolve_config(type(self), cfg)
         fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
 
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.rank = rank
+        self._set_outputs(
+            in_channels, out_channels, rank, [cfg.hidden_channels] * cfg.n_levels, return_levels
+        )
         self.n_levels = cfg.n_levels
         self.hidden_channels = cfg.hidden_channels
 
@@ -194,6 +215,10 @@ class HalfUNet(torch.nn.Module):
                 )
                 self.pools.append(pool)
 
+        self.fusion_type = fusion_type
+        if return_levels:
+            return
+
         # ---- upsampling ----
         for i in reversed(range(self.n_levels - 1)):
             channels = (
@@ -208,8 +233,6 @@ class HalfUNet(torch.nn.Module):
             self.ups.append(up)
 
         # ---- out_conv ----
-        self.fusion_type = fusion_type
-
         self.out_block = ImageConvBlock(
             in_channels=self.hidden_channels
             if fusion_type != "concat"
@@ -220,11 +243,7 @@ class HalfUNet(torch.nn.Module):
             temporal=cfg.enable_temporal,
         )
 
-    def forward(self, x):
-        """
-        Forward pass through the HalfUNet.
-        """
-
+    def _forward_padded(self, x):
         x = self.stem(x)
         enc_outputs = []
         # ---- encoder ----
@@ -233,6 +252,9 @@ class HalfUNet(torch.nn.Module):
             enc_outputs.append(x)
             if i < len(self.pools):
                 x = self.pools[i](x)
+
+        if self.return_levels:
+            return enc_outputs
 
         # ---- fusion ----
         for up, enc in zip(self.ups, reversed(enc_outputs[:-1]), strict=True):

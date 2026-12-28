@@ -15,19 +15,19 @@
 # ==============================================================================
 
 import copy
-from collections.abc import Sequence
 
 import torch
 import torch_geometric as pyg
 from torch.utils.checkpoint import checkpoint
 
+from im2sim.configs.core import LayerConfig
 from im2sim.configs.virtual_node import StructVNConfig
 from im2sim.layers.virtual_node_layers import (
     GraphContext,
     LocalBlock,
     StructVirtualNode,
 )
-from im2sim.models.graph_decoders import SimpleGraphDecoder
+from im2sim.models.unet_base import resolve_config
 from im2sim.utils.layer_util import get_activation
 
 
@@ -41,7 +41,7 @@ class StructVN(torch.nn.Module):
     instead (see :class:`~im2sim.layers.virtual_node_layers.SparseOps`). It is worth trying when all
     meshes have a similar orientation: it sees differences along the x, y and z axes, so what it
     learns depends on how the meshes are aligned. Each virtual-node exchange pools
-    the nodes of every structure (``structure_attrs``) into a virtual node, lets the virtual
+    the nodes of every structure (``cfg.structure_attrs``) into a virtual node, lets the virtual
     nodes interact, and broadcasts the result back with attention. Geometry enters through the
     node coordinates (``coords`` or ``pos``), normalised per graph and Fourier encoded, and, with
     ``DirectionalConv``, through the directional differences.
@@ -54,12 +54,8 @@ class StructVN(torch.nn.Module):
             Number of predicted channels per node.
 
         cfg (StructVNConfig):
-            Configuration object that defines the parameters of the network.
-
-        structure_attrs (Sequence[str]):
-            Graph attributes holding the node indices of each structure, e.g. the wall and the
-            caps. There is one virtual node per key. A node in several structures belongs to the
-            last one.
+            Configuration of the network, also available as `StructVN.Config`. It must have
+            `structure_attrs`, the graph attributes with the nodes of each structure.
 
     Examples:
 
@@ -68,26 +64,31 @@ class StructVN(torch.nn.Module):
             model = StructVN(
                 in_channels=32,
                 out_channels=4,
-                cfg=StructVNConfig(),
-                structure_attrs=["wall_index", "inlet_index", "outlet_index"],
+                cfg=StructVN.Config(structure_attrs=["wall_index", "inlet_index", "outlet_index"]),
             )
             out_graph = model(graph)  # out_graph.x has shape (N, 4)
 
         The graph must have `x`, `edge_index`, `coords` (or `pos`) and one index attribute per
-        entry of `structure_attrs`. Batches of graphs are supported.
+        entry of `cfg.structure_attrs`. Batches of graphs are supported.
     """
+
+    Config = StructVNConfig
+    LayerConfig = LayerConfig
 
     def __init__(
         self,
         in_channels: int,
         out_channels: int,
         cfg: StructVNConfig,
-        structure_attrs: Sequence[str],
     ):
         super().__init__()
-        if isinstance(structure_attrs, str) or len(structure_attrs) == 0:
+        cfg = resolve_config(type(self), cfg)
+        structure_attrs = cfg.structure_attrs
+        if isinstance(structure_attrs, str) or not structure_attrs:
             raise ValueError(
-                f"structure_attrs must be a non-empty sequence of graph attribute names, got {structure_attrs!r}."
+                "StructVN needs the graph attributes with the nodes of each structure, e.g. "
+                "StructVN.Config(structure_attrs=['wall_index', 'inlet_index']). "
+                f"Got structure_attrs={structure_attrs!r}."
             )
         self.in_channels = in_channels
         self.out_channels = out_channels
@@ -117,6 +118,11 @@ class StructVN(torch.nn.Module):
             get_activation(cfg.activation),
             torch.nn.Linear(c, out_channels),
         )
+
+    @property
+    def output_layer(self) -> torch.nn.Module:
+        """The last layer, which gives the prediction."""
+        return self.decode[-1]
 
     def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
@@ -152,67 +158,3 @@ class StructVN(torch.nn.Module):
         graph = copy.copy(graph)
         graph.x = self.decode(h)
         return graph
-
-
-class StructVNDecoder(SimpleGraphDecoder):
-    """
-    A graph decoder that uses a :class:`StructVN` in place of the graph convolution blocks of
-    :class:`SimpleGraphDecoder`.
-
-    It has the same forward signature, `(graph, projected_features)`, so it can be used as the
-    `graph_decoder` of :class:`Im2SimBase`. The protocol options of the config
-    (`protocol`, `pred_attr`, ...) work as for :class:`SimpleGraphDecoder`.
-
-    Args:
-        in_channels (int):
-            Number of input channels for the network. This should match the number of channels in
-            `graph.x` plus the number of channels in `projected_features`.
-            If `cfg.pred_attr` is not `'x'`, `out_channels` is added automatically to account for the
-            predicted/updated features that are concatenated to the input.
-
-        out_channels (int):
-            Number of output channels. This should match the number of channels in
-            `graph.<pred_attr>` or `pred_channels` if they are specified.
-
-        cfg (StructVNConfig):
-            Configuration for the network and the protocol.
-
-        structure_attrs (Sequence[str]):
-            See :class:`StructVN`.
-
-        graph_channels (int, optional):
-            See :class:`SimpleGraphDecoder`.
-
-    Examples:
-
-        .. code-block:: python
-
-            cfg = StructVNConfig(pred_attr="cfd")
-            decoder = StructVNDecoder(
-                in_channels=32,
-                out_channels=4,
-                cfg=cfg,
-                structure_attrs=["wall_index", "inlet_index", "outlet_index"],
-            )
-            out_graph = decoder(graph)  # out_graph.cfd has shape (N, 4)
-    """
-
-    def __init__(
-        self,
-        in_channels: int,
-        out_channels: int,
-        cfg: StructVNConfig,
-        structure_attrs: Sequence[str],
-        graph_channels: int | None = None,
-    ):
-        # Set first: the base class calls `_build_module` from its `__init__`
-        self.structure_attrs = tuple(structure_attrs)
-        super().__init__(in_channels, out_channels, cfg, graph_channels=graph_channels)
-
-    def _build_module(
-        self, in_channels: int, out_channels: int, cfg: StructVNConfig
-    ) -> torch.nn.Module:
-        return StructVN(in_channels, out_channels, cfg, self.structure_attrs)
-
-    def _output_layer(self, module: StructVN) -> torch.nn.Module:
-        return module.decode[-1]

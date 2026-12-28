@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 import torch
 
-from im2sim.configs import GraphConvBlockConfig, ImageConvBlockConfig
-from im2sim.layers import DefaultGraphNorm, DepthwiseConv, GraphConvBlock, ImageConvBlock
+from im2sim.image import DepthwiseConv, ImageConvBlock, ImageConvBlockConfig
+from im2sim.graph import DefaultGraphNorm, GraphConvBlock, GraphConvBlockConfig
 from im2sim.mesh_ops import make_padded_batch
 from im2sim.utils.pyg_ops import knn_interpolate
 

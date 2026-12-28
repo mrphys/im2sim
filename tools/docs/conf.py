@@ -108,8 +108,8 @@ autoclass_content = 'both'
 # -- Options for HTML output -------------------------------------------------
 
 html_title = 'IM2SIM Documentation'
-html_logo = '../assets/im2sim_logo.png'  # Fallback; light/dark variants set below.
-html_favicon = '../assets/im2sim_logo.png'
+html_logo = '../assets/im2sim-logo-stacked-for-light.svg'  # Fallback; light/dark variants set below.
+html_favicon = '../assets/im2sim-logo-stacked-for-light.svg'
 
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
@@ -131,8 +131,8 @@ html_theme_options = {
     },
     'path_to_docs': 'tools/docs',
     'logo': {
-        'image_light': '../assets/im2sim_logo.png',
-        'image_dark': '../assets/im2sim_logo_dark.png',
+        'image_light': '../assets/im2sim-logo-stacked-for-light.svg',
+        'image_dark': '../assets/im2sim-logo-stacked-for-dark.svg',
     },
 }
 

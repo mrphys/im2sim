@@ -53,11 +53,10 @@ html[data-theme="dark"] {
     color-scheme: dark;
 }
 
-/* The dark logo has an opaque black background; "screen" blending makes the
-   black vanish into the page background and leaves the colours intact. */
-html[data-theme="dark"] .bd-sidebar-primary img.logo__image,
-html[data-theme="dark"] .navbar-brand img {
-    mix-blend-mode: screen;
+/* The stacked logo is nearly square, so limit its height in the sidebar. */
+.bd-sidebar-primary img.logo__image {
+    max-height: 140px;
+    width: auto;
 }
 
 /* Dark scrollbars (the sidebar's default track is light). */

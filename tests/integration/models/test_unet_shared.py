@@ -81,8 +81,12 @@ def test_return_levels(model, kwargs):
     sum(f.sum() for f in levels).backward()
     assert all(p.grad is not None for p in net.parameters())
 
-    with pytest.raises(ValueError, match="out_channels=None"):
-        model(1, 1, 2, return_levels=True)
+    both = model(1, 3, 2, model.Config(**kwargs), return_levels=True)
+    output, levels = both(torch.rand(1, 1, 30, 32))
+    assert output.shape == (1, 3, 30, 32)
+    assert [f.shape[1] for f in levels] == both.level_channels
+    with pytest.raises(ValueError, match="return_levels must be"):
+        model(1, 1, 2, return_levels="decoders")
     with pytest.raises(ValueError, match="out_channels is needed"):
         model(1, None, 2)
 

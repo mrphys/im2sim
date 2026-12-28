@@ -39,7 +39,7 @@ class UNet(UNetBase):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels. `None` with `return_levels=True`.
+            Number of output channels. Can be `None` with `return_levels`, for no output.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
@@ -53,9 +53,10 @@ class UNet(UNetBase):
             All outputs are resized to the size of the image, so they can be compared with the same target.
             Default is `0` (no deep supervision).
 
-        return_levels (bool):
-            Return the decoder features of every level, and the bottleneck, as a list with the finest level first, instead of an output.
-            They keep their own resolution. Their channels are in `level_channels`. Default is `False`.
+        return_levels (bool | str):
+            Return the features of every level, as a list with the finest level first. `"decoder"` or `True` gives the decoder
+            features and the bottleneck, `"encoder"` the encoder features. They keep their own resolution. Their channels are in
+            `level_channels`. With `out_channels=None` only the levels are returned, otherwise `(output, levels)`. Default is `False`.
 
     The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
@@ -161,6 +162,7 @@ class UNet(UNetBase):
     Config = UNetConfig
     BlockConfig = ImageConvBlockConfig
     LayerConfig = LayerConfig
+    level_sources = ("decoder", "encoder")
 
     def __init__(
         self,
@@ -169,7 +171,7 @@ class UNet(UNetBase):
         rank: int,
         cfg: UNetConfig | None = None,
         supervision_levels: int | list[int] = 0,
-        return_levels: bool = False,
+        return_levels: bool | str = False,
     ):
         super().__init__()
         cfg = resolve_config(type(self), cfg)
@@ -179,6 +181,9 @@ class UNet(UNetBase):
 
         filters = cfg.filters
         self.L = len(filters)
+        self.fusion_type = fusion_type
+        # Only the encoder is needed for its levels
+        self.has_decoder = out_channels is not None or self.return_levels == "decoder"
 
         # ---- pooling / upsampling ----
         pool_cfg = cfg.pool_cfg
@@ -209,7 +214,7 @@ class UNet(UNetBase):
 
             self.encoders.append(block)
 
-            if i < self.L - 1:
+            if i < self.L - 1 and self.has_decoder:
                 skip = ImageConvBlock(
                     in_channels=out_ch,
                     out_channels=out_ch,
@@ -240,12 +245,15 @@ class UNet(UNetBase):
             )
 
         # Without output layers there is nothing to supervise
-        supervision_levels = [] if return_levels else supervision_levels
+        supervision_levels = [] if out_channels is None else supervision_levels
         self.supervision_levels = supervision_levels
 
         # ---- decoder ----
         self.decoders = torch.nn.ModuleList()
         self.out_blocks = torch.nn.ModuleList()
+
+        if not self.has_decoder:
+            return
 
         # The lowest level has no decoder, so its output comes from the last encoder
         if self.L - 1 in supervision_levels:
@@ -306,17 +314,21 @@ class UNet(UNetBase):
                     )
                 )
 
-        self.fusion_type = fusion_type
-
     def _forward_padded(self, x):
         skips = []
+        encoder_levels = []
 
         # ---- encoder ----
         for i, enc in enumerate(self.encoders):
             x = enc(x)
+            encoder_levels.append(x)
             if i < len(self.pools):
-                skips.append(self.skip_blocks[i](x))
+                if self.has_decoder:
+                    skips.append(self.skip_blocks[i](x))
                 x = self.pools[i](x)
+
+        if not self.has_decoder:
+            return None, encoder_levels
 
         # ---- decoder ----
         decoder_outputs = []
@@ -343,7 +355,8 @@ class UNet(UNetBase):
                 ctr += 1
 
         if self.return_levels:
-            return levels[::-1]
+            levels = encoder_levels if self.return_levels == "encoder" else levels[::-1]
+            return (decoder_outputs[0] if decoder_outputs else None), levels
 
         # get deep supervision outputs and upsample if required
         out_shape = decoder_outputs[-1].shape[2:]

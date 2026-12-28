@@ -391,7 +391,7 @@ def test_voxel_size_takes_one_number_or_one_per_axis():
         assert torch.equal(layer(0.5), layer((0.5, 0.5, 0.5)))
         assert not torch.equal(layer(0.5), layer((0.5, 0.5, 2.0)))
     with pytest.raises(ValueError, match="one number or 3"):
-        MaskRasterizer(voxel_size=(1.0, 1.0))
+        MaskRasterizer(voxel_size=(1.0, 1.0))(graph, image)
 
 
 def test_everything_puts_voxel_centres_in_the_same_place():

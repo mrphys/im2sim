@@ -133,6 +133,10 @@ class StructVN(torch.nn.Module):
             pyg.data.Data: A shallow copy of the graph with the prediction in `x`,
             of shape (N, out_channels).
         """
+        if graph.coords.shape[-1] != 3:
+            raise ValueError(
+                f"StructVN needs 3D coords, got {graph.coords.shape[-1]} columns. For 2D, add a column of zeros."
+            )
         ctx = GraphContext(graph, self.structure_attrs)
         h = self.encode(torch.cat([graph.x, ctx.pos_features(self.cfg.n_fourier)], dim=1))
 

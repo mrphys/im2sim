@@ -41,7 +41,7 @@ class ReverseHalfUNet(UNetBase):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels. `None` with `return_levels=True`.
+            Number of output channels. Can be `None` with `return_levels`, for no output.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
@@ -55,9 +55,10 @@ class ReverseHalfUNet(UNetBase):
             All outputs are resized to the size of the image, so they can be compared with the same target.
             Default is `0` (no deep supervision).
 
-        return_levels (bool):
-            Return the decoder features of every level, as a list with the finest level first, instead of an output.
-            They keep their own resolution. Their channels are in `level_channels`. Default is `False`.
+        return_levels (bool | str):
+            Return the decoder features of every level, as a list with the finest level first. `True` and `"decoder"` mean the same.
+            They keep their own resolution. Their channels are in `level_channels`. With `out_channels=None` only the levels are
+            returned, otherwise `(output, levels)`. Default is `False`.
 
     The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
@@ -174,7 +175,7 @@ class ReverseHalfUNet(UNetBase):
         rank: int,
         cfg: ReverseHalfUNetConfig | None = None,
         supervision_levels: int | list[int] = 0,
-        return_levels: bool = False,
+        return_levels: bool | str = False,
     ):
         super().__init__()
         cfg = resolve_config(type(self), cfg)
@@ -229,7 +230,7 @@ class ReverseHalfUNet(UNetBase):
             )
 
         # Without output layers there is nothing to supervise
-        supervision_levels = [] if return_levels else supervision_levels
+        supervision_levels = [] if out_channels is None else supervision_levels
         self.supervision_levels = supervision_levels
 
         self.fusion_type = fusion_type
@@ -321,7 +322,7 @@ class ReverseHalfUNet(UNetBase):
             decoder_outputs.append(self.out_blocks[ctr](x))
 
         if self.return_levels:
-            return levels[::-1]
+            return (decoder_outputs[0] if decoder_outputs else None), levels[::-1]
 
         # get deep supervision outputs and upsample if required
         out_shape = decoder_outputs[-1].shape[2:]

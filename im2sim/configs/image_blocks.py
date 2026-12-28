@@ -39,8 +39,9 @@ class ImageConvBlockConfig(Config):
         depth (int):
             The number of convolutional layers in the block. Default is `1`.
 
-        activation (str | None):
+        activation (str | LayerConfig | None):
             The activation function to use after each convolutional layer, including the last. Default is `"ReLU"`.
+            Use a `LayerConfig` for its settings, e.g. `LayerConfig("LeakyReLU", {"negative_slope": 0.3})`.
 
             .. note::
                 Because `activation` is also applied to the last layer, `out_activation` receives the
@@ -85,6 +86,10 @@ class ImageConvBlockConfig(Config):
 
         residual_type (str):
             The type of residual connection to use (`"add"`, `"concat"`, `"multiply"` or `"average"`). Default is `"add"`.
+
+        residual_position (str):
+            Whether residual connections are added `"after_activation"` of the target layer or `"before_activation"`, as in
+            most ResNets. Default is `"after_activation"`.
 
     Examples:
 
@@ -151,8 +156,8 @@ class ImageConvBlockConfig(Config):
     """
 
     depth: int = 1
-    activation: str | None = "ReLU"
-    out_activation: str | None = None
+    activation: str | LayerConfig | None = "ReLU"
+    out_activation: str | LayerConfig | None = None
     conv_cfg: LayerConfig = field(
         default_factory=lambda: LayerConfig(
             name="Conv", kwargs={"kernel_size": 3, "padding": "same"}
@@ -166,6 +171,7 @@ class ImageConvBlockConfig(Config):
     dropout_position: int | list[int] = 1
     residual_connections: dict[int, list[int]] = None
     residual_type: str = "add"
+    residual_position: str = "after_activation"
 
     @preset
     def to_single_conv(self):

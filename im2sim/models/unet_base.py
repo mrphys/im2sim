@@ -53,14 +53,18 @@ class UNetBase(torch.nn.Module):
     returned. Subclasses fill `self.pools` and implement `_forward_padded`.
     """
 
+    level_sources = ("decoder",)
+
     def _set_outputs(self, in_channels, out_channels, rank, level_channels, return_levels):
-        if return_levels and out_channels is not None:
+        if return_levels is True:
+            return_levels = self.level_sources[0]
+        if return_levels and return_levels not in self.level_sources:
             raise ValueError(
-                "out_channels is not used with return_levels=True, because there is no output layer. "
-                "Set out_channels=None. The channels of each level are in `level_channels`."
+                f"return_levels must be True or False for a {type(self).__name__}, or one of "
+                f"{self.level_sources}, got {return_levels!r}."
             )
         if not return_levels and out_channels is None:
-            raise ValueError("out_channels is needed, unless return_levels=True.")
+            raise ValueError("out_channels is needed, unless return_levels is used.")
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.rank = rank
@@ -70,7 +74,7 @@ class UNetBase(torch.nn.Module):
     def padded_shape(self, image_shape) -> tuple[int, ...]:
         """
         The size the image is padded to inside the model: the next one that can be halved at every level.
-        With `return_levels=True`, the features of every level cover an image of this size.
+        With `return_levels`, the features of every level cover an image of this size.
         """
         factors = [1] * len(image_shape)
         for pool in self.pools:
@@ -87,8 +91,8 @@ class UNetBase(torch.nn.Module):
         Returns:
             torch.Tensor | list[torch.Tensor]: The output, with the same spatial size as `x`. A list of
             outputs, lowest level first, if there are several `supervision_levels`. With
-            `return_levels=True`, a list with the features of every level at its own resolution,
-            finest level first.
+            `return_levels`, a list with the features of every level at its own resolution, finest level
+            first, or `(output, levels)` if there are also `out_channels`.
         """
         image_shape = tuple(x.shape[2:])
         padded_shape = self.padded_shape(image_shape)
@@ -99,7 +103,10 @@ class UNetBase(torch.nn.Module):
 
         out = self._forward_padded(x)
         if self.return_levels:
-            return out
+            out, levels = out
+            if out is None:
+                return levels
+            return self._restore(out, image_shape, padded_shape), levels
         if isinstance(out, list):
             return [self._restore(o, image_shape, padded_shape) for o in out]
         return self._restore(out, image_shape, padded_shape)

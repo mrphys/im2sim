@@ -44,9 +44,9 @@ def test_projection_samples_pooled_features_at_the_right_place(pool, axis):
     assert torch.allclose(out[:, 0], voxels[:, axis], atol=1e-4)
 
 
-@pytest.mark.parametrize("image_shape", [8, (8, 8)])
-def test_projection_needs_three_dimensions(image_shape):
-    with pytest.raises(ValueError, match="three values"):
+@pytest.mark.parametrize("image_shape", [8, (8,), (8, 8, 8, 8)])
+def test_projection_needs_two_or_three_dimensions(image_shape):
+    with pytest.raises(ValueError, match="two or three values"):
         TrilinearProjection(image_shape)
 
 
@@ -349,7 +349,7 @@ def test_coord_scale_matches_scaling_the_graph_by_hand(kind, mode):
 
 
 def test_coord_scale_is_checked():
-    with pytest.raises(ValueError, match="predict="):
+    with pytest.raises(ValueError, match="'coords' to be predicted"):
         _decoder("simple", predict="y", coord_scale=50.0)
     with pytest.raises(ValueError, match="positive"):
         _decoder("simple", coord_scale=0.0)

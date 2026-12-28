@@ -16,7 +16,7 @@
 
 from dataclasses import dataclass, field
 
-from im2sim.configs.core import Config, register_config
+from im2sim.configs.core import Config, LayerConfig, register_config
 from im2sim.configs.graph_blocks import GraphConvBlockConfig
 
 
@@ -33,6 +33,13 @@ class SimpleGNNConfig(Config):
         block_cfg (GraphConvBlockConfig):
             Configuration of the graph convolution blocks. The output layer uses the same convolution.
 
+        input_layer (bool, optional):
+            Start with a single convolution layer from the input channels to `hidden_channels`. By default it is only added if
+            the blocks need it, because they add their input to their output and the two have different sizes.
+
+        out_activation (str | LayerConfig | None):
+            Activation of the output layer. Default is `None`, for unrestricted values.
+
     Examples:
 
         .. code-block:: python
@@ -46,3 +53,5 @@ class SimpleGNNConfig(Config):
 
     n_blocks: int = 1
     block_cfg: GraphConvBlockConfig = field(default_factory=GraphConvBlockConfig)
+    input_layer: bool | None = None
+    out_activation: str | LayerConfig | None = None

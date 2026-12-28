@@ -24,6 +24,7 @@ from im2sim.utils.layer_util import (
     InvalidBlockConfigError,
     apply_residual_connection,
     check_combine_type,
+    check_residual_position,
     get_graph_layer,
     warn_if_relu_before,
 )
@@ -105,6 +106,8 @@ class GraphConvBlock(torch.nn.Module):
             cfg.residual_connections if cfg.residual_connections is not None else {}
         )
         self.residual_type = check_combine_type("residual_type", cfg.residual_type)
+
+        self.residual_before_activation = check_residual_position(cfg.residual_position)
 
         self._set_default_configs()
         self._validate_configs()
@@ -201,11 +204,17 @@ class GraphConvBlock(torch.nn.Module):
         outputs = [graph.x]
 
         for i, layer in enumerate(self.layers):
-            graph.x = self._check_and_apply_residual(graph.x, i, outputs)
-            graph = layer(graph)
+            if self.residual_before_activation:
+                graph = layer[:-1](graph)
+                graph.x = self._check_and_apply_residual(graph.x, i + 1, outputs)
+                graph = layer[-1](graph)
+            else:
+                graph.x = self._check_and_apply_residual(graph.x, i, outputs)
+                graph = layer(graph)
             outputs.append(graph.x)
 
-        graph.x = self._check_and_apply_residual(graph.x, self.depth, outputs)
+        if not self.residual_before_activation:
+            graph.x = self._check_and_apply_residual(graph.x, self.depth, outputs)
         graph = self.out_activation(graph)
         graph.edge_index = graph.edge_index
         return graph

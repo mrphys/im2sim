@@ -156,6 +156,16 @@ def warn_if_relu_before(cfg):
         )
 
 
+RESIDUAL_POSITIONS = ("after_activation", "before_activation")
+
+
+def check_residual_position(value: str) -> bool:
+    """Whether residual connections are added before the activation. An error if `value` is not valid."""
+    if value not in RESIDUAL_POSITIONS:
+        raise ValueError(unknown_name_message("residual_position", value, RESIDUAL_POSITIONS))
+    return value == "before_activation"
+
+
 def to_per_axis(voxel_size: float | tuple[float, ...], n_axes: int = 3) -> tuple[float, ...]:
     """One value per axis, from a single number or a sequence with `n_axes` values."""
     if isinstance(voxel_size, int | float):
@@ -261,7 +271,10 @@ def _get_temporal_layer(name: str, rank: int) -> torch.nn.Module:
     return TEMPORAL_LAYERS[rank_name]
 
 
-def get_activation(name: str | None) -> torch.nn.Module:
+def get_activation(name) -> torch.nn.Module:
+    """An activation from its name, `None`, or a `LayerConfig` with a name and settings."""
+    kwargs = getattr(name, "kwargs", {})
+    name = getattr(name, "name", name)
     if name is None:
         return torch.nn.Identity()
 
@@ -270,9 +283,9 @@ def get_activation(name: str | None) -> torch.nn.Module:
     activation = ACTIVATIONS[name]
 
     if activation is torch.nn.Softmax:
-        return torch.nn.Softmax(dim=1)
+        return torch.nn.Softmax(**{"dim": 1, **kwargs})
 
-    return activation()
+    return activation(**kwargs)
 
 
 class PyGParameterError(TypeError):

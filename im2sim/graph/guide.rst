@@ -85,8 +85,34 @@ The selection limits only what is written. The network still runs on every node.
 
 **Moving the nodes.** With ``predict="coords"``, the coordinates are an input of the network. They can be much larger
 than the other features, so by default they are divided by the largest absolute coordinate of each graph, and the
-prediction is scaled back. ``coord_scale`` changes this. ``zero_init=True`` starts the output layer at zero, so that
-training with ``mode="add"`` begins exactly at the input mesh.
+prediction is scaled back. ``coord_scale`` changes this. With ``mode="add"`` the output layer of :class:`SimpleGNN` and
+:class:`StructVN` starts at zero, so that training begins exactly at the input mesh. ``zero_init=False`` switches this off.
+
+**Several attributes.** Use a dictionary with their channels instead of ``out_channels``:
+
+.. code-block:: python
+
+    model = GraphPredictor(
+        graph_model=SimpleGNN(in_channels=32, out_channels=4),
+        in_channels=32,
+        predict={"pressure": 1, "velocity": 3},
+    )
+
+Graphs with new nodes
+---------------------
+
+:func:`repeat_graph` makes a batch with copies of one graph. :class:`GraphUnpool` adds nodes to a graph, whose features are
+averages of those of the old nodes:
+
+.. code-block:: python
+
+    from torch_geometric.data import Data
+
+    from im2sim.graph import GraphUnpool, contour_edges, repeat_graph
+
+    coarse_graph = repeat_graph(Data(x=torch.rand(11, 8), edge_index=contour_edges([6, 5])), batch_size=2)
+    unpool = GraphUnpool.from_contours([12, 10])  # one new node between every two neighbours
+    fine_graph = unpool(coarse_graph)  # 2 * 22 nodes
 
 Blocks and layers
 -----------------

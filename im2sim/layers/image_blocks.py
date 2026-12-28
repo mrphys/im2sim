@@ -23,6 +23,7 @@ from im2sim.utils.layer_util import (
     InvalidBlockConfigError,
     apply_residual_connection,
     check_combine_type,
+    check_residual_position,
     get_activation,
     get_image_layer,
     warn_if_relu_before,
@@ -148,6 +149,8 @@ class ImageConvBlock(torch.nn.Module):
         )
         self.residual_type = check_combine_type("residual_type", cfg.residual_type)
 
+        self.residual_before_activation = check_residual_position(cfg.residual_position)
+
         self._set_default_configs()
         self._validate_configs()
 
@@ -235,10 +238,15 @@ class ImageConvBlock(torch.nn.Module):
         """
         outputs = [x]
         for i, layer in enumerate(self.layers):
-            x = self._check_and_apply_residual(x, i, outputs)
-            x = layer(x)
+            if self.residual_before_activation:
+                x = self._check_and_apply_residual(layer[:-1](x), i + 1, outputs)
+                x = layer[-1](x)
+            else:
+                x = self._check_and_apply_residual(x, i, outputs)
+                x = layer(x)
             outputs.append(x)
-        x = self._check_and_apply_residual(x, self.depth, outputs)
+        if not self.residual_before_activation:
+            x = self._check_and_apply_residual(x, self.depth, outputs)
         x = self.out_activation(x)
         return x
 

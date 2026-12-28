@@ -14,8 +14,6 @@
 # limitations under the License.
 # ==============================================================================
 
-from copy import deepcopy
-
 import torch
 import torch_geometric as pyg
 
@@ -54,8 +52,18 @@ class SimpleGNN(torch.nn.Module):
         cfg = resolve_config(type(self), cfg)
         self.in_channels = in_channels
         self.out_channels = out_channels
+        self.cfg = cfg
 
         hidden_channels = cfg.block_cfg.hidden_channels or in_channels
+        input_layer = cfg.input_layer
+        if input_layer is None:
+            input_layer = cfg.n_blocks > 0 and self._adds_input(cfg.block_cfg, in_channels)
+        self.input_layer = None
+        if input_layer:
+            self.input_layer = GraphConvBlock(
+                in_channels, hidden_channels, cfg.block_cfg.to_single_block(inplace=False)
+            )
+            in_channels = hidden_channels
         self.blocks = torch.nn.Sequential(
             *(
                 GraphConvBlock(
@@ -69,8 +77,18 @@ class SimpleGNN(torch.nn.Module):
         self.output_layer = GraphConvBlock(
             in_channels=hidden_channels if cfg.n_blocks else in_channels,
             out_channels=out_channels,
-            cfg=deepcopy(cfg.block_cfg).to_single_conv(),
+            cfg=cfg.block_cfg.to_single_conv(inplace=False).mod(out_activation=cfg.out_activation),
         )
+
+    @staticmethod
+    def _adds_input(block_cfg, in_channels) -> bool:
+        """Whether a block adds its input to layers with another number of channels."""
+        if block_cfg.residual_type.lower().strip() == "concat":
+            return False
+        uses_input = any(
+            0 in sources for sources in (block_cfg.residual_connections or {}).values()
+        )
+        return uses_input and in_channels != (block_cfg.hidden_channels or in_channels)
 
     def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
@@ -80,4 +98,6 @@ class SimpleGNN(torch.nn.Module):
         Returns:
             pyg.data.Data: A copy of the graph with the prediction in `x`, of shape (N, out_channels).
         """
+        if self.input_layer is not None:
+            graph = self.input_layer(graph)
         return self.output_layer(self.blocks(graph))

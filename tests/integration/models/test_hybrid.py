@@ -102,8 +102,15 @@ def test_any_image_model_works_with_any_graph_model(image_model, graph_model, im
 )
 @pytest.mark.parametrize("n_iters", [1, 2])
 def test_image_levels(levels, n_models, in_channels, n_iters, image, graph):
-    model = hybrid(image_levels=levels, n_iters=n_iters, return_intermediate_graphs=True)
-    assert [p.in_channels for p in model.predictors] == in_channels
+    cfg = SimpleGNN.Config(block_cfg=SimpleGNN.BlockConfig(hidden_channels=8))
+    model = hybrid(
+        graph_model=cfg, image_levels=levels, n_iters=n_iters, return_intermediate_graphs=True
+    )
+    # Later steps get the 8 hidden features of the graph model before, instead of the 4 of graph.x
+    expected = [c + 4 for c in in_channels]
+    if n_iters == 1:
+        expected[0] = in_channels[0]
+    assert [p.in_channels for p in model.predictors] == expected
 
     outs = model(image, graph)
     assert len(outs) == n_models * n_iters
@@ -145,7 +152,7 @@ def test_levels_are_sampled_at_their_own_resolution():
 def test_deep_supervision_counts_levels_from_the_finest(image, graph):
     encoder = UNet(1, 5, 3, UNet.Config(filters=[4, 6, 8]), supervision_levels=[0, 1, 2]).eval()
     model = hybrid(encoder, image_levels=[0])
-    assert torch.equal(model._encode(image, graph)[0], encoder(image)[-1])
+    assert torch.equal(model._encode(image, graph)[1][0], encoder(image)[-1])
 
 
 def test_one_graph_model_per_entry(image, graph):
@@ -189,9 +196,11 @@ def test_rasterizer_channels_are_added_for_you(rasterizer, image, graph):
 
 def test_predicting_x_replaces_it(image, graph):
     assert hybrid(predict="x")(image, graph).x.shape == (24, 2)
-    with pytest.raises(ValueError, match="must equal input_graph_channels"):
-        hybrid(predict="x", n_iters=2)
-    assert hybrid(predict="x", out_channels=4, n_iters=2)(image, graph).x.shape == (24, 4)
+    assert hybrid(predict="x", n_iters=2)(image, graph).x.shape == (24, 2)
+    drawn = {"rasterizer": FeatureRasterizer(attr="x"), "n_iters": 2}
+    with pytest.raises(ValueError, match="The rasterizer draws graph.x"):
+        hybrid(predict="x", **drawn)
+    assert hybrid(predict="x", out_channels=4, **drawn)(image, graph).x.shape == (24, 4)
 
 
 def test_graph_without_x(image, graph):
@@ -247,7 +256,7 @@ def test_wrong_inputs_are_explained(size, change, match, graph):
         ({"image_levels": [0, [1]]}, ValueError, "mixes"),
         ({"image_encoder": torch.nn.Conv3d(1, 4, 1), "image_levels": [1]}, ValueError, "config"),
         ({"mode": "update"}, ValueError, "replace"),
-        ({"image_shape": (16, 16)}, ValueError, "three values"),
+        ({"image_shape": (16,)}, ValueError, "two or three values"),
     ],
 )
 def test_mistakes_are_explained_when_building(kwargs, error, match):

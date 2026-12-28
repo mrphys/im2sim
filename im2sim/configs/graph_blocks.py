@@ -43,8 +43,9 @@ class GraphConvBlockConfig(Config):
             The number of channels in the hidden layers.
             Default is `None`, which means that the number of channels will be the same as `in_channels`. The last layer always has `out_channels`.
 
-        activation (str | None):
+        activation (str | LayerConfig | None):
             The activation function to use after each convolutional layer, including the last. Default is `"ReLU"`.
+            Use a `LayerConfig` for its settings, e.g. `LayerConfig("LeakyReLU", {"negative_slope": 0.3})`.
             For blocks that must produce unrestricted values, set `activation=None` (or use `to_single_conv()`).
 
         out_activation (str | None):
@@ -79,6 +80,10 @@ class GraphConvBlockConfig(Config):
 
         residual_type (str):
             The type of residual connection to use (`"add"`, `"concat"`, `"multiply"` or `"average"`). Default is `"add"`.
+
+        residual_position (str):
+            Whether residual connections are added `"after_activation"` of the target layer or `"before_activation"`, as in
+            most ResNets. Default is `"after_activation"`.
 
     Examples:
 
@@ -146,8 +151,8 @@ class GraphConvBlockConfig(Config):
 
     depth: int = 1
     hidden_channels: int | None = None
-    activation: str | None = "ReLU"
-    out_activation: str | None = None
+    activation: str | LayerConfig | None = "ReLU"
+    out_activation: str | LayerConfig | None = None
     conv_cfg: LayerConfig = field(default_factory=lambda: LayerConfig(name="GCNConv", kwargs={}))
     norm_cfg: LayerConfig = field(
         default_factory=lambda: LayerConfig(name="DefaultGraphNorm", kwargs={})
@@ -157,6 +162,7 @@ class GraphConvBlockConfig(Config):
     dropout_position: int | list[int] = 1
     residual_connections: dict[int, list[int]] = None
     residual_type: str = "add"
+    residual_position: str = "after_activation"
 
     @preset
     def to_single_conv(self):

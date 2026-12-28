@@ -29,7 +29,7 @@ class GraphActivation(torch.nn.Module):
     A wrapper for activation functions to be used in graph neural networks.
 
     Args:
-        activation (str): The name of the activation function to be used. Must be one of the activation functions supported by PyTorch.
+        activation (str | LayerConfig): The name of a PyTorch activation function, or a `LayerConfig` with its name and settings.
 
     Examples:
 
@@ -39,7 +39,7 @@ class GraphActivation(torch.nn.Module):
             graph = activation(graph)
     """
 
-    def __init__(self, activation: str):
+    def __init__(self, activation):
         super().__init__()
         self.activation = get_activation(activation)
 

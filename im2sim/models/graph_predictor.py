@@ -19,6 +19,7 @@
 import copy
 import inspect
 import warnings
+from contextlib import contextmanager
 
 import torch
 import torch_geometric as pyg
@@ -129,6 +130,48 @@ def call_graph_model(module: torch.nn.Module, graph: pyg.data.Data) -> torch.Ten
     return out
 
 
+def output_layer_channels(module: torch.nn.Module) -> int | None:
+    """Number of hidden features that enter `module.output_layer`, or `None` if it is not known."""
+    layer = getattr(module, "output_layer", None)
+    channels = getattr(layer, "in_channels", getattr(layer, "in_features", None))
+    return channels if isinstance(channels, int) and channels > 0 else None
+
+
+@contextmanager
+def _record_hidden(module: torch.nn.Module):
+    """Collect the features that enter `module.output_layer`."""
+    inputs = []
+
+    def record(_module, args):
+        inputs.append(args[0].x if isinstance(args[0], pyg.data.Data) else args[0])
+
+    handle = module.output_layer.register_forward_pre_hook(record)
+    try:
+        yield inputs
+    finally:
+        handle.remove()
+
+
+def resolve_predictions(predict: str | dict[str, int], out_channels: int | None) -> dict[str, int]:
+    """The number of channels of every predicted attribute."""
+    if isinstance(predict, str):
+        if out_channels is None:
+            raise ValueError(
+                f"out_channels is needed with predict='{predict}'. Or use predict={{'{predict}': channels}}."
+            )
+        return {predict: out_channels}
+    if not isinstance(predict, dict) or not predict:
+        raise ValueError(
+            "predict must be the name of a graph attribute, or a dictionary with the channels of "
+            f"several, e.g. {{'coords': 3, 'pressure': 1}}, got {predict!r}."
+        )
+    if out_channels not in (None, sum(predict.values())):
+        raise ValueError(
+            f"out_channels={out_channels} does not match predict={predict}. Leave out_channels out."
+        )
+    return dict(predict)
+
+
 def _materialize(module: torch.nn.Module, in_channels: int) -> None:
     """Give networks built with `in_channels=-1` their size, so that an optimizer can use them."""
     if not any(isinstance(p, UninitializedParameter) for p in module.parameters()):
@@ -161,23 +204,25 @@ class GraphPredictor(torch.nn.Module):
         graph_model (torch.nn.Module): A graph network from im2sim, PyTorch Geometric or your own. Its first
             argument must be `graph`, or `x` followed by names of graph attributes (e.g. `edge_index`).
         in_channels (int): Number of channels of `graph.x`.
-        out_channels (int): Number of predicted channels per node.
-        predict (str): The graph attribute to predict. It is created if it does not exist. Default is `"x"`.
+        out_channels (int, optional): Number of predicted channels per node. Not needed if `predict` is a dictionary.
+        predict (str | dict[str, int]): The graph attribute to predict, or a dictionary with the channels of several, e.g.
+            `{"coords": 3, "pressure": 1}`. They are created if they do not exist. Default is `"x"`.
         mode (str): `"replace"` writes the prediction. `"add"` adds it to the current values, e.g. to move the
             nodes of a template. Default is `"replace"`.
-        predict_channels (list[int], optional): Predict only these channels of the attribute, and keep the others.
+        predict_channels (list[int], optional): Predict only these channels of the attribute, and keep the others. Only
+            for a single attribute.
         include_ids (list[str], optional): Predict only the nodes listed in these graph attributes.
         exclude_ids (list[str], optional): Predict all nodes except those listed in these graph attributes.
-        use_current (bool, optional): Give the current values of the attribute to the network, after `graph.x`.
-            The network then needs `out_channels` more input channels. By default this is done for
-            `mode="add"` and for `predict="coords"`. With `"replace"` it is not, because a training graph
-            may already hold the target.
-        coord_scale (float | str | None): Only used for `predict="coords"`. The coordinates are divided by it before
+        use_current (bool | list[str], optional): Give the current values of the predicted attributes, or only of those
+            listed, to the network, after `graph.x`. The network then needs that many more input channels. By
+            default this is done for `mode="add"` and for `"coords"`. With `"replace"` it is not, because a
+            training graph may already hold the target.
+        coord_scale (float | str | None): Only used to predict `"coords"`. The coordinates are divided by it before
             they enter the network, and the prediction is multiplied by it. `"auto"` uses the largest absolute
             coordinate of each graph. `None` uses raw coordinates. Default is `"auto"`.
-        zero_init (bool): Start with the output layer at zero, so that `mode="add"` first returns the graph
+        zero_init (bool, optional): Start with the output layer at zero, so that `mode="add"` first returns the graph
             unchanged. The network needs an `output_layer` attribute, as `SimpleGNN` and `StructVN` have.
-            Default is `False`.
+            By default this is done for `mode="add"` if the network has one.
 
     Examples:
 
@@ -198,19 +243,23 @@ class GraphPredictor(torch.nn.Module):
         self,
         graph_model: torch.nn.Module,
         in_channels: int,
-        out_channels: int,
-        predict: str = "x",
+        out_channels: int | None = None,
+        predict: str | dict[str, int] = "x",
         mode: str = "replace",
         predict_channels: list[int] | None = None,
         include_ids: list[str] | None = None,
         exclude_ids: list[str] | None = None,
-        use_current: bool | None = None,
+        use_current: bool | list[str] | None = None,
         coord_scale: float | str | None = "auto",
-        zero_init: bool = False,
+        zero_init: bool | None = None,
     ):
         super().__init__()
         if mode not in MODES:
             raise ValueError(unknown_name_message("mode", mode, MODES))
+        self.predictions = resolve_predictions(predict, out_channels)
+        out_channels = sum(self.predictions.values())
+        if predict_channels is not None and len(self.predictions) > 1:
+            raise ValueError("predict_channels can only be used with a single predicted attribute.")
         if predict_channels is not None and len(predict_channels) != out_channels:
             raise ValueError(
                 f"out_channels={out_channels} must be the number of predict_channels, {predict_channels}."
@@ -229,13 +278,13 @@ class GraphPredictor(torch.nn.Module):
         self.coord_scale = self._check_coord_scale(coord_scale)
         self.in_channels = in_channels
         self.out_channels = out_channels
-        # The current values of `x` are already an input
-        self.use_current = predict != "x" and (
-            use_current if use_current is not None else mode == "add" or predict == "coords"
-        )
+        # The attributes whose current values are an input
+        self.use_current = self._resolve_use_current(use_current)
 
         self._check_model(graph_model)
         self.graph_model = graph_model
+        if zero_init is None:
+            zero_init = mode == "add" and hasattr(graph_model, "output_layer")
         if zero_init:
             if not hasattr(graph_model, "output_layer"):
                 raise ValueError(
@@ -245,16 +294,34 @@ class GraphPredictor(torch.nn.Module):
             for parameter in graph_model.output_layer.parameters():
                 torch.nn.init.zeros_(parameter)
 
+    def _resolve_use_current(self, use_current) -> list[str]:
+        # The current values of `x` are already an input, unless they are asked for
+        names = [name for name in self.predictions if name != "x"]
+        if use_current is None:
+            return [name for name in names if self.mode == "add" or name == "coords"]
+        if isinstance(use_current, bool):
+            return names if use_current else []
+        unknown = [name for name in use_current if name not in self.predictions]
+        if isinstance(use_current, str) or unknown:
+            raise ValueError(
+                f"use_current must be True, False or a list of predicted attributes, got {use_current!r}."
+            )
+        return [name for name in self.predictions if name in use_current]
+
     def _check_coord_scale(self, coord_scale):
         if coord_scale == "auto":
-            return "auto" if self.predict == "coords" else None  # else there is nothing to scale
+            return (
+                "auto" if "coords" in self.predictions else None
+            )  # else there is nothing to scale
         if coord_scale is not None:
             if isinstance(coord_scale, str):
                 raise ValueError(
                     f"coord_scale must be a number, 'auto' or None, got '{coord_scale}'."
                 )
-            if self.predict != "coords":
-                raise ValueError(f"coord_scale needs predict='coords', got '{self.predict}'.")
+            if "coords" not in self.predictions:
+                raise ValueError(
+                    f"coord_scale needs 'coords' to be predicted, got {list(self.predictions)}."
+                )
             if not coord_scale > 0:
                 raise ValueError(f"coord_scale must be positive, got {coord_scale}.")
         return coord_scale
@@ -262,12 +329,13 @@ class GraphPredictor(torch.nn.Module):
     def _check_model(self, graph_model):
         name = type(graph_model).__name__
         takes_graph(graph_model)  # raises an error if it cannot be called
-        needed = self.in_channels + (self.out_channels if self.use_current else 0)
+        current_channels = sum(self.predictions[name] for name in self.use_current)
+        needed = self.in_channels + current_channels
         _materialize(graph_model, needed)
 
         given = getattr(graph_model, "in_channels", None)
         if isinstance(given, int) and given not in (-1, needed):
-            current = f" + {self.out_channels} from the current '{self.predict}'"
+            current = f" + {current_channels} from the current {', '.join(self.use_current)}"
             raise ValueError(
                 f"The graph model {name} has in_channels={given}, but it gets {needed} channels: "
                 f"{self.in_channels} node features{current if self.use_current else ''}."
@@ -297,19 +365,21 @@ class GraphPredictor(torch.nn.Module):
         self,
         graph: pyg.data.Data,
         features: torch.Tensor | None = None,
-        current: torch.Tensor | None = None,
-    ) -> pyg.data.Data:
+        current: dict[str, torch.Tensor] | None = None,
+        return_hidden: bool = False,
+    ) -> pyg.data.Data | tuple[pyg.data.Data, torch.Tensor]:
         """
         Args:
             graph (pyg.data.Data): The input graph.
             features (torch.Tensor, optional): Input of the network, if it is not `graph.x`.
-            current (torch.Tensor, optional): Current values of the attribute that the network sees, if they
+            current (dict[str, torch.Tensor], optional): Current values of attributes that the network sees, if they
                 are not those in the graph.
+            return_hidden (bool): Also return what enters the `output_layer` of the network, e.g. to pass it to
+                another network. Default is `False`.
 
         Returns:
-            pyg.data.Data: A copy of the graph with the prediction.
+            pyg.data.Data: A copy of the graph with the prediction, or `(graph, hidden)` with `return_hidden=True`.
         """
-        out_graph = graph.clone()
         features = graph.x if features is None else features
         if features is None:
             raise ValueError("The graph has no 'x', which holds the node features.")
@@ -317,59 +387,72 @@ class GraphPredictor(torch.nn.Module):
             raise ValueError(
                 f"The nodes have {features.shape[-1]} features, but in_channels={self.in_channels}."
             )
-
-        n_nodes = features.shape[0]
-        columns = self.predict_channels or list(range(self.out_channels))
-        target = graph.get(self.predict, None)
         scale = self._get_coord_scale(graph)
 
-        if self.use_current:
-            if current is None:
-                current = (
-                    features.new_zeros(n_nodes, self.out_channels)
-                    if target is None
-                    else self._columns(target, columns)
-                )
-            current = current if scale is None else current / scale
-            features = torch.cat([features, current.to(features.dtype)], dim=-1)
+        inputs = [features]
+        for name in self.use_current:
+            if current is not None and name in current:
+                values = current[name]
+            elif graph.get(name, None) is None:
+                values = features.new_zeros(features.shape[0], self.predictions[name])
+            else:
+                values = self._columns(graph[name], name)
+            if name == "coords" and scale is not None:
+                values = values / scale
+            inputs.append(values.to(features.dtype))
 
         model_input = copy.copy(graph)
-        model_input.x = features
-        output = call_graph_model(self.graph_model, model_input)
-        # under autocast the network can return half precision
-        dtype = (
-            target.dtype if target is not None and target.is_floating_point() else features.dtype
-        )
-        output = output.to(dtype)
-        if scale is not None:
-            output = output * scale
+        model_input.x = torch.cat(inputs, dim=-1)
+        if return_hidden:
+            with _record_hidden(self.graph_model) as hidden:
+                output = call_graph_model(self.graph_model, model_input)
+        else:
+            output = call_graph_model(self.graph_model, model_input)
 
+        out_graph = graph.clone()
+        outputs = output.split(list(self.predictions.values()), dim=-1)
+        for name, values in zip(self.predictions, outputs, strict=True):
+            target = graph.get(name, None)
+            # under autocast the network can return half precision
+            has_float = target is not None and target.is_floating_point()
+            values = values.to(target.dtype if has_float else features.dtype)
+            if name == "coords" and scale is not None:
+                values = values * scale
+            out_graph[name] = self._write(graph, name, values)
+        return (out_graph, hidden[-1]) if return_hidden else out_graph
+
+    def _write(self, graph, name, output) -> torch.Tensor:
+        """The new values of an attribute, from the output of the network."""
         partial = (self.predict_channels, self.include_ids, self.exclude_ids) != (None, None, None)
         if self.mode == "replace" and not partial:
-            out_graph[self.predict] = output
-            return out_graph
+            return output
 
+        columns = self._column_ids(name)
+        target = graph.get(name, None)
         if target is None:
-            target = output.new_zeros(n_nodes, max(columns) + 1)
-        old = self._columns(target, columns)
-        if self.predict_channels is None and target.shape[-1] != self.out_channels:
+            target = output.new_zeros(output.shape[0], max(columns) + 1)
+        old = self._columns(target, name)
+        if self.predict_channels is None and target.shape[-1] != output.shape[-1]:
             raise ValueError(
-                f"graph.{self.predict} has {target.shape[-1]} channels, but out_channels={self.out_channels}. "
+                f"graph.{name} has {target.shape[-1]} channels, but {output.shape[-1]} are predicted. "
                 "Use predict_channels to choose which channels to predict."
             )
-        nodes = _get_selected_nodes(graph, self.include_ids, self.exclude_ids, n_nodes).to(
+        nodes = _get_selected_nodes(graph, self.include_ids, self.exclude_ids, output.shape[0]).to(
             output.device
         )
         new = output + old if self.mode == "add" else output
         written = target.clone()
         written[nodes[:, None], torch.tensor(columns, device=output.device)] = new[nodes]
-        out_graph[self.predict] = written
-        return out_graph
+        return written
 
-    def _columns(self, target, columns):
+    def _column_ids(self, name) -> list[int]:
+        return self.predict_channels or list(range(self.predictions[name]))
+
+    def _columns(self, target, name) -> torch.Tensor:
+        columns = self._column_ids(name)
         if max(columns) >= target.shape[-1]:
             raise ValueError(
-                f"graph.{self.predict} has {target.shape[-1]} channels, so channel {max(columns)} cannot be "
+                f"graph.{name} has {target.shape[-1]} channels, so channel {max(columns)} cannot be "
                 "predicted."
             )
         return target[:, columns]

@@ -41,7 +41,7 @@ class HalfUNet(UNetBase):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels. `None` with `return_levels=True`.
+            Number of output channels. Can be `None` with `return_levels`, for no output.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
@@ -50,9 +50,10 @@ class HalfUNet(UNetBase):
         cfg (HalfUNetConfig):
             Configuration object for the HalfUNet, also available as `HalfUNet.Config`. Default is `HalfUNet.Config()`.
 
-        return_levels (bool):
-            Return the encoder features of every level, as a list with the finest level first, instead of an output.
-            They keep their own resolution. Their channels are in `level_channels`. Default is `False`.
+        return_levels (bool | str):
+            Return the encoder features of every level, as a list with the finest level first. `True` and `"encoder"` mean the same.
+            They keep their own resolution. Their channels are in `level_channels`. With `out_channels=None` only the levels are
+            returned, otherwise `(output, levels)`. Default is `False`.
 
     The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
@@ -149,6 +150,7 @@ class HalfUNet(UNetBase):
     Config = HalfUNetConfig
     BlockConfig = ImageConvBlockConfig
     LayerConfig = LayerConfig
+    level_sources = ("encoder",)
 
     def __init__(
         self,
@@ -156,7 +158,7 @@ class HalfUNet(UNetBase):
         out_channels: int | None,
         rank: int,
         cfg: HalfUNetConfig | None = None,
-        return_levels: bool = False,
+        return_levels: bool | str = False,
     ):
         super().__init__()
         cfg = resolve_config(type(self), cfg)
@@ -216,7 +218,7 @@ class HalfUNet(UNetBase):
                 self.pools.append(pool)
 
         self.fusion_type = fusion_type
-        if return_levels:
+        if out_channels is None:
             return
 
         # ---- upsampling ----
@@ -253,8 +255,8 @@ class HalfUNet(UNetBase):
             if i < len(self.pools):
                 x = self.pools[i](x)
 
-        if self.return_levels:
-            return enc_outputs
+        if self.out_channels is None:
+            return None, enc_outputs
 
         # ---- fusion ----
         for up, enc in zip(self.ups, reversed(enc_outputs[:-1]), strict=True):
@@ -267,4 +269,6 @@ class HalfUNet(UNetBase):
             x = apply_residual_connection(x, enc, connection_type=self.fusion_type)
 
         output = self.out_block(x)
+        if self.return_levels:
+            return output, enc_outputs
         return output

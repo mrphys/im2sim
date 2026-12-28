@@ -50,7 +50,7 @@ Each part is a config, or a PyTorch module:
       - Or any module that
     * - ``image_encoder``
       - ``UNet.Config``, ``HalfUNet.Config``, ``ReverseHalfUNet.Config``
-      - takes an image, and returns features ``[B, C, D, H, W]`` of any resolution, or a list of them
+      - takes an image, and returns features ``[B, C, ...]`` of any resolution, or a list of them
     * - ``graph_model``
       - ``SimpleGNN.Config``, ``StructVN.Config``
       - takes ``(graph)`` or ``(x, edge_index, ...)``, and returns a graph or a tensor ``[N, C]``
@@ -93,12 +93,17 @@ to the current values, which suits the deformation of a template mesh.
       - ``predict="coords", mode="add", out_channels=3``
     * - Predict a field on a fixed mesh
       - ``predict="pressure", out_channels=1``
+    * - Fit a template and predict fields on it
+      - ``predict={"coords": 3, "pressure": 1, "velocity": 3}, mode="add"``
     * - Only some nodes or channels
       - ``include_ids``, ``exclude_ids``, ``predict_channels`` (see :doc:`graph`)
 
 ``graph.x`` is returned as it was, unless you predict it. If ``graph.pressure`` already holds the target, as in a
-training set, the model does not see it with ``mode="replace"``. ``zero_init=True`` makes a new model with ``mode="add"``
-return its input graph, so that training begins at the template.
+training set, the model does not see it with ``mode="replace"``. With ``mode="add"`` it is the start of the prediction, so
+do not leave the target there.
+
+A new model with ``mode="add"`` returns its input graph, so that training begins at the template. ``zero_init=False``
+switches this off.
 
 Using several image levels
 --------------------------
@@ -127,11 +132,50 @@ the finest:
 
 Levels are not resized. Every node reads each level at its own resolution.
 
+A graph model also gets the hidden node features of the one before, as they are. ``hidden_node_channels=[384, 144, 64]`` adds a
+layer before each graph model that converts them to these sizes.
+
+These are the levels of the U-Net decoder. For those of the encoder, build the network yourself:
+
+.. code-block:: python
+
+    encoder = UNet(1, None, rank=3, cfg=UNet.Config(filters=[16, 32, 64]), return_levels="encoder")
+    model = HybridModel(**{**settings, "image_encoder": encoder}, image_levels=[[2], [1, 2], [0, 1]])
+
+Predicting a segmentation too
+-----------------------------
+
+``image_out_channels`` adds an image output, which can help to train the image model:
+
+.. code-block:: python
+
+    model = HybridModel(**settings, image_levels=[[2], [0, 1]], image_out_channels=4)
+    out_graph, segmentation = model(image, graph)  # segmentation: [B, 4, 64, 64, 64], before softmax
+
+An image encoder of your own must then return ``(image_output, list_of_features)``.
+
+2D images
+---------
+
+Give an ``image_shape`` with two values. ``graph.coords`` has one column per image axis:
+
+.. code-block:: python
+
+    model = HybridModel(
+        image_encoder=UNet.Config(filters=[16, 32, 64]),
+        graph_model=SimpleGNN.Config(),
+        image_shape=(256, 256),
+        input_image_channels=1,
+        input_graph_channels=32,
+        predict={"coords": 2},
+        mode="add",
+    )
+
 Repeating the prediction
 ------------------------
 
 ``n_iters=3`` applies the graph model three times with the same weights. When the nodes move, each step reads the image at
-their new positions. A small network carries the node features from one step to the next.
+their new positions. The hidden node features are carried from one step to the next.
 ``return_intermediate_graphs=True`` returns the graph after every step, for example to put a loss on each.
 
 Drawing the graph in the image
@@ -154,10 +198,45 @@ every step, and the image is encoded again. Do not count these channels in ``inp
 
 Your own rasterizer takes ``(graph, image)``, returns ``[B, C, D, H, W]``, and has the number of channels in ``out_channels``.
 
+Published models
+----------------
+
+.. list-table::
+    :header-rows: 1
+
+    * - Model
+      - From
+      - To
+    * - :class:`Image2Flow`
+      - 3D image, template mesh
+      - mesh with pressure and velocity
+    * - :class:`MeshDeformNet`
+      - 3D image, one template per organ
+      - surface meshes, segmentation
+    * - :class:`HybridGNet`
+      - 2D image
+      - landmarks on contours
+
+The default settings are those of the papers. Change them with the config:
+
+.. code-block:: python
+
+    from im2sim.hybrid import Image2Flow
+
+    cfg = Image2Flow.Config(predict={"coords": 3, "pressure": 1}, zero_init=True)
+    model = Image2Flow(image_shape=(64, 64, 64), input_graph_channels=32, cfg=cfg)
+    out_graph = model(image, graph)
+
+* They have no trained weights, and the losses of the papers are not included. We checked that each learns on small
+  synthetic data, not that it reaches the published results.
+* ``return_intermediate_graphs=True`` returns the graph of every stage. The papers use all of them in the loss.
+* ``zero_init=True`` starts training at the template. It is off, as in the papers, but can make training much easier.
+
 Writing your own hybrid model
 -----------------------------
 
-When ``HybridModel`` does not fit, write a PyTorch module. :func:`sample_image` reads image features at the nodes. It takes
+When ``HybridModel`` does not fit, write a PyTorch module. :doc:`/tutorials/custom_hybrid_model` builds HybridGNet step by step.
+:func:`sample_image` reads image features at the nodes. It takes
 one feature map or a list, of any resolution:
 
 .. figure:: hybrid/diagrams/image_graph_bridge.svg

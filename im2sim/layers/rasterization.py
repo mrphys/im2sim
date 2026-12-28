@@ -33,15 +33,17 @@ def pointcloud_to_mask(points, image_shape, voxel_size):
     device = points.device
 
     # Convert world coords → voxel indices
-    idx = torch.floor(points / torch.tensor(to_per_axis(voxel_size), device=device) + 0.5).long()
+    rank = len(image_shape)
+    voxel_size = torch.tensor(to_per_axis(voxel_size, rank), device=device)
+    idx = torch.floor(points[:, :rank] / voxel_size + 0.5).long()
 
     # Clamp to valid range
-    for d in range(len(image_shape)):
+    for d in range(rank):
         idx[:, d] = idx[:, d].clamp(0, image_shape[d] - 1)
 
     # Create mask
     mask = torch.zeros(image_shape, device=device)
-    mask[idx[:, 0], idx[:, 1], idx[:, 2]] = 1.0
+    mask[idx.unbind(1)] = 1.0
 
     return mask
 
@@ -50,9 +52,10 @@ def dilate_mask(mask, kernel_size=3):
     """
     mask dilation to fill holes
     """
-    kernel = torch.ones(1, 1, kernel_size, kernel_size, kernel_size, device=mask.device)
+    conv = {2: F.conv2d, 3: F.conv3d}[mask.dim()]
+    kernel = torch.ones(1, 1, *[kernel_size] * mask.dim(), device=mask.device)
     mask = mask.unsqueeze(0).unsqueeze(0)
-    dilated = F.conv3d(mask, kernel, padding=kernel_size // 2)
+    dilated = conv(mask, kernel, padding=kernel_size // 2)
     # only drop the batch and channel dims: spatial dims of size 1 must be kept
     return (dilated > 0).float().squeeze(0).squeeze(0)
 
@@ -73,16 +76,14 @@ def _graph_batch(graph, image_input):
 
 def rasterize_feats(coords, feats, image_shape, voxel_size=1.0):
     device = coords.device
-    x = torch.arange(0, image_shape[0], device=device)
-    y = torch.arange(0, image_shape[1], device=device)
-    z = torch.arange(0, image_shape[2], device=device)
-
-    X, Y, Z = torch.meshgrid(x, y, z, indexing="ij")
+    rank = len(image_shape)
+    coords = coords[:, :rank]
+    axes = torch.meshgrid(*[torch.arange(n, device=device) for n in image_shape], indexing="ij")
 
     # voxel positions in the units of `coords`
-    img_coords = torch.stack([X.flatten(), Y.flatten(), Z.flatten()], dim=-1).to(torch.float32)
+    img_coords = torch.stack([axis.flatten() for axis in axes], dim=-1).to(torch.float32)
     img_coords = img_coords * torch.tensor(
-        to_per_axis(voxel_size), dtype=torch.float32, device=device
+        to_per_axis(voxel_size, rank), dtype=torch.float32, device=device
     )
     # create mask in global coordinates, flattened to index img_coords
     mask = dilate_mask(pointcloud_to_mask(coords, image_shape, voxel_size)).flatten().bool()
@@ -99,7 +100,7 @@ def rasterize_feats(coords, feats, image_shape, voxel_size=1.0):
 
 class MaskRasterizer(torch.nn.Module):
     """
-    Rasterizes a point cloud graph into a 3D mask image.
+    Rasterizes a point cloud graph into a mask image, in 3D or 2D.
 
     Voxel ``i`` is centred at ``i * voxel_size``, as in `TrilinearProjection`. Points outside the
     image are drawn on its border. The mask is binary, so no gradient reaches ``graph.coords``.
@@ -119,7 +120,7 @@ class MaskRasterizer(torch.nn.Module):
     def __init__(self, voxel_size=1.0):
         super().__init__()
         self.out_channels = 1
-        self.voxel_size = to_per_axis(voxel_size)
+        self.voxel_size = voxel_size
 
     def forward(self, graph, image_input):
         """
@@ -137,7 +138,7 @@ class MaskRasterizer(torch.nn.Module):
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
 
         # Determine the shape of the output mask from the input image
-        image_shape = image_input.shape[-3:]
+        image_shape = image_input.shape[2:]
 
         batch, n_images = _graph_batch(graph, image_input)
 
@@ -155,7 +156,7 @@ class MaskRasterizer(torch.nn.Module):
 
 class FeatureRasterizer(torch.nn.Module):
     """
-    Rasterizes a point cloud graph into a 3D feature image.
+    Rasterizes a point cloud graph into a feature image, in 3D or 2D.
 
     Args:
         voxel_size (float | tuple[float, float, float]): Size of a voxel in the units of `graph.coords`, as one
@@ -173,7 +174,7 @@ class FeatureRasterizer(torch.nn.Module):
 
     def __init__(self, voxel_size=1.0, attr="x", channels=None):
         super().__init__()
-        self.voxel_size = to_per_axis(voxel_size)
+        self.voxel_size = voxel_size
         self.attr = attr
         self.channels = channels
         self.out_channels = None if channels is None else len(channels)
@@ -194,7 +195,7 @@ class FeatureRasterizer(torch.nn.Module):
             raise ValueError("Graph must have 'coords' attribute for rasterization.")
 
         # Determine the shape of the output mask from the input image
-        image_shape = image_input.shape[-3:]
+        image_shape = image_input.shape[2:]
 
         feats = graph[self.attr]
         if self.channels is not None:
@@ -208,6 +209,6 @@ class FeatureRasterizer(torch.nn.Module):
                 graph.coords[batch == b], feats[batch == b], image_shape, self.voxel_size
             )
             # (D, H, W, C) -> (1, C, D, H, W)
-            rasterized_feats.append(rasterized_feat.permute(3, 0, 1, 2).unsqueeze(0))
+            rasterized_feats.append(rasterized_feat.movedim(-1, 0).unsqueeze(0))
 
         return torch.cat(rasterized_feats, dim=0).to(image_input.dtype)

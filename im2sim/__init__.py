@@ -15,7 +15,7 @@
 # ==============================================================================
 
 
-from im2sim import configs, data, lab, layers, losses, models, plot
+from im2sim import configs, data, layers, losses, models, plot
 from im2sim.__about__ import __version__
 
-__all__ = ["__version__", "configs", "layers", "models", "losses", "data", "plot", "lab"]
+__all__ = ["__version__", "configs", "layers", "models", "losses", "data", "plot"]

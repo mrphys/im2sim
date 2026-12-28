@@ -83,6 +83,24 @@ def test_mesh_ops_imports_without_pyvista():
     assert result.returncode == 0, result.stderr
 
 
+def test_lab_is_optional():
+    code = """
+import numpy, sys
+sys.modules["pandas"] = None  # not installed
+import im2sim
+assert "im2sim.lab" not in sys.modules and not hasattr(im2sim, "lab")
+import im2sim.lab
+try:
+    im2sim.lab.results_to_frame([])
+except ImportError as e:
+    assert "im2sim[lab]" in str(e)
+else:
+    raise AssertionError("no error without pandas")
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_get_node_features_returns_float32_and_supports_vectors():
     pv = pytest.importorskip("pyvista")
     from im2sim.mesh_ops import get_node_features

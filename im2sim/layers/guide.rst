@@ -144,7 +144,7 @@ image.
 
     from im2sim.layers import MaskRasterizer, TrilinearProjection
 
-    projection = TrilinearProjection(image_dim=128)
+    projection = TrilinearProjection(image_shape=(128, 128, 128))
     node_features = projection(image_features, graph)  # [N, C]
 
     rasterizer = MaskRasterizer(voxel_sizes=(1.0, 1.0, 1.0))
@@ -152,9 +152,9 @@ image.
 
 Both read ``graph.coords`` and ``graph.batch``:
 
-* ``coords`` are in voxel units of the full-resolution input image. ``image_dim`` is that
-  image's size, so a projection works with feature maps at any resolution. The scale factor
-  is taken from the first spatial axis and applied to all three, so the image should be cubic.
+* ``coords`` are in voxel units of the full-resolution input image. ``image_shape`` is
+  that image's shape, so a projection works with feature maps at any resolution. Each axis is
+  scaled separately. If the coordinates are not in voxels, give their ``voxel_size`` too.
 * ``MaskRasterizer`` marks the voxel nearest to each node, dilates the mask with a 3×3×3 kernel to
   close gaps, and returns it as one channel. Voxel ``i`` is centred at ``i * voxel_size``, as in
   ``TrilinearProjection``, and nodes outside the image are drawn on its border. No gradient reaches

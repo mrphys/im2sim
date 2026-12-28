@@ -107,7 +107,7 @@ def test_im2sim_gen2_with_rasterizer():
         out_channels=2,
         encoder_cfg=HalfUNetConfig(),
         decoder_cfg=cfd_cfg,
-        projection=TrilinearProjection(size),
+        projection=TrilinearProjection(image_shape=(size,) * 3),
         rasterizer=MaskRasterizer(),
         n_iters=1,
     )

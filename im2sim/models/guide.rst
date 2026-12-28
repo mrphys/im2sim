@@ -132,9 +132,11 @@ Three details of the loop matter in practice:
   ``pred_feature_key="coords"`` and the ``"update"`` protocol moves the nodes, so each iteration
   samples the image at the new node positions.
 * That decoder also receives the current coordinates as node features. In voxels they can exceed
-  100, next to features near 1, which can slow training. Set ``coord_scale`` in the decoder config,
-  e.g. to the image width, to scale them inside the decoder. ``graph.coords`` keeps its units, and
-  the predicted movements are scaled back. ``zero_init=True`` starts the output layer at zero, so
+  100, next to features near 1, so by default (``coord_scale="auto"``) the decoder divides them by
+  the largest absolute coordinate of each graph. ``graph.coords`` keeps its units, and the predicted
+  movements are scaled back. Set ``coord_scale`` in the decoder config to a number, e.g. the image
+  width, for a fixed scale, or to ``None`` for raw coordinates, which models trained with version
+  0.1.0 need. ``zero_init=True`` starts the output layer at zero, so
   training begins exactly at the input graph.
 * Without a rasterizer, the image is encoded once. With one, the model draws the current
   graph and appends it to the image channels before every encoding, starting with the input graph.
@@ -165,7 +167,7 @@ Three details of the loop matter in practice:
             block_cfg=GraphConvBlockConfig(depth=2),
             pred_feature_key="coords",
         ),
-        projection=TrilinearProjection(image_dim=128),
+        projection=TrilinearProjection(image_shape=(128, 128, 128)),
         rasterizer=MaskRasterizer(),
         n_iters=3,
     )
@@ -202,7 +204,7 @@ Use ``Im2SimBase`` directly to swap in your own components:
         image_shape=(128, 128, 128),
         image_encoder=encoder,
         graph_decoder=decoder,
-        projections=TrilinearProjection(image_dim=128),
+        projections=TrilinearProjection(image_shape=(128, 128, 128)),
         rasterizer=MaskRasterizer(),
         n_iters=3,
     )

@@ -177,8 +177,8 @@ def ZScore(
 
 def PowerScaling(
     exp,
-    preserve_sign,
-    keys: list[str],
+    preserve_sign: bool = True,
+    keys: list[str] = None,
     attr: str = None,
     channels: list[int] = None,
     per_channel: bool = False,
@@ -190,8 +190,8 @@ def PowerScaling(
 
     Args:
         exp (float): The exponent to which the input tensor will be raised.
-        preserve_sign (bool): If True, preserves the sign of the input tensor.
-        keys (list): List of keys to which the power scaling will be applied.
+        preserve_sign (bool, optional): If True, preserves the sign of the input tensor. Defaults to True.
+        keys (list): List of keys to which the power scaling will be applied. Required.
         attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
         channels (list, optional): List of channels to which the power scaling will be applied. Defaults to None.
         per_channel (bool, optional): Whether to apply power scaling per channel. Defaults to False.
@@ -201,6 +201,9 @@ def PowerScaling(
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the PowerScale operation.
     """
+    if keys is None:  # it follows an argument with a default, so Python cannot require it
+        raise TypeError("PowerScaling() missing required argument: 'keys'")
+
     return Transform(
         op=PowerScaleOp(exp=exp, preserve_sign=preserve_sign),
         keys=keys,

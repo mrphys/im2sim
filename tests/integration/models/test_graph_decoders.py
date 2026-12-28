@@ -540,7 +540,7 @@ def test_im2sim_gen2_multiple_iters(pred_feature_key, protocol, out_channels):
         decoder_cfg=SimpleGraphDecoderConfig(
             protocol=protocol, pred_feature_key=pred_feature_key
         ),
-        projection=TrilinearProjection(image_dim=8),
+        projection=TrilinearProjection(image_shape=(8, 8, 8)),
         n_iters=3,
         return_intermediate_graphs=True,
     )

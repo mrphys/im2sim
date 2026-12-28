@@ -244,7 +244,7 @@ if __name__ == "__main__":
     # block_cfg = GraphConvBlockConfig()
     decoder_cfg = SimpleGraphDecoderConfig(pred_feature_key="coords")
     cfd_cfg = SimpleGraphDecoderConfig(pred_feature_key="cfd")
-    projection = TrilinearProjection(128)
+    projection = TrilinearProjection(image_shape=(128, 128, 128))
     rasterizer = MaskRasterizer()
 
     coords_model = Im2SimGen2(

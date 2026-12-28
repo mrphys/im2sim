@@ -36,7 +36,6 @@ The library is organized around **four main architectural layers**:
 1. **Models** (`im2sim/models/`): High-level PyTorch models combining image and graph processing
    - `unet.py`, `halfunet.py`, `reverse_halfunet.py`: Image encoders/decoders
    - `graph_decoders.py`: GNN-based graph processors (PyTorch Geometric)
-   - `image_to_graph.py`: Legacy hybrid models, currently fully commented out (not part of the API)
    - `im2sim_models.py`: Full end-to-end models combining projections, rasterization, and decoders
 
 2. **Layers** (`im2sim/layers/`): Reusable PyTorch modules and building blocks
@@ -48,7 +47,6 @@ The library is organized around **four main architectural layers**:
 
 3. **Data** (`im2sim/data/`): Data pipeline and preprocessing
    - `core.py`: Core data abstractions (`Operation`, `Transform`, `Pipeline`, `Dataset`, `DataLoader`)
-   - `pca.py`, `scaling.py`: Unimplemented stubs. Use the transforms in `im2sim/transforms/` instead (`FitPCA`, `FitZScore`, `FitNorm`, ...)
    - Mesh utilities for VTK/PyVista integration
 
 4. **Configs** (`im2sim/configs/`): Configuration classes for reproducibility
@@ -62,6 +60,7 @@ The library is organized around **four main architectural layers**:
 - **Utils** (`im2sim/utils/`): Helper functions for layer creation, activation selection, etc.
 - **Mesh Ops** (`im2sim/mesh_ops/`): Mesh processing operations (PyVista/VTK)
 - **Plot** (`im2sim/plot/`): Visualization utilities
+- **Lab** (`im2sim/lab/`): Experiments on what GNNs can do. Optional like Mesh Ops: needs the `lab` extra and is not imported by `import im2sim`
 
 ### Design Patterns
 

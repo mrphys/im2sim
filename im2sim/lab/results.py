@@ -88,7 +88,12 @@ def load_results(path: str | Path) -> list[LabResult]:
 
 def results_to_frame(results: Sequence[LabResult]):
     """Tabulate the scalars of each result (one row per result) as a DataFrame."""
-    import pandas as pd
+    try:
+        import pandas as pd
+    except ImportError as e:
+        raise ImportError(
+            'im2sim.lab needs pandas for tables. Install it with `pip install "im2sim[lab]"`.'
+        ) from e
 
     rows = [
         {"experiment": r.name, "model": r.model, "graph": r.graph, "seed": r.seed, **r.scalars}

@@ -136,7 +136,7 @@ statistics describe exactly the data it will receive.
     from im2sim.transforms import FitZScore, PowerScaling
 
     pipeline = Pipeline([
-        PowerScaling(exp=0.5, preserve_sign=True, keys=["graph"], attr="x"),
+        PowerScaling(exp=0.5, keys=["graph"], attr="x"),
         FitZScore(keys=["graph"], attr="x", channels=[0, 1, 2], per_channel=True),
     ])
 

@@ -391,3 +391,15 @@ def test_graclus_compiled_is_maximal_matching():
     edge_index = _grid_edge_index()
     cluster = pyg_ops.graclus(edge_index, torch.rand(edge_index.size(1)), 36)
     _check_maximal_matching(cluster, edge_index)
+
+
+@requires_compiled_graclus
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
+def test_graclus_compiled_ignores_self_loops_on_gpu():
+    # the compiled op loops forever on CUDA if it is given self-loops
+    edge_index = _grid_edge_index()
+    loops = torch.arange(36).repeat(2, 1)
+    with_loops = torch.cat([edge_index, loops], dim=1).cuda()
+    for weight in (None, torch.rand(with_loops.size(1)).cuda()):
+        cluster = pyg_ops.graclus(with_loops, weight, 36)
+        _check_maximal_matching(cluster.cpu(), edge_index)

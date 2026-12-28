@@ -94,11 +94,18 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         pred_feature_channels: list[int] | None = None,
         include_ids: list[str] | None = None,
         exclude_ids: list[str] | None = None,
-        coord_scale: float | None = None,
+        coord_scale: float | str | None = "auto",
     ):
         super().__init__()
 
-        if coord_scale is not None:
+        if coord_scale == "auto":
+            if pred_feature_key != "coords":
+                coord_scale = None  # nothing to scale
+        elif coord_scale is not None:
+            if isinstance(coord_scale, str):
+                raise ValueError(
+                    f"coord_scale must be a number, 'auto' or None, got '{coord_scale}'."
+                )
             if pred_feature_key != "coords":
                 raise ValueError(
                     f"coord_scale needs pred_feature_key='coords', got '{pred_feature_key}'."
@@ -121,10 +128,25 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         self.exclude_ids = exclude_ids
         self.coord_scale = coord_scale
 
+    def _get_coord_scale(self, graph: pyg.data.Data) -> torch.Tensor | float | None:
+        """The value to divide the coordinates by: `None`, a number, or one value per node."""
+        if self.coord_scale != "auto":
+            return self.coord_scale
+
+        # Largest absolute coordinate of each graph, so the result does not depend on the batch
+        size = graph.coords.detach().abs().amax(dim=-1)
+        batch = graph.batch
+        if batch is None:
+            batch = torch.zeros(size.shape[0], dtype=torch.long, device=size.device)
+        n_graphs = int(batch.max()) + 1 if batch.numel() > 0 else 0
+        scale = size.new_zeros(n_graphs).scatter_reduce(0, batch, size, "amax")
+        scale = torch.where(scale > 0, scale, torch.ones_like(scale))
+        return scale[batch, None]
+
     def _prepare_graph(
         self,
         in_graph: pyg.data.Data,
-    ) -> tuple[pyg.data.Data, pyg.data.Data, torch.Tensor, list[int]]:
+    ) -> tuple[pyg.data.Data, pyg.data.Data, torch.Tensor, list[int], torch.Tensor | float | None]:
         """
         Prepare the input and output graphs before applying the module.
 
@@ -137,6 +159,8 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
                 Node indices to update.
             pred_feature_channels:
                 Channels to update.
+            coord_scale:
+                Scale of the coordinates, or `None`.
         """
         graph = in_graph.clone()
         out_graph = in_graph.clone()
@@ -168,12 +192,14 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
             self.exclude_ids,
         )
 
+        coord_scale = self._get_coord_scale(graph)
+
         # If predicting/updating a feature other than x, provide the
         # selected existing feature channels as input to the module.
         if self.pred_feature_key != "x":
             features = graph[self.pred_feature_key][:, pred_feature_channels]
-            if self.coord_scale is not None:
-                features = features / self.coord_scale
+            if coord_scale is not None:
+                features = features / coord_scale
             graph.x = torch.cat([graph.x, features], dim=-1)
 
         return (
@@ -181,6 +207,7 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
             out_graph,
             selected_nodes,
             pred_feature_channels,
+            coord_scale,
         )
 
     @abstractmethod
@@ -194,13 +221,15 @@ class _GraphFeatureWrapper(torch.nn.Module, ABC):
         """Write the module output into the output graph."""
 
     def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
-        graph, out_graph, selected_nodes, pred_feature_channels = self._prepare_graph(in_graph)
+        graph, out_graph, selected_nodes, pred_feature_channels, coord_scale = self._prepare_graph(
+            in_graph
+        )
 
         output = self.module(graph)
         # under autocast the module can return half precision
         output.x = output.x.to(out_graph[self.pred_feature_key].dtype)
-        if self.coord_scale is not None:
-            output.x = output.x * self.coord_scale
+        if coord_scale is not None:
+            output.x = output.x * coord_scale
 
         return self._write_output(
             out_graph,
@@ -247,8 +276,9 @@ class GraphUpdater(_GraphFeatureWrapper):
             ``include_ids`` is provided.
 
         coord_scale:
-            If given, coordinates are divided by it before they enter the module, and the
-            module's output is multiplied by it. Requires ``pred_feature_key="coords"``.
+            Coordinates are divided by it before they enter the module, and the module's output is
+            multiplied by it. ``"auto"`` uses the largest absolute coordinate of each graph, and
+            ``None`` turns scaling off. Only used with ``pred_feature_key="coords"``.
     """
 
     def _write_output(
@@ -304,8 +334,9 @@ class GraphPredictor(_GraphFeatureWrapper):
             ``include_ids`` is provided.
 
         coord_scale:
-            If given, coordinates are divided by it before they enter the module, and the
-            module's output is multiplied by it. Requires ``pred_feature_key="coords"``.
+            Coordinates are divided by it before they enter the module, and the module's output is
+            multiplied by it. ``"auto"`` uses the largest absolute coordinate of each graph, and
+            ``None`` turns scaling off. Only used with ``pred_feature_key="coords"``.
     """
 
     def _write_output(

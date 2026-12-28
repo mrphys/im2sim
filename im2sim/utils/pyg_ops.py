@@ -237,7 +237,11 @@ def graclus(edge_index, weight=None, num_nodes=None):
         num_nodes = int(edge_index.max()) + 1 if edge_index.numel() > 0 else 0
 
     if HAS_COMPILED_GRACLUS:
-        return gnn.graclus(edge_index, weight, num_nodes)
+        # The compiled op never returns on CUDA if a node is connected to itself. Self-loops
+        # cannot be matched anyway.
+        keep = edge_index[0] != edge_index[1]
+        weight = None if weight is None else weight[keep]
+        return gnn.graclus(edge_index[:, keep], weight, num_nodes)
 
     _warn_fallback("graclus")
     return _graclus_python(edge_index, weight, num_nodes)

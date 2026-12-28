@@ -13,7 +13,7 @@ def test_integer_coords_return_voxel_values():
     image = torch.randn(1, 3, 4, 4, 4)
     coords = torch.tensor([[0.0, 0.0, 0.0], [1.0, 2.0, 3.0], [3.0, 3.0, 3.0], [2.0, 0.0, 1.0]])
 
-    out = TrilinearProjection(image_dim=4)(image, _graph(coords))
+    out = TrilinearProjection(image_shape=(4, 4, 4))(image, _graph(coords))
 
     expected = torch.stack([image[0, :, int(x), int(y), int(z)] for x, y, z in coords])
     assert torch.allclose(out, expected)
@@ -27,12 +27,13 @@ def test_matches_linear_function(coord):
     image = (1.0 + 2.0 * gx - 3.0 * gy + 0.5 * gz)[None, None]
     x, y, z = coord
 
-    out = TrilinearProjection(image_dim=4)(image, _graph(torch.tensor([coord])))
+    out = TrilinearProjection(image_shape=(4, 4, 4))(image, _graph(torch.tensor([coord])))
 
     assert torch.allclose(out, torch.tensor([[1.0 + 2.0 * x - 3.0 * y + 0.5 * z]]))
 
 
-def test_coords_are_scaled_to_feature_map():
+@pytest.mark.filterwarnings("ignore:.*image_dim:FutureWarning")
+def test_deprecated_image_dim_keeps_its_behaviour():
     image = torch.randn(1, 2, 4, 4, 4)
     coords = torch.tensor([[2.0, 4.0, 6.0]])
 
@@ -48,7 +49,7 @@ def test_batched_graphs_match_single_graphs(batch):
     image = torch.randn(2, 3, 4, 4, 4)
     batch = torch.tensor(batch)
     coords = torch.rand(len(batch), 3) * 3
-    proj = TrilinearProjection(image_dim=4)
+    proj = TrilinearProjection(image_shape=(4, 4, 4))
 
     out = proj(image, Data(coords=coords, batch=batch))
 

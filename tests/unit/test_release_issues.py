@@ -1,9 +1,7 @@
 """Regression tests for the issues fixed before the 0.2.0 release."""
 
 import io
-import json
 import warnings
-from pathlib import Path
 
 import pytest
 import torch
@@ -62,6 +60,16 @@ def test_projection_needs_exactly_one_image_size(kwargs):
         TrilinearProjection(**kwargs)
 
 
+def test_image_dim_is_deprecated():
+    with pytest.warns(FutureWarning, match="image_shape"):
+        old = TrilinearProjection(image_dim=8)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        new = TrilinearProjection(image_shape=(8, 8, 8))
+    features, graph = torch.rand(1, 2, 8, 8, 8), Data(coords=torch.rand(5, 3) * 7)
+    assert torch.allclose(old(features, graph), new(features, graph), atol=1e-5)
+
+
 # --- 2. Transforms and gradients, without changing the caller's data ---
 
 
@@ -94,6 +102,13 @@ def test_in_place_augmentation_after_forward_does_not_reach_the_source():
     assert source["img"].eq(1).all()
     assert source["graph"].x.eq(1).all()
     assert source["nested"]["a"][0].eq(1).all()
+
+
+def test_power_scaling_preserves_sign_by_default():
+    out = T.PowerScaling(0.5, keys=["p"])({"p": torch.tensor([-4.0, 9.0])})["p"]
+    assert torch.allclose(out, torch.tensor([-2.0, 3.0]), atol=1e-3)
+    with pytest.raises(TypeError, match="keys"):
+        T.PowerScaling(0.5)
 
 
 # --- 3. Fitting and saving pipelines ---
@@ -167,18 +182,6 @@ def test_relu_before_out_activation_warns(out_activation):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         ImageConvBlock(1, 2, 3, cfg.mod(activation=None))
-
-
-def test_hvsmr_tutorial_output_blocks_have_no_relu():
-    path = Path(__file__).parents[2] / "tools/docs/tutorials/seg_tutorial_hvsmr.ipynb"
-    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
-    heads = [
-        "".join(c["source"]).split("out_block_cfg=")[1].split("out_activation")[0]
-        for c in cells
-        if c["cell_type"] == "code" and "out_block_cfg=" in "".join(c["source"])
-    ]
-    assert len(heads) == 2
-    assert all("activation=None" in head for head in heads)
 
 
 # --- 8. Edge length deviation per graph ---
@@ -282,7 +285,7 @@ def _rasterizing_model(in_channels, rasterizer=None, n_iters=2):
         image_shape=(8, 8, 8),
         image_encoder=encoder,
         graph_decoder=_Shift(),
-        projections=TrilinearProjection(8),
+        projections=TrilinearProjection(image_shape=(8, 8, 8)),
         rasterizer=rasterizer or MaskRasterizer(),
         n_iters=n_iters,
     )
@@ -344,7 +347,7 @@ def _decoder_graph(n=20, scale=100.0):
 @pytest.mark.parametrize("protocol", ["update", "predict"])
 @pytest.mark.parametrize("kind", ["simple", "struct_vn"])
 def test_coord_scale_matches_scaling_the_graph_by_hand(kind, protocol):
-    plain = _decoder(kind, protocol).eval()
+    plain = _decoder(kind, protocol, coord_scale=None).eval()
     scaled = _decoder(kind, protocol, coord_scale=50.0).eval()
     scaled.load_state_dict(plain.state_dict())
 
@@ -362,6 +365,35 @@ def test_coord_scale_is_checked():
         _decoder("simple", pred_feature_key="y", coord_scale=50.0)
     with pytest.raises(ValueError, match="positive"):
         _decoder("simple", coord_scale=0.0)
+    with pytest.raises(ValueError, match="'auto'"):
+        _decoder("simple", coord_scale="image")
+
+
+@pytest.mark.parametrize("protocol", ["update", "predict"])
+@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+def test_coords_are_scaled_per_graph_by_default(kind, protocol):
+    decoder = _decoder(kind, protocol).eval()
+    small, large = _decoder_graph(scale=2.0), _decoder_graph(scale=100.0)
+    batched = decoder(Batch.from_data_list([small, large])).coords.split(20)
+
+    for graph, together in zip((small, large), batched, strict=True):
+        by_hand = _decoder(kind, protocol, coord_scale=graph.coords.abs().max().item()).eval()
+        by_hand.load_state_dict(decoder.state_dict())
+        expected = by_hand(graph).coords
+        assert torch.allclose(decoder(graph).coords, expected, rtol=1e-4, atol=1e-4)
+        assert torch.allclose(together, expected, rtol=1e-4, atol=1e-3)
+
+    # the units of the coordinates do not matter
+    metres = large.clone()
+    metres.coords = metres.coords / 1000
+    assert torch.allclose(decoder(metres).coords * 1000, batched[1], rtol=1e-3, atol=1e-2)
+
+
+def test_default_coord_scale_handles_zero_coords_and_other_features():
+    graph = _decoder_graph()
+    graph.coords = torch.zeros(20, 3)
+    assert _decoder("simple")(graph).coords.isfinite().all()
+    assert _decoder("simple", pred_feature_key="y")(graph).y.shape == (20, 3)
 
 
 @pytest.mark.parametrize("conv", ["GATConv", "SAGEConv", "GCNConv"])
@@ -407,7 +439,7 @@ def test_projection_accepts_half_precision_features(device, dtype):
     assert torch.allclose(out.float(), projection(features, graph), atol=0.02)
 
 
-@pytest.mark.parametrize("coord_scale", [None, 50.0])
+@pytest.mark.parametrize("coord_scale", [None, 50.0, "auto"])
 @pytest.mark.parametrize("kind", ["simple", "struct_vn"])
 @pytest.mark.parametrize(("device", "dtype"), AMP)
 def test_decoders_train_under_autocast(device, dtype, kind, coord_scale):

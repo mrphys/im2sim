@@ -2,6 +2,21 @@
 experiment answers one question on a graph where the right answer is known, so a failure points
 at a property of the model rather than at the data.
 
+.. note::
+
+    ``lab`` needs the optional ``lab`` dependencies (see the installation instructions on
+    :doc:`/index`). It is not imported by ``import im2sim``, so import it explicitly:
+
+    .. code-block:: python
+
+        import im2sim.lab as lab        # works
+
+        import im2sim
+        im2sim.lab.jacobian_reach       # AttributeError unless im2sim.lab was imported
+
+    The compiled PyTorch Geometric extensions (``im2sim-install-pyg-addons``) make building graphs
+    faster, but are not required.
+
 ======================  ================================================================
 Question                Experiments
 ======================  ================================================================

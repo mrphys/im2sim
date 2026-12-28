@@ -129,7 +129,7 @@ def test_projection_raises_clearly_if_batch_exceeds_image_batch():
 
     g = pyg.data.Data(coords=torch.rand(4, 3) * 3, batch=torch.tensor([0, 0, 1, 1]))
     with pytest.raises(ValueError, match="batch size"):
-        TrilinearProjection(4)(torch.rand(1, 2, 4, 4, 4), g)
+        TrilinearProjection(image_shape=(4, 4, 4))(torch.rand(1, 2, 4, 4, 4), g)
 
 
 def test_projection_accepts_graph_without_batch():
@@ -138,4 +138,4 @@ def test_projection_accepts_graph_without_batch():
     from im2sim.layers import TrilinearProjection
 
     g = pyg.data.Data(coords=torch.rand(4, 3) * 3)
-    assert TrilinearProjection(4)(torch.rand(1, 2, 4, 4, 4), g).shape == (4, 2)
+    assert TrilinearProjection(image_shape=(4, 4, 4))(torch.rand(1, 2, 4, 4, 4), g).shape == (4, 2)

@@ -14,7 +14,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
 <rect class="card" x="0.5" y="0.5" width="799" height="359" rx="10"/>
 <line x1="400" y1="20" x2="400" y2="340" stroke="#e2e8f0"/>
-<text class="mb" x="20" y="34">TrilinearProjection(image_dim)</text>
+<text class="mb" x="20" y="34">TrilinearProjection(image_shape)</text>
 <text class="s" x="20" y="52">image → graph: sample features at each node</text>
 <rect x="30" y="72" width="30" height="30" fill="#60a5fa" stroke="#ffffff" stroke-width="1"/>
 <rect x="60" y="72" width="30" height="30" fill="#93c5fd" stroke="#ffffff" stroke-width="1"/>
@@ -88,7 +88,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="280" y="200">one row per node</text>
 <text class="s" x="20" y="300">Each node takes a weighted mix of the 8 voxels around it</text>
 <text class="s" x="20" y="315">(4 in this 2D slice). Coordinates are in input-image voxels and</text>
-<text class="s" x="20" y="330">are rescaled by feature size / image_dim, so features from any</text>
+<text class="s" x="20" y="330">are rescaled by feature size / image_shape, so features from any</text>
 <text class="s" x="20" y="345">encoder level can be sampled.</text>
 <text class="mb" x="420" y="34">MaskRasterizer(voxel_sizes)</text>
 <text class="s" x="420" y="52">graph → image: mark the voxel nearest each node</text>

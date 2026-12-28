@@ -15,49 +15,12 @@
 # ==============================================================================
 
 import logging
+import warnings
 
 import torch
 from torch import nn
 
 logger = logging.getLogger(__name__)
-
-
-# class TrilinearProjection(nn.Module):
-#     def __init__(self, domain_size):
-#         super().__init__()
-#         self.domain_size = domain_size
-
-#     def forward(self, encoder_outputs, graph_coords, batch):
-#         projections = []
-
-#         n_dims = graph_coords.shape[1]
-#         for i in torch.unique(batch).to(torch.int16):
-#             coords = graph_coords[batch == i]
-#             n_nodes = coords.shape[0]
-
-#             grid = torch.stack(
-#                 [(2 * coords[:, j] / (d - 1)) - 1 for j, d in enumerate(self.domain_size)],
-#                 axis=-1,
-#             )  # normalise coords [-1,1] and divide by scale
-
-#             grid = grid.reshape(1, n_nodes, 1, 1, n_dims)  # [N,3]->[1,N,1,1,3]
-
-#             grid = grid.type_as(encoder_outputs)
-
-#             projections.append(
-#                 F.grid_sample(
-#                     encoder_outputs[i].unsqueeze(0),
-#                     grid,
-#                     align_corners=True,
-#                     padding_mode="border",
-#                 )
-#                 .reshape(encoder_outputs.shape[1], -1)
-#                 .permute(1, 0)
-#             )  # [1,C,N,1,1] -> [1,C,N] -> [N,C]
-
-#             projections = torch.cat(projections, dim=0)
-
-#         return projections
 
 
 class TrilinearProjection(nn.Module):
@@ -68,8 +31,9 @@ class TrilinearProjection(nn.Module):
         image_dim (int):
             The size of each dimension of the image the graph coordinates are defined in (i.e. the full resolution input image).
             The coordinates are scaled by `image_features.shape[-3] / image_dim` to map them onto the image feature map.
-            Kept for existing models: it is only exact for feature maps at full resolution. Use `image_shape` otherwise.
-        image_shape (tuple[int, int, int], optional):
+            Deprecated, use `image_shape`: `image_dim` is only exact for feature maps at full resolution. On pooled
+            feature maps the two sample different places, so a model trained that way must be retrained to switch.
+        image_shape (tuple[int, int, int]):
             Shape of the full resolution input image. Each axis is scaled separately, and the half voxel shift
             caused by pooling is corrected.
         voxel_size (float): Size of a full resolution voxel in the units of the coordinates. Only used with
@@ -80,6 +44,16 @@ class TrilinearProjection(nn.Module):
         super().__init__()
         if (image_dim is None) == (image_shape is None):
             raise ValueError("Give either image_dim or image_shape.")
+        if image_dim is not None:
+            # FutureWarning, because Python hides DeprecationWarning from most users
+            warnings.warn(
+                "TrilinearProjection(image_dim=...) is deprecated and will be removed in a future "
+                "release. Use image_shape=(X, Y, Z) instead, with voxel_size if the coordinates are "
+                "not in voxels. The results are the same on full resolution feature maps. On pooled "
+                "ones image_dim samples the wrong place, so models trained that way need retraining.",
+                FutureWarning,
+                stacklevel=2,
+            )
         self.image_dim = image_dim
         self.image_shape = image_shape
         self.voxel_size = voxel_size

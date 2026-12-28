@@ -20,3 +20,6 @@ dist/
 build/
 *.egg-info/
 .coverage
+
+# Built documentation
+tools/docs/_build/

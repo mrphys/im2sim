@@ -17,7 +17,6 @@ tutorials also need these files, in the same folder as the notebook:
    :maxdepth: 1
    :titlesonly:
    
-   seg_tutorial_hvsmr
    synthetic_1_im2mask
    synthetic_2_im2mesh
    synthetic_3_mesh2fem

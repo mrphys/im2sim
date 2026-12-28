@@ -45,6 +45,13 @@ To install with optional mesh dependencies, run:
 
    pip install "im2sim[mesh]"
 
+To install with the optional dependencies of ``im2sim.lab``, the experiments for
+testing graph neural networks, run:
+
+.. code-block:: bash
+
+   pip install "im2sim[lab]"
+
 To install the compiled PyTorch Geometric extensions used for fast GNN ops
 (run after PyTorch is installed for your CUDA version), run:
 

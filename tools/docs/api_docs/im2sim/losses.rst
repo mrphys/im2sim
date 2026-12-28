@@ -70,9 +70,8 @@ fall into two kinds:
 
 .. important::
 
-    Argument order differs between losses. ``SSIMLoss`` is called as ``loss(prediction, target)``.
-    Every other loss is called as ``loss(target, prediction)``. For the graph losses, the target is
-    ignored (pass ``None``) when the loss is unsupervised.
+    Every loss is called as ``loss(target, prediction)``. For the graph losses, the target is ignored
+    (pass ``None``) when the loss is unsupervised.
 
 Segmentation
 ------------
@@ -108,7 +107,7 @@ Gaussian window, so it rewards preserved structure rather than exact intensities
     from im2sim.losses import SSIMLoss
 
     loss_fn = SSIMLoss(max_val=1.0, rank=3)
-    loss = loss_fn(prediction, target)  # [B, C, D, H, W]
+    loss = loss_fn(target, prediction)  # [B, C, D, H, W]
 
 * ``max_val`` must match the range of the data: ``1.0`` for images in ``[0, 1]``.
 * ``filter_size`` and ``filter_sigma`` set the spatial scale of the comparison.
@@ -130,13 +129,13 @@ example a predicted pressure field on a deformed mesh against a simulation on th
 
     from im2sim.losses import KnnFeatureLoss
 
-    loss_fn = KnnFeatureLoss(mode="l1", k=3, feature_key="pressure")
+    loss_fn = KnnFeatureLoss(mode="l1", k=3, attr="pressure")
     loss = loss_fn(target_graph, prediction_graph)
 
-Both graphs need ``coords`` and the ``feature_key`` attribute, in the same coordinate system.
-``feature_channels`` restricts the comparison to some channels. Small ``k`` keeps the
+Both graphs need ``coords`` and the ``attr`` attribute, in the same coordinate system.
+``channels`` restricts the comparison to some channels. Small ``k`` keeps the
 interpolation local, and larger ``k`` smooths it. With batched graphs, neighbours are searched
-only within the same sample.
+only within the same sample. The loss is the mean over the graphs, so every graph counts the same.
 
 Point positions
 ---------------
@@ -154,12 +153,13 @@ two sets may have different sizes.
     from im2sim.losses import ChamferLoss
 
     loss_fn = ChamferLoss()                       # all nodes
-    wall_fn = ChamferLoss(id_key="wall_index")    # only the wall nodes on both sides
+    wall_fn = ChamferLoss(id_attr="wall_index")    # only the wall nodes on both sides
     loss = loss_fn(target_graph, prediction_graph)
 
 Both directions are needed. The target-to-prediction term alone is low when every target point
 has a nearby prediction, even if extra predicted points are scattered elsewhere. The other term
-alone is low when predictions sit on the target but leave parts of it uncovered.
+alone is low when predictions sit on the target but leave parts of it uncovered. In a batch, the loss is
+computed for each graph and averaged, so every graph counts the same.
 
 Chamfer says nothing about the elements between the nodes. A mesh can match the target surface
 closely and still contain slivers or inverted tetrahedra. For mesh models, pair it with quality
@@ -183,17 +183,17 @@ Mesh quality
     * - ``EdgeLengthDeviationLoss``
       - ``coords``, ``edge_index``
       - std / mean of all edge lengths
-    * - ``AspectRatioLoss(cell_key)``
+    * - ``AspectRatioLoss(cell_attr)``
       - ``coords``, tetrahedra ``[4, M]``
       - mean over tetrahedra of longest edge / mean edge (1 for a regular tetrahedron)
-    * - ``FaceNormalLoss(face_key)``
+    * - ``FaceNormalLoss(face_attr)``
       - ``coords``, ``batch``, triangles ``[3, M]``
       - spread of the unit face normals; zero for a flat set of faces
-    * - ``InversionLoss(cell_key, min_vol)``
+    * - ``InversionLoss(cell_attr, template)``
       - ``coords``, tetrahedra ``[4, M]``
-      - mean of ``max(0, min_vol - V)`` over signed tetrahedron volumes ``V``
+      - mean of ``max(0, min_fraction - V / V_template)`` over signed tetrahedron volumes ``V``
 
-``cell_key`` and ``face_key`` name the graph attribute that holds the connectivity, such as the
+``cell_attr`` and ``face_attr`` name the graph attribute that holds the connectivity, such as the
 ``*_cell_index`` attributes created by :doc:`mesh_ops`.
 
 ``FaceNormalLoss`` pulls faces towards a **common plane**, not towards a smooth surface. Apply it
@@ -211,6 +211,13 @@ the prediction alone. Pass ``None`` as the target. With ``supervised=True``, the
 * ``FaceNormalLoss`` adds the distance between the mean face normals of the two meshes to the
   prediction's own spread.
 
+``EdgeLengthDeviationLoss``, ``AspectRatioLoss`` and ``FaceNormalLoss`` are computed for each graph
+and averaged over the batch, so every graph counts equally, whatever its size.
+
+``InversionLoss`` compares each tetrahedron with the same one in the template, so the predicted
+meshes must keep the template's connectivity, and both must use the same units. A tetrahedron is
+penalised once it has less than ``min_fraction`` (default ``0.1``) of its template volume.
+
 ``InversionLoss`` is always unsupervised, and ``ChamferLoss`` is always supervised.
 
 Combining losses
@@ -225,7 +232,7 @@ and terms for what it looks like:
 
     chamfer = ChamferLoss()
     edges = EdgeLengthDeviationLoss(supervised=True)
-    inversion = InversionLoss(cell_key="vol_cell_index")
+    inversion = InversionLoss(cell_attr="vol_cell_index", template=template_graph)
 
     loss = (
         chamfer(target_graph, prediction_graph)

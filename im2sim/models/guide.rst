@@ -78,7 +78,7 @@ How is it written? (``protocol``)
     ``"update"`` adds the output to the existing value (``feature += output``), so the decoder
     learns a correction or a displacement. This suits iterative refinement and mesh deformation.
     ``"predict"`` overwrites the value (``feature = output``), so the decoder predicts the
-    quantity directly, for example a pressure field on a fixed mesh.
+    quantity directly, for example a pressure field on a fixed mesh. This is the default.
 
 Where is it written? (``pred_channels``, ``include_ids``, ``exclude_ids``)
     Restricts the write to some channels and some nodes. ``include_ids`` and ``exclude_ids`` name
@@ -165,6 +165,7 @@ Three details of the loop matter in practice:
         encoder_cfg=HalfUNetConfig(n_levels=3, hidden_channels=64),
         decoder_cfg=SimpleGraphDecoderConfig(
             block_cfg=GraphConvBlockConfig(depth=2),
+            protocol="update",
             pred_attr="coords",
         ),
         projection=TrilinearProjection(image_shape=(128, 128, 128)),
@@ -196,7 +197,7 @@ Use ``Im2SimBase`` directly to swap in your own components:
     decoder = SimpleGraphDecoder(
         in_channels=32 + 64,
         out_channels=3,
-        cfg=SimpleGraphDecoderConfig(pred_attr="coords"),
+        cfg=SimpleGraphDecoderConfig(protocol="update", pred_attr="coords"),
         graph_channels=32,  # channels of graph.x, restored after each iteration
     )
 
@@ -243,6 +244,5 @@ architecture with the config's ``save()``:
     model = UNet(in_channels=1, out_channels=1, rank=3, cfg=cfg)
     model.load_state_dict(torch.load("unet.pt"))
 
-For ``Im2SimGen2``, save ``encoder_cfg`` and ``decoder_cfg.block_cfg`` this way.
-``SimpleGraphDecoderConfig`` has no ``save()`` (see :doc:`configs`), so store its remaining fields,
-and the constructor arguments, alongside them.
+For ``Im2SimGen2``, save ``encoder_cfg`` and ``decoder_cfg`` this way, and keep the other constructor
+arguments alongside them.

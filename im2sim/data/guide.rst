@@ -17,7 +17,7 @@ From case to batch
 
 .. figure:: data/diagrams/data_pipeline.svg
    :alt: Case identifiers go through load_fn to a sample dict, then through each transform in the
-         pipeline (skipping those whose keys are missing), then the DataLoader collates samples
+         pipeline (with allow_missing, skipping those whose keys are missing), then the DataLoader collates samples
          into a batch where tensors are stacked and graphs become a PyG Batch.
 
 .. code-block:: python
@@ -114,9 +114,15 @@ A transform never changes its input: it works on a deep copy of the sample.
 Pipelines
 ---------
 
-A :class:`Pipeline` runs its transforms in order. A transform whose keys are not all present in a
-sample is skipped for that sample, so one pipeline can serve samples with different contents, for
-example training samples with targets and inference samples without.
+A :class:`Pipeline` runs its transforms in order. If a sample does not have all the keys of a
+transform, the pipeline raises a ``KeyError``, so a mistyped key does not go unnoticed. To use one
+pipeline for samples with different contents, for example training samples with targets and inference
+samples without, allow missing keys. Those transforms are then skipped:
+
+.. code-block:: python
+
+    inputs = pipeline(inputs, allow_missing=True)      # for one sample
+    pipeline = Pipeline(transforms, allow_missing=True)  # for every sample
 
 Fitting
 ~~~~~~~
@@ -156,7 +162,7 @@ Inverting
 ~~~~~~~~~
 
 ``pipeline.inverse(sample)`` undoes the invertible transforms in reverse order and skips the
-others. Use it to bring model outputs back to physical units:
+others, as well as those whose keys are missing. Use it to bring model outputs back to physical units:
 
 .. code-block:: python
 

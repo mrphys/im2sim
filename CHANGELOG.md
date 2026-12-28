@@ -9,15 +9,30 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Changed
 
-- **Results change:** graph decoders with `pred_feature_key="coords"` now scale the coordinates by
-  default (`coord_scale="auto"`): they are divided by the largest absolute coordinate of each graph
-  before they enter the network, and the output is scaled back. Models trained with 0.1.0 still load,
-  but need `coord_scale=None` in their config to give the same predictions.
+- **Results change:** `GraphConvBlock` applies its activation after every layer, including the last, as
+  `ImageConvBlock` does. `SimpleGraphDecoder` and `Im2SimGen2` models trained with 0.1.0 give different
+  predictions and need retraining.
+- **Results change:** `SimpleGraphDecoderConfig` defaults to `protocol="predict"`, and `GraphConvBlockConfig` to
+  `residual_type="add"`.
+- **Results change:** `ChamferLoss` and `KnnFeatureLoss` are computed per graph and then averaged.
+- **Results change:** `out_activation` always reaches the output block of the U-Nets.
+- **Results change:** graph decoders with `pred_attr="coords"` now scale the coordinates by default
+  (`coord_scale="auto"`): they are divided by the largest absolute coordinate of each graph before they enter
+  the network, and the output is scaled back. `StructVNDecoder` models trained with 0.1.0 need
+  `coord_scale=None` to give the same predictions.
+- **Breaking:** many arguments have new names, so that the same thing has the same name everywhere. See the table
+  in [MIGRATION.md](MIGRATION.md). Files saved with 0.1.0 still load.
+- **Breaking:** `SSIMLoss` takes `(y_true, y_pred)`, like the other losses.
+- **Breaking:** `Pipeline` raises an error when a sample lacks the keys of a transform, unless `allow_missing=True`.
+- **Breaking:** `TrilinearProjection(image_shape, voxel_size)` replaces `image_dim`.
+- `mod()` returns an independent copy, and changes to `block_cfg`, `out_activation` and the number of levels
+  reach every block.
+- Mistyped layer, activation and option names raise a `ValueError` that suggests the right name.
 - **Breaking:** rasterizers return only their own channels, and `Im2SimBase` appends them to the image
   before every encoding, including the first. Pass only the image channels when calling the model,
   without reserving one for the rasterizer.
 - **Results change:** rasterizers centre voxel `i` at `i * voxel_size`, as `TrilinearProjection` does.
-- **Breaking:** `InversionLoss(cell_key, template, min_fraction)` compares each element with the same
+- **Breaking:** `InversionLoss(cell_attr, template, min_fraction)` compares each element with the same
   element of a template mesh. It replaces the absolute threshold `min_vol`, which depended on the units.
 - **Results change:** `EdgeLengthDeviationLoss`, `AspectRatioLoss` and `FaceNormalLoss` are computed per
   graph and then averaged, so they no longer depend on which graphs share a batch.
@@ -28,10 +43,14 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `DiceLoss`, `IoULoss`, `TverskyLoss` and `FocalTverskyLoss` raise an error if `y_true` requires a gradient, which means that the
   arguments were swapped.
 - Saving a pipeline that has not been fitted raises an error.
-- `ImageConvBlock` warns about a ReLU directly before a sigmoid or softmax output.
+- `ImageConvBlock` and `GraphConvBlock` warn about a ReLU directly before a sigmoid or softmax output.
 
 ### Added
 
+- `inplace=False` for config presets, to get a changed copy.
+- `SimpleGraphDecoderConfig` has `mod()`, `save()` and `load()`.
+- `UNet` deep supervision at the lowest level, and `in_channels`, `out_channels` and `rank` on every image model.
+- `voxel_size` can be one number or one per axis.
 - `TrilinearProjection(image_shape, voxel_size)`, which samples pooled feature maps at the right place
   and scales each axis separately.
 - `zero_init` in the graph decoder configs, so that training starts exactly at the input graph.
@@ -39,12 +58,6 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - Four tutorials on synthetic vessels: image to mask, image to mesh, mesh to FEM and mesh to CFD.
 - `CHANGELOG.md` and `CITATION.cff`.
 - New logo in the documentation.
-
-### Deprecated
-
-- `TrilinearProjection(image_dim=...)`. Use `image_shape` instead. On full resolution feature maps the
-  results are the same. On pooled feature maps `image_dim` samples the wrong place, so models trained
-  that way need retraining after the switch.
 
 ### Fixed
 

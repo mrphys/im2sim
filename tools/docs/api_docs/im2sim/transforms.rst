@@ -12,6 +12,7 @@ Classes
     :nosignatures:
 
     FitNormOp
+    FitPCAOp
     FitRangeNormOp
     FitZScoreOp
     NormOp
@@ -28,12 +29,14 @@ Functions
     :nosignatures:
 
     FitNorm
+    FitPCA
     FitRangeNorm
     FitZScore
     Norm
     PowerScaling
     RangeNorm
     ZScore
+    explained_variance
     transform_from_fn
 
 Guide
@@ -87,8 +90,8 @@ Available transforms
       - values in ``[0, 1]``
       - each sample
       - no
-    * - ``RangeNorm(llim, hlim)``
-      - values in ``[llim, hlim]``
+    * - ``RangeNorm(low, high)``
+      - values in ``[low, high]``
       - each sample
       - no
     * - ``ZScore``
@@ -99,15 +102,15 @@ Available transforms
       - ``[0, 1]`` over the training set
       - training set
       - yes
-    * - ``FitRangeNorm(llim, hlim)``
-      - ``[llim, hlim]`` over the training set
+    * - ``FitRangeNorm(low, high)``
+      - ``[low, high]`` over the training set
       - training set
       - yes
     * - ``FitZScore``
       - mean 0, std 1 over the training set
       - training set
       - yes
-    * - ``PowerScaling(exp, preserve_sign)``
+    * - ``PowerScaling(exp)``
       - ``sign(x) · |x|^exp``, which compresses a wide range
       - none
       - yes
@@ -145,7 +148,7 @@ already-scaled values:
     from im2sim.transforms import FitZScore, PowerScaling
 
     pipeline = Pipeline([
-        PowerScaling(exp=0.5, preserve_sign=True, keys=["graph"], attr="pressure"),
+        PowerScaling(exp=0.5, keys=["graph"], attr="pressure"),
         FitZScore(keys=["graph"], attr="pressure"),
     ])
     pipeline.fit(train_dataset)

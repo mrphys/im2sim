@@ -17,6 +17,9 @@ A block is a stack of ``depth`` layers. Each layer runs these steps in order:
 #. attention: on the last layer, or before a residual connection;
 #. the activation.
 
+The activation follows every layer, including the last. For a block that must give unrestricted values,
+such as an output block, use ``activation=None``, and ``out_activation`` for a final sigmoid or softmax.
+
 Residual connections are applied between layers. The block's config (see :doc:`configs`) chooses
 every one of these parts. The block itself takes only the channel counts and, for images, the
 spatial rank:
@@ -64,15 +67,9 @@ The two blocks differ in a few ways:
     * - Channels between layers
       - always ``out_channels``
       - ``hidden_channels`` (defaults to ``in_channels``)
-    * - Activation after the last layer
-      - yes
-      - no (only ``out_activation``, if set)
     * - Default convolution
       - ``"Conv"``, kernel 3, ``padding="same"``
       - ``"GCNConv"``
-    * - Default residual type
-      - ``"add"``
-      - ``"average"``
 
 For image blocks, ``norm_cfg.name`` must be ``"BatchNorm"``, ``"InstanceNorm"`` or ``None``, and
 ``attn_cfg.name`` must be ``"SqueezeExcite"``, ``"EfficientChannelAttn"`` or ``None``.
@@ -147,14 +144,15 @@ image.
     projection = TrilinearProjection(image_shape=(128, 128, 128))
     node_features = projection(image_features, graph)  # [N, C]
 
-    rasterizer = MaskRasterizer(voxel_size=(1.0, 1.0, 1.0))
+    rasterizer = MaskRasterizer(voxel_size=1.0)
     mask = rasterizer(graph, image)  # [B, 1, X, Y, Z], the image only sets the shape
 
 Both read ``graph.coords`` and ``graph.batch``:
 
 * ``coords`` are in voxel units of the full-resolution input image. ``image_shape`` is
   that image's shape, so a projection works with feature maps at any resolution. Each axis is
-  scaled separately. If the coordinates are not in voxels, give their ``voxel_size`` too.
+  scaled separately. If the coordinates are not in voxels, give the ``voxel_size`` too,
+  as one number or one per axis.
 * ``MaskRasterizer`` marks the voxel nearest to each node, dilates the mask with a 3×3×3 kernel to
   close gaps, and returns it as one channel. Voxel ``i`` is centred at ``i * voxel_size``, as in
   ``TrilinearProjection``, and nodes outside the image are drawn on its border. No gradient reaches

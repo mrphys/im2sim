@@ -23,9 +23,9 @@ Classes
     FeatureRasterizer
     GhostConv
     GraphActivation
+    GraphContext
     GraphConvBlock
     GraphDropout
-    GraphContext
     GraphECA
     GraphSE
     ImageConvBlock
@@ -68,6 +68,9 @@ A block is a stack of ``depth`` layers. Each layer runs these steps in order:
 #. dropout, if the layer number is in ``dropout_position``;
 #. attention: on the last layer, or before a residual connection;
 #. the activation.
+
+The activation follows every layer, including the last. For a block that must give unrestricted values,
+such as an output block, use ``activation=None``, and ``out_activation`` for a final sigmoid or softmax.
 
 Residual connections are applied between layers. The block's config (see :doc:`configs`) chooses
 every one of these parts. The block itself takes only the channel counts and, for images, the
@@ -116,15 +119,9 @@ The two blocks differ in a few ways:
     * - Channels between layers
       - always ``out_channels``
       - ``hidden_channels`` (defaults to ``in_channels``)
-    * - Activation after the last layer
-      - yes
-      - no (only ``out_activation``, if set)
     * - Default convolution
       - ``"Conv"``, kernel 3, ``padding="same"``
       - ``"GCNConv"``
-    * - Default residual type
-      - ``"add"``
-      - ``"average"``
 
 For image blocks, ``norm_cfg.name`` must be ``"BatchNorm"``, ``"InstanceNorm"`` or ``None``, and
 ``attn_cfg.name`` must be ``"SqueezeExcite"``, ``"EfficientChannelAttn"`` or ``None``.
@@ -190,25 +187,26 @@ image.
 .. figure:: layers/diagrams/image_graph_bridge.svg
    :alt: Left: three nodes on an image feature grid, each interpolated from its surrounding
          voxels into an N by C feature matrix. Right: nodes on a voxel grid, the voxels that
-         contain them, and a dilated mask written into the last image channel.
+         contain them, and a dilated mask.
 
 .. code-block:: python
 
     from im2sim.layers import MaskRasterizer, TrilinearProjection
 
-    projection = TrilinearProjection(image_dim=128)
+    projection = TrilinearProjection(image_shape=(128, 128, 128))
     node_features = projection(image_features, graph)  # [N, C]
 
-    rasterizer = MaskRasterizer(voxel_sizes=(1.0, 1.0, 1.0))
-    image = rasterizer(graph, image)  # last channel replaced by the mask
+    rasterizer = MaskRasterizer(voxel_size=1.0)
+    mask = rasterizer(graph, image)  # [B, 1, X, Y, Z], the image only sets the shape
 
 Both read ``graph.coords`` and ``graph.batch``:
 
-* ``coords`` are in voxel units of the full-resolution input image. ``image_dim`` is that
-  image's size, so a projection works with feature maps at any resolution. The scale factor
-  is taken from the first spatial axis and applied to all three, so the image should be cubic.
-* ``MaskRasterizer`` converts coordinates to voxel indices with ``floor(coords / voxel_sizes)``,
-  marks those voxels, dilates the mask with a 3×3×3 kernel to close gaps, and writes it into
-  the **last** channel of the image it is given. ``FeatureRasterizer`` writes node features into
-  the last few channels instead.
+* ``coords`` are in voxel units of the full-resolution input image. ``image_shape`` is
+  that image's shape, so a projection works with feature maps at any resolution. Each axis is
+  scaled separately. If the coordinates are not in voxels, give the ``voxel_size`` too,
+  as one number or one per axis.
+* ``MaskRasterizer`` marks the voxel nearest to each node, dilates the mask with a 3×3×3 kernel to
+  close gaps, and returns it as one channel. Voxel ``i`` is centred at ``i * voxel_size``, as in
+  ``TrilinearProjection``, and nodes outside the image are drawn on its border. No gradient reaches
+  ``coords``. ``FeatureRasterizer`` returns one channel per node feature instead.
 

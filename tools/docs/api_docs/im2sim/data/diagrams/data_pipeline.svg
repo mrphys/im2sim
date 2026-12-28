@@ -56,7 +56,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="mg" x="576" y="140">T3  keys="mask"</text>
 <line x1="576" y1="136" x2="682" y2="136" stroke="#94a3b8"/>
 <text class="s" x="690" y="140">skipped</text>
-<text class="s" x="576" y="157">no "mask" in this sample</text>
+<text class="s" x="576" y="157">with allow_missing=True</text>
 
 <!-- to row 2 -->
 <path class="ln" d="M670 180 V196 Q670 204 662 204 H92 Q84 204 84 212 V222" marker-end="url(#a)"/>

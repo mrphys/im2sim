@@ -22,7 +22,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker>
 </defs>
 <rect class="card" x="0.5" y="0.5" width="799" height="379" rx="10"/>
-<text class="h" x="20" y="30">model(image_input, in_graph): one iteration, repeated n_iters times</text>
+<text class="h" x="20" y="30">model(image_input, graph): one iteration, repeated n_iters times</text>
 
 <!-- image row -->
 <rect class="img" x="30" y="80" width="140" height="48" rx="6"/>
@@ -40,7 +40,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 
 <!-- graph row -->
 <rect class="gr" x="30" y="226" width="140" height="48" rx="6"/>
-<text class="m" x="44" y="247">in_graph</text>
+<text class="m" x="44" y="247">graph</text>
 <text class="s" x="44" y="264">needs coords, batch</text>
 <path class="ln" d="M170 250 H468" marker-end="url(#a)"/>
 <path class="ln" d="M430 250 V120 H468" marker-end="url(#a)"/>
@@ -67,7 +67,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="672" y="176">optional</text>
 <path class="lo" d="M720 226 V186" marker-end="url(#o)"/>
 <path class="lo" d="M720 140 V58 Q720 50 712 50 H108 Q100 50 100 58 V78" marker-end="url(#o)"/>
-<text class="s" x="410" y="66" text-anchor="middle" style="fill:#b45309">writes the graph into the last image channel(s); the encoder runs again</text>
+<text class="s" x="410" y="66" text-anchor="middle" style="fill:#b45309">draws the graph as extra image channel(s); the encoder runs again</text>
 
 <text class="s" x="20" y="362">Without a rasterizer the image is encoded once, and each iteration re-samples those features at the moved node coordinates.</text>
 </svg>

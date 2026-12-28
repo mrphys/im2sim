@@ -108,17 +108,17 @@ connections. The API pages for each config class list them all. Model-level pres
 
 .. important::
 
-    Presets change the config **in place** and return the same object. ``mod()`` makes a new
-    top-level object, but the nested configs inside it are shared with the original. Applying a
-    preset to a ``mod()`` copy can therefore change the original too. Use ``copy.deepcopy`` when
-    the original must stay untouched:
+    Presets change the config **in place** and return the same object. ``mod()`` always returns an
+    independent copy. Use ``inplace=False`` to make a preset return a copy too:
 
     .. code-block:: python
 
-        import copy
-
         base_cfg = UNetConfig(filters=[32, 64, 128])
-        se_cfg = copy.deepcopy(base_cfg).add_se()   # base_cfg is unchanged
+        se_cfg = base_cfg.add_se(inplace=False)   # base_cfg is unchanged
+
+The U-Net configs fill in one block config per level from ``block_cfg``. ``mod()`` updates these when
+``block_cfg``, ``out_activation`` or the number of levels changes. It raises an error if you change
+``block_cfg`` after customising the levels, because it cannot tell which settings to keep.
 
 Residual connections
 --------------------
@@ -155,8 +155,7 @@ Connections can also be written directly:
 ``"add"``, ``"multiply"`` and ``"average"`` need the merged tensors to have the same number of
 channels. ``"concat"`` increases the channel count, which is why ``add_input_concat_residual()``
 targets the input of the last layer rather than its output: the last layer maps the wider tensor
-back to ``out_channels``. Graph blocks default to ``residual_type="average"``, image blocks to
-``"add"``.
+back to ``out_channels``. The default is ``"add"``, for image and graph blocks.
 
 Saving and loading
 ------------------
@@ -181,11 +180,4 @@ for storing a config inside an experiment log or a checkpoint:
 
 Save the config next to the model's ``state_dict`` so that the architecture can be rebuilt before
 the weights are loaded.
-
-.. note::
-
-    :class:`SimpleGraphDecoderConfig` is a plain dataclass. It does not inherit from the config
-    base class, so it has no ``mod()``, ``save()`` or ``load()``. Use ``dataclasses.replace`` and
-    ``dataclasses.asdict`` instead. Its ``block_cfg`` is a ``GraphConvBlockConfig`` and supports
-    everything described above.
 

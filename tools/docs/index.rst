@@ -26,6 +26,7 @@ IM2SIM |release|
    api_docs/im2sim
    api_docs/im2sim/configs
    api_docs/im2sim/data
+   api_docs/im2sim/lab
    api_docs/im2sim/layers
    api_docs/im2sim/losses
    api_docs/im2sim/mesh_ops

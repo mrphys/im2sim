@@ -67,5 +67,5 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <rect class="pr" x="150.5" y="250.5" width="11" height="11"/><text class="s" x="168" y="260">prediction (6 points)</text>
 <text class="m" x="20" y="290">ChamferLoss = mean(green lengths) + mean(blue lengths)</text>
 <text class="s" x="20" y="312">Plain Euclidean distances. The two sets may have different sizes, and neighbours are only searched within the same</text>
-<text class="s" x="20" y="328">sample of the batch. With id_attr, only the nodes listed in graph.&lt;id_attr&gt; take part on either side.</text>
+<text class="s" x="20" y="328">sample, then averaged. With id_attr, only the nodes listed in graph.&lt;id_attr&gt; take part on either side.</text>
 </svg>

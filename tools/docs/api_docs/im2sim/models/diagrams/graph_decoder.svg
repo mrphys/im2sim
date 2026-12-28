@@ -28,7 +28,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="32" y="151">[N, C_p] sampled from the image</text>
 <rect class="gr dash" x="20" y="172" width="190" height="46" rx="6"/>
 <text class="ms" x="32" y="192">graph.&lt;key&gt;[:, channels]</text>
-<text class="s" x="32" y="209">only if pred_feature_key ≠ "x"</text>
+<text class="s" x="32" y="209">only if pred_attr ≠ "x"</text>
 
 <path class="ln" d="M210 79 H222 Q230 79 230 87 V129 Q230 137 238 137 H246" marker-end="url(#a)"/>
 <path class="ln" d="M210 137 H246" marker-end="url(#a)"/>
@@ -56,7 +56,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <!-- Write step -->
 <path class="ln" d="M728 160 V254" marker-end="url(#a)"/>
 <rect class="op" x="300" y="256" width="480" height="92" rx="6"/>
-<text class="b" x="314" y="278">Write into graph.&lt;pred_feature_key&gt;</text>
+<text class="b" x="314" y="278">Write into graph.&lt;pred_attr&gt;</text>
 <text class="m" x="314" y="303" xml:space="preserve">update:  graph.&lt;key&gt;[nodes, ch] += output[nodes]</text>
 <text class="m" x="314" y="327" xml:space="preserve">predict: graph.&lt;key&gt;[nodes, ch]  = output[nodes]</text>
 
@@ -64,7 +64,7 @@ text{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#0
 <text class="s" x="70" y="272">include_ids / exclude_ids</text>
 <text class="s" x="70" y="288">(default: all nodes)</text>
 <text class="ms" x="20" y="312">ch</text>
-<text class="s" x="70" y="312">pred_feature_channels</text>
+<text class="s" x="70" y="312">pred_channels</text>
 <text class="s" x="70" y="328">(default: all C_out channels)</text>
 <text class="s" x="20" y="346">A missing &lt;key&gt; starts as zeros.</text>
 </svg>

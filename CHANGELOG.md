@@ -9,17 +9,23 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Changed
 
+- **Breaking:** models, configs, layers and losses are imported from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`. Old
+  imports raise an error that names the new place.
+- **Breaking:** `HybridModel` replaces `Im2SimBase` and `Im2SimGen2`. It joins any image model with any graph model, given as
+  configs or PyTorch modules, and works out the channels between them. Models trained with 0.1.0 need retraining.
+- **Breaking:** `SimpleGNN` and `GraphPredictor` replace `SimpleGraphDecoder` and `StructVNDecoder`. What is predicted is set by
+  `predict` and `mode` instead of `pred_feature_key` and `protocol`.
+- **Breaking:** the structures of `StructVN` are set in its config, `structure_attrs`.
+- **Results change:** the network no longer gets the values that a graph already holds in the attribute it should
+  predict, which in training could be the target.
+- **Results change:** U-Nets return the size of the input for every image size. They pad inside and crop the output.
+- **Results change:** models that predict coordinates scale them by default (`coord_scale="auto"`).
 - **Results change:** `GraphConvBlock` applies its activation after every layer, including the last, as
-  `ImageConvBlock` does. `SimpleGraphDecoder` and `Im2SimGen2` models trained with 0.1.0 give different
-  predictions and need retraining.
-- **Results change:** `SimpleGraphDecoderConfig` defaults to `protocol="predict"`, and `GraphConvBlockConfig` to
-  `residual_type="add"`.
+  `ImageConvBlock` does. Models trained with 0.1.0 that use it give different predictions and need
+  retraining.
+- **Results change:** `GraphConvBlockConfig` defaults to `residual_type="add"`.
 - **Results change:** `ChamferLoss` and `KnnFeatureLoss` are computed per graph and then averaged.
 - **Results change:** `out_activation` always reaches the output block of the U-Nets.
-- **Results change:** graph decoders with `pred_attr="coords"` now scale the coordinates by default
-  (`coord_scale="auto"`): they are divided by the largest absolute coordinate of each graph before they enter
-  the network, and the output is scaled back. `StructVNDecoder` models trained with 0.1.0 need
-  `coord_scale=None` to give the same predictions.
 - **Breaking:** many arguments have new names, so that the same thing has the same name everywhere. See the table
   in [MIGRATION.md](MIGRATION.md). Files saved with 0.1.0 still load.
 - **Breaking:** `SSIMLoss` takes `(y_true, y_pred)`, like the other losses.
@@ -28,7 +34,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `mod()` returns an independent copy, and changes to `block_cfg`, `out_activation` and the number of levels
   reach every block.
 - Mistyped layer, activation and option names raise a `ValueError` that suggests the right name.
-- **Breaking:** rasterizers return only their own channels, and `Im2SimBase` appends them to the image
+- **Breaking:** rasterizers return only their own channels, and the model appends them to the image
   before every encoding, including the first. Pass only the image channels when calling the model,
   without reserving one for the rasterizer.
 - **Results change:** the rasterizers and `mesh_ops.rasterize` centre voxel `i` at `i * voxel_size`, as
@@ -49,12 +55,15 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 ### Added
 
 - `inplace=False` for config presets, to get a changed copy.
-- `SimpleGraphDecoderConfig` has `mod()`, `save()` and `load()`.
+- Configs come with the models: `UNet.Config`, `UNet.BlockConfig`, `UNet.LayerConfig`. The config is optional.
+- `return_levels=True` for the U-Nets, to get the features of every level.
+- `image_levels` in `HybridModel`, to use several levels at once or from coarse to fine.
+- `sample_image`, to read image features at the nodes in your own model.
 - `UNet` deep supervision at the lowest level, and `in_channels`, `out_channels` and `rank` on every image model.
 - `voxel_size` can be one number or one per axis.
 - `TrilinearProjection(image_shape, voxel_size)`, which samples pooled feature maps at the right place
   and scales each axis separately.
-- `zero_init` in the graph decoder configs, so that training starts exactly at the input graph.
+- `zero_init` in `HybridModel` and `GraphPredictor`, so that training starts exactly at the input graph.
 - `im2sim.__version__`.
 - Four tutorials on synthetic vessels: image to mask, image to mesh, mesh to FEM and mesh to CFD.
 - `CHANGELOG.md` and `CITATION.cff`.
@@ -65,7 +74,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - Transforms keep gradients in `forward` and `inverse`, so losses can be computed in physical units.
 - Fitting a pipeline again no longer keeps statistics from the previous data.
 - `im2sim.lab` builds its graphs without the compiled PyTorch Geometric extensions.
-- `TrilinearProjection` and the graph decoders work with mixed precision.
+- `TrilinearProjection` and the graph models work with mixed precision.
 - `cluster_pool` no longer hangs on a GPU with `pyg-lib` when the graph contains self-loops.
 
 ### Removed

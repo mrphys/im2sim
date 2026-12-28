@@ -10,8 +10,94 @@ lists every change that can break or alter existing code, and how to update it.
 | Model | Weights from 0.1.0 |
 | --- | --- |
 | `UNet`, `HalfUNet`, `ReverseHalfUNet` | Give the same results |
-| `StructVN`, `StructVNDecoder` | Give the same results, with `coord_scale=None` if they predict coordinates |
-| `SimpleGraphDecoder`, `Im2SimGen2`, your own models with `GraphConvBlock` | **Load without an error but give different results.** Retrain them, or keep using 0.1.0 for them |
+| `StructVN` | Give the same results |
+| Your own models with `GraphConvBlock` | **Load without an error but give different results.** Retrain them, or keep using 0.1.0 for them |
+| `SimpleGraphDecoder`, `StructVNDecoder`, `Im2SimBase`, `Im2SimGen2` | Cannot be used: these classes are replaced. Retrain the new models, or keep using 0.1.0 |
+
+### Import by the kind of model
+
+Models, configs, layers and losses are now imported together, from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`. An old
+import raises an `ImportError` that names the new place.
+
+```python
+# 0.1.0
+from im2sim.configs import ImageConvBlockConfig, UNetConfig
+from im2sim.losses import DiceLoss
+from im2sim.models import UNet
+
+# Now
+from im2sim.image import DiceLoss, UNet  # UNet.Config and UNet.BlockConfig come with it
+```
+
+| 0.1.0 | Now |
+| --- | --- |
+| U-Nets, `ImageConvBlock`, image layers, overlap losses, `SSIMLoss` | `im2sim.image` |
+| `StructVN`, `GraphConvBlock`, graph layers, graph and mesh losses | `im2sim.graph` |
+| `TrilinearProjection`, rasterizers | `im2sim.hybrid` |
+| The config of a model or block | The same place as the model, or `Model.Config` |
+| `im2sim.data`, `im2sim.transforms`, `im2sim.plot`, `im2sim.mesh_ops`, `im2sim.lab` | Unchanged |
+
+### Hybrid models
+
+`HybridModel` replaces `Im2SimGen2` and `Im2SimBase`. It takes the two configs and works out the channels between them:
+
+```python
+# 0.1.0
+model = Im2SimGen2(
+    image_shape=(128, 128, 128),
+    image_channels=2,  # image + mask
+    projection_channels=64,
+    graph_channels=32,
+    out_channels=3,
+    encoder_cfg=HalfUNetConfig(hidden_channels=64),
+    decoder_cfg=SimpleGraphDecoderConfig(
+        n_blocks=2, block_cfg=block_cfg, protocol="update", pred_feature_key="coords"
+    ),
+    projection=TrilinearProjection(128),
+    rasterizer=MaskRasterizer(voxel_sizes=(1.0, 1.0, 1.0)),
+)
+out_graph = model(torch.cat([image, torch.zeros_like(image)], dim=1), graph)
+
+# Now
+model = HybridModel(
+    image_encoder=HalfUNet.Config(hidden_channels=64),
+    graph_model=SimpleGNN.Config(n_blocks=2, block_cfg=block_cfg),
+    image_shape=(128, 128, 128),
+    input_image_channels=1,  # only the image
+    input_graph_channels=32,
+    out_channels=3,
+    predict="coords",
+    mode="add",
+    rasterizer=MaskRasterizer(),
+)
+out_graph = model(image, graph)
+```
+
+| 0.1.0 | Now |
+| --- | --- |
+| `Im2SimGen2`, `Im2SimBase` | `HybridModel` |
+| `SimpleGraphDecoder` | `SimpleGNN`, inside a `GraphPredictor` to predict something other than `graph.x` |
+| `StructVNDecoder` | `StructVN`, inside a `GraphPredictor` |
+| `SimpleGraphDecoderConfig` | `SimpleGNN.Config`, for `n_blocks` and `block_cfg` only |
+| `pred_feature_key`, `pred_feature_channels` | `predict`, `predict_channels` of `HybridModel` and `GraphPredictor` |
+| `protocol="predict"`, `protocol="update"` | `mode="replace"`, `mode="add"` |
+| `include_ids`, `exclude_ids` in the config | The same names, on `HybridModel` and `GraphPredictor` |
+| `image_channels` | `input_image_channels`, without the rasterizer |
+| `graph_channels` | `input_graph_channels` |
+| `projection_channels` | Not needed |
+| `projection`, `projections` | Not needed, or `projection` for your own. Use `voxel_size` for other units, `image_levels` for several levels |
+
+Check these differences:
+
+- The default is to replace values, `mode="replace"`. Mesh deformation needs `mode="add"`.
+- With `mode="replace"`, the network no longer gets the values that the graph already holds in the predicted attribute.
+  In 0.1.0 it did. If a training graph held its target there, **the network was given the answer**, and its results
+  were too good. Coordinates are still an input, because they are where the nodes start.
+- `graph.x` of the returned graph is the original, unless you predict it.
+- Coordinates are divided by the largest absolute coordinate of each graph before they enter the network, and the
+  prediction is scaled back. Use `coord_scale=None` for raw coordinates.
+- Your own graph model takes `(graph)` or `(x, edge_index, ...)`. The image features are already in `graph.x`, so there is no
+  `projected_features` argument.
 
 ### Changes that raise no error
 
@@ -35,15 +121,15 @@ out_block = GraphConvBlock(64, 3, GraphConvBlockConfig(depth=1, activation=None)
 
 | Setting | 0.1.0 | Now |
 | --- | --- | --- |
-| `SimpleGraphDecoderConfig(protocol=...)` | `"update"` | `"predict"` |
 | `GraphConvBlockConfig(residual_type=...)` | `"average"` | `"add"` |
 
-If you relied on the old defaults, set them yourself. This matters most for mesh deformation, which needs
-`protocol="update"`:
+If you relied on the old default, set it yourself.
 
-```python
-cfg = SimpleGraphDecoderConfig(protocol="update", pred_attr="coords")
-```
+#### U-Nets return the size of the input
+
+An image whose size does not divide by the pooling used to give a smaller output, for example 24 for an input of 30. It is now
+padded inside the model and the output is cropped back. Remove your own padding or cropping if it is no longer
+needed. Sizes that already fitted give the same results.
 
 #### Point and feature losses are averaged over graphs
 
@@ -54,20 +140,6 @@ nothing changes. With larger batches, large graphs no longer count more than sma
 
 In 0.1.0, `out_activation` was ignored when you also gave an `out_block_cfg`, and by `mod(out_activation=...)`.
 It now always reaches the output block. If the two disagree, you get an error.
-
-#### Graph decoders scale the coordinates
-
-Affects `SimpleGraphDecoder`, `StructVNDecoder` and `Im2SimGen2` with `pred_attr="coords"`.
-In 0.1.0 this argument was called `pred_feature_key`. Coordinates are now divided by the largest absolute coordinate of each graph before they enter the
-network, and the output is scaled back. Turn the scaling off to use `StructVNDecoder` weights from 0.1.0:
-
-```python
-cfg = StructVNConfig(pred_attr="coords", coord_scale=None)
-```
-
-For new models, keep the default, `coord_scale="auto"`.
-
-A `StructVNConfig` file saved with 0.1.0 loads with `coord_scale=None`, so you do not need to change it.
 
 #### Rasterizers draw points half a voxel differently
 
@@ -91,11 +163,10 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 
 | 0.1.0 | Now | Used in |
 | --- | --- | --- |
-| `pred_feature_key`, `pred_feature_channels` | `pred_attr`, `pred_channels` | `SimpleGraphDecoderConfig`, `StructVNConfig` |
 | `feature_key`, `feature_channels` | `attr`, `channels` | `KnnFeatureLoss`, `FeatureRasterizer` |
 | `id_key`, `cell_key`, `face_key` | `id_attr`, `cell_attr`, `face_attr` | `ChamferLoss` and the mesh losses |
-| `structure_keys` | `structure_attrs` | `StructVN`, `StructVNDecoder`, `GraphContext` |
-| `in_graph` | `graph` | `forward` of graph layers and models. Rename it in your own graph decoders too |
+| `structure_keys` | `structure_attrs` | `GraphContext`, and `StructVN` (see below) |
+| `in_graph` | `graph` | `forward` of graph layers and models |
 | `epsilon` | `eps` | overlap losses |
 | `voxel_sizes`, `vox_sizes` | `voxel_size` | rasterizers, `mesh_ops.rasterize` |
 | `im_shape` | `image_shape` | `mesh_ops.rasterize` |
@@ -106,6 +177,19 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 | `add_residual()` | `add_input_residual()` | `HalfUNetConfig`, `ReverseHalfUNetConfig` |
 | `rasterise_mesh`, `rasterise_nodes` | `rasterize_mesh`, `rasterize_nodes` | `plot` |
 | `normalise`, `standardise`, `inv_normalise`, `inv_standardise` | `normalize`, `standardize`, `inv_normalize`, `inv_standardize` | `transforms.ops` |
+
+#### `StructVN` structures are in its config
+
+```python
+# 0.1.0
+model = StructVN(32, 4, StructVNConfig(hidden_channels=32), structure_keys=["wall_index", "inlet_index"])
+
+# Now
+model = StructVN(32, 4, StructVN.Config(["wall_index", "inlet_index"], hidden_channels=32))
+```
+
+A config file saved with 0.1.0 still loads. Add the structures with `cfg.mod(structure_attrs=[...])`. Settings for the
+prediction, such as `protocol`, are dropped with a warning, because they moved to `GraphPredictor`.
 
 #### `SSIMLoss` takes the target first
 
@@ -130,19 +214,6 @@ pipelines saved with 0.1.0 load with `allow_missing=True`.
 - Loading a config file with an unknown field raises a `ValueError` that names the field.
 - Setting `cfg.block_cfg` on an existing U-Net config had no effect. It now raises an `AttributeError`.
   Use `cfg.mod(block_cfg=...)`.
-
-#### Pass only the image channels to models with a rasterizer
-
-The model now adds the rasterized channels itself. Do not reserve a channel for them. `image_channels`
-is unchanged: it still counts the image channels plus the rasterized ones.
-
-```python
-# 0.1.0: the last channel was a placeholder for the mask
-out_graph = model(torch.cat([image, torch.zeros_like(image)], dim=1), graph)
-
-# Now
-out_graph = model(image, graph)
-```
 
 #### Rasterizers return only their own channels
 

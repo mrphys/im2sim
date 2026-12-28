@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ['3.10', '3.12']
+        # The compiled PyG add-ons are optional, so test the PyTorch fallbacks too
+        pyg-addons: [true, false]
 
     steps:
     - name: Checkout code
@@ -32,7 +34,10 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install -e ".[dev, mesh, lab]"
-        im2sim-install-pyg-addons
+
+    - name: Install compiled PyG add-ons
+      if: ${{ matrix.pyg-addons }}
+      run: im2sim-install-pyg-addons
 
     - name: Lint
       run: ruff check im2sim

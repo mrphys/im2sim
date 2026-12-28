@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 Some of these changes give different results from 0.1.0. They are marked **results change**.
+See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Changed
 
@@ -24,7 +25,7 @@ Some of these changes give different results from 0.1.0. They are marked **resul
   `import im2sim`, so import it explicitly with `import im2sim.lab`. Its dependencies are installed
   with `pip install "im2sim[lab]"`.
 - `PowerScaling` preserves the sign by default (`preserve_sign=True`).
-- `DiceLoss` and `TverskyLoss` raise an error if `y_true` requires a gradient, which means that the
+- `DiceLoss`, `IoULoss`, `TverskyLoss` and `FocalTverskyLoss` raise an error if `y_true` requires a gradient, which means that the
   arguments were swapped.
 - Saving a pipeline that has not been fitted raises an error.
 - `ImageConvBlock` warns about a ReLU directly before a sigmoid or softmax output.

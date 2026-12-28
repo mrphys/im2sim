@@ -13,6 +13,12 @@ IM2SIM |release|
    3D UNet Segmentation <tutorials/index.rst>
    
 .. toctree::
+   :caption: Upgrading
+   :hidden:
+
+   migration
+
+.. toctree::
    :caption: API Documentation
    :hidden:
 

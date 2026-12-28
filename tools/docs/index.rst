@@ -13,6 +13,12 @@ IM2SIM |release|
    Synthetic Vessels <tutorials/index.rst>
    
 .. toctree::
+   :caption: Upgrading
+   :hidden:
+
+   migration
+
+.. toctree::
    :caption: API Documentation
    :hidden:
 

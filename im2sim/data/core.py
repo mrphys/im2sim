@@ -159,6 +159,13 @@ class Transform:
 
         name (str, optional):
             Name of the transform. If None, defaults to `<OpClassName>_<keys>`. (default: None)
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = Transform(op=ZScoreOp(), keys=["graph"], attr="x", per_channel=True)
+            sample = transform({"graph": graph})
     """
 
     def __init__(
@@ -749,6 +756,12 @@ def collate(batch):
     """
     Collates a batch of data in the form of dict{str: torch.Tensor/PyG.Data}
     Tensors are batched by stacking in the 0 dim and PyG Data are batched by PyG (https://pytorch-geometric.readthedocs.io/en/2.5.2/advanced/batching.html)
+
+    Examples:
+
+        .. code-block:: python
+
+            batch = collate([{"image": image, "graph": graph}, {"image": image, "graph": graph}])
     """
     out_dict = {}
     for key, val in batch[0].items():
@@ -791,6 +804,14 @@ def DataLoader(dataset, **kwargs):
     Returns:
         torch.utils.data.DataLoader:
             Configured DataLoader instance that collates samples with `im2sim.data.collate`.
+
+    Examples:
+
+        .. code-block:: python
+
+            loader = DataLoader(dataset, batch_size=2, shuffle=True)
+            for sample in loader:
+                image, graph = sample["image"], sample["graph"]
     """
     return torch.utils.data.DataLoader(dataset, collate_fn=collate, **kwargs)
 

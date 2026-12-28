@@ -62,6 +62,23 @@ class Im2SimBase(torch.nn.Module):
         rasterizer (torch.nn.Module, optional): The rasterizer module that draws the current graph as extra image channels in every iteration. It returns only those channels. Default is None.
         n_iters (int, optional): The number of iterations to run the model. Default is 1.
         return_intermediate_graphs (bool, optional): Whether to return intermediate graphs after each iteration. Default is False.
+
+    Examples:
+
+        .. code-block:: python
+
+            model = Im2SimBase(
+                image_shape=(16, 16, 16),
+                image_encoder=UNet(1, 8, rank=3, cfg=UNetConfig(filters=[8, 16])),
+                graph_decoder=SimpleGraphDecoder(
+                    in_channels=32 + 8,  # graph.x and the image features
+                    out_channels=1,
+                    cfg=SimpleGraphDecoderConfig(pred_attr="pressure"),
+                    graph_channels=32,
+                ),
+                projections=TrilinearProjection(image_shape=(16, 16, 16)),
+            )
+            out_graph = model(image, graph)  # image: [B, 1, 16, 16, 16]
     """
 
     def __init__(
@@ -190,6 +207,22 @@ class Im2SimGen2(Im2SimBase):
         rasterizer (torch.nn.Module, optional): The rasterizer module that draws the current graph as extra image channels in every iteration. It returns only those channels. Default is None.
         n_iters (int, optional): The number of iterations to run the model. Default is 1.
         return_intermediate_graphs (bool, optional): Whether to return intermediate graphs after each iteration. Default is False.
+
+    Examples:
+
+        .. code-block:: python
+
+            model = Im2SimGen2(
+                image_shape=(16, 16, 16),
+                image_channels=1,
+                projection_channels=8,
+                graph_channels=32,
+                out_channels=3,
+                encoder_cfg=HalfUNetConfig(n_levels=3, hidden_channels=8),
+                decoder_cfg=SimpleGraphDecoderConfig(protocol="update", pred_attr="coords"),
+                projection=TrilinearProjection(image_shape=(16, 16, 16)),
+            )
+            out_graph = model(image, graph)  # image: [B, 1, 16, 16, 16]
     """
 
     def __init__(

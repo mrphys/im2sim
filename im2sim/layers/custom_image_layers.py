@@ -43,6 +43,13 @@ class DepthwiseConv(torch.nn.Module):
         .. [1]	A. G. Howard et al., MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications,
             Apr. 17, 2017, arXiv: arXiv:1704.04861. doi: 10.48550/arXiv.1704.04861.
 
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = DepthwiseConv(16, 32, rank=2)
+            out = layer(image)  # [2, 32, 32, 32]
     """
 
     def __init__(
@@ -107,6 +114,13 @@ class DepthwiseSeparableConv(torch.nn.Module):
         .. [1] F. Chollet, Xception: Deep Learning with Depthwise Separable Convolutions,
             Apr. 04, 2017, arXiv: arXiv:1610.02357. doi: 10.48550/arXiv.1610.02357.
 
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = DepthwiseSeparableConv(16, 32, rank=2)
+            out = layer(image)  # [2, 32, 32, 32]
     """
 
     def __init__(
@@ -181,6 +195,14 @@ class GhostConv(torch.nn.Module):
             Mar. 13, 2020, arXiv: arXiv:1911.11907. doi: 10.48550/arXiv.1911.11907.
         .. [2] H. Lu, Y. She, J. Tie, and S. Xu, Half-UNet: A Simplified U-Net Architecture for Medical Image Segmentation,
             Front. Neuroinformatics, vol. 16, Jun. 2022, doi: 10.3389/fninf.2022.911679.
+
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = GhostConv(16, 32, rank=2)
+            out = layer(image)  # [2, 32, 32, 32]
     """
 
     def __init__(
@@ -250,6 +272,14 @@ class EfficientChannelAttn(torch.nn.Module):
     References:
         .. [1] Q. Wang, B. Wu, P. Zhu, P. Li, W. Zuo, and Q. Hu, ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks,
             Mar. 04, 2020, arXiv: arXiv:1910.03151. doi: 10.48550/arXiv.1910.03151.
+
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = EfficientChannelAttn(16, rank=2)
+            out = layer(image)  # same shape
     """
 
     def __init__(self, channels: int, rank: int):
@@ -294,6 +324,14 @@ class SqueezeExcite(torch.nn.Module):
     References:
         .. [1] J. Hu, L. Shen, and G. Sun, Squeeze-and-Excitation Networks,
             Mar. 27, 2018, arXiv: arXiv:1709.01507. doi: 10.48550/arXiv.1709.01507.
+
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = SqueezeExcite(16, rank=2)
+            out = layer(image)  # same shape
     """
 
     def __init__(self, channels: int, rank: int, reduction: int = 8):
@@ -344,6 +382,13 @@ class ConditionedSqueezeExcite(torch.nn.Module):
         .. [1] J. Hu, L. Shen, and G. Sun, Squeeze-and-Excitation Networks,
             Mar. 27, 2018, arXiv: arXiv:1709.01507. doi: 10.48550/arXiv.1709.01507.
 
+    Examples:
+
+        .. code-block:: python
+
+            image = torch.rand(2, 16, 32, 32)  # [B, C, H, W]
+            layer = ConditionedSqueezeExcite(16, rank=2, n_cond=6)
+            out = layer(image, torch.rand(2, 6))  # same shape as image
     """
 
     def __init__(

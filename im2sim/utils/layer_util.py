@@ -158,7 +158,7 @@ def warn_if_relu_before(cfg):
 
 def to_per_axis(voxel_size: float | tuple[float, ...], n_axes: int = 3) -> tuple[float, ...]:
     """One value per axis, from a single number or a sequence with `n_axes` values."""
-    if isinstance(voxel_size, (int, float)):
+    if isinstance(voxel_size, int | float):
         return (float(voxel_size),) * n_axes
     voxel_size = tuple(float(v) for v in voxel_size)
     if len(voxel_size) != n_axes:

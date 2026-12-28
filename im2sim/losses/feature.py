@@ -31,6 +31,13 @@ class KnnFeatureLoss(torch.nn.Module):
         k (int): The number of nearest neighbors to use for interpolation. Default is 3.
         attr (str): The attribute name in the graph data that contains the features to compare. Default is 'x'.
         channels (list or None): A list of channel indices to select from the features. If None, all channels are used. Default is None.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = KnnFeatureLoss(mode="l1", k=3, attr="pressure")
+            loss = loss_fn(true_graph, pred_graph)
     """
 
     def __init__(self, mode="l1", k=3, attr="x", channels=None):

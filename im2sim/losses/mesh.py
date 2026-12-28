@@ -317,6 +317,12 @@ class FaceNormalLoss(MeshLoss):
         For the face normal loss, the graph objects need to have `coords` and a face_index attribute corresponding to `face_attr` of shape [3, n_faces] to store the ids of each triangle face.
         See `im2sim.mesh_ops.get_structure_cells` to generate the face_index attribute from a mesh.
 
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = FaceNormalLoss("wall_cell_index")
+            loss = loss_fn(true_graph, pred_graph)
     """
 
     def __init__(self, face_attr, supervised=True):

@@ -53,6 +53,13 @@ class ChamferLoss(MeshLoss):
             The key in the graph data that contains ids for points corresponding a specific structure.
             Set this if you want to compute the loss only for the surface or inlet etc.
             If None, the loss will be computed for all points in both graphs. Default is None.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = ChamferLoss(id_attr="wall_index")  # only the wall nodes
+            loss = loss_fn(true_graph, pred_graph)
     """
 
     def __init__(self, id_attr: str = None):

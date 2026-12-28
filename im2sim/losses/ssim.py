@@ -88,35 +88,26 @@ class SSIMLoss(nn.Module):
             If `None`, `image_dims` is used.
 
     Examples:
-        Standard 2D SSIM:
 
-        ..  code-block:: python
+        2D images, of shape `(B, C, H, W)`:
 
-            loss = SSIMLoss()
-            y_true.shape == (B, C, H, W)
-            y_pred.shape == (B, C, H, W)
+        .. code-block:: python
 
-        3D SSIM:
+            loss_fn = SSIMLoss(max_val=1.0)
+            loss = loss_fn(torch.rand(2, 1, 32, 32), torch.rand(2, 1, 32, 32))  # y_true, y_pred
 
-        ..  code-block:: python
+        3D images, of shape `(B, C, D, H, W)`:
 
-            loss = SSIMLoss(rank=3)
-            y_true.shape == (B, C, D, H, W)
-            y_pred.shape == (B, C, D, H, W)
+        .. code-block:: python
 
-        2D SSIM applied independently to every slice of a 3D image:
+            y_true, y_pred = torch.rand(2, 1, 16, 32, 32), torch.rand(2, 1, 16, 32, 32)
+            loss = SSIMLoss(max_val=1.0, rank=3)(y_true, y_pred)
 
-        ..  code-block:: python
+        2D SSIM of every slice of a 3D image. `B` and `D` are then batch dimensions:
 
-            loss = SSIMLoss(
-                rank=2,
-                batch_dims=2,
-            )
+        .. code-block:: python
 
-            y_true.shape == (B, C, D, H, W)
-
-            # B and D are treated as batch dimensions.
-            # H and W are used as the SSIM image dimensions.
+            loss = SSIMLoss(max_val=1.0, rank=2, batch_dims=2)(y_true, y_pred)
 
     References:
         .. [1] Zhao, H., Gallo, O., Frosio, I., & Kautz, J. (2016). Loss functions

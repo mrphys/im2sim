@@ -269,6 +269,13 @@ class FocalTverskyLoss(ConfusionLoss):
             function with improved attention u-net for lesion segmentation. In 2019
             IEEE 16th international symposium on biomedical imaging (ISBI 2019)
             (pp. 683-687). IEEE.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = FocalTverskyLoss(alpha=0.3, beta=0.7, gamma=0.75)
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
@@ -367,6 +374,12 @@ class TverskyLoss(FocalTverskyLoss):
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
 
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = TverskyLoss(alpha=0.3, beta=0.7)
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
@@ -433,6 +446,13 @@ class DiceLoss(TverskyLoss):
         This loss works for binary, multiclass and multilabel classification and/or
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = DiceLoss(average="macro")
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
@@ -495,6 +515,13 @@ class IoULoss(TverskyLoss):
         This loss works for binary, multiclass and multilabel classification and/or
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = IoULoss(average="macro")
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(

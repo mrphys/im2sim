@@ -128,8 +128,8 @@ class ReverseHalfUNet(torch.nn.Module):
 
         .. code-block:: python
 
-            torch.save(model.state_dict(), "model.pth")
-            model.load_state_dict(torch.load("model.pth"))
+            torch.save(model2D.state_dict(), "model.pth")
+            model2D.load_state_dict(torch.load("model.pth"))
 
         Configs can also be saved and loaded using the methods provided in the `im2sim.configs.ReverseHalfUNetConfig` class:
 

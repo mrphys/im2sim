@@ -180,6 +180,13 @@ class DirectionalConv(torch.nn.Linear):
     Args:
         in_channels (int): Number of input channels.
         out_channels (int): Number of output channels.
+
+    Examples:
+
+        .. code-block:: python
+
+            conv = DirectionalConv(32, 64)
+            x = conv(graph.x, graph.edge_index, graph.coords)  # [N, 64]
     """
 
     def __init__(self, in_channels: int, out_channels: int):

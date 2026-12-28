@@ -66,7 +66,7 @@ class StructVN(torch.nn.Module):
         .. code-block:: python
 
             model = StructVN(
-                in_channels=8,
+                in_channels=32,
                 out_channels=4,
                 cfg=StructVNConfig(),
                 structure_attrs=["wall_index", "inlet_index", "outlet_index"],
@@ -189,7 +189,7 @@ class StructVNDecoder(SimpleGraphDecoder):
 
             cfg = StructVNConfig(pred_attr="cfd")
             decoder = StructVNDecoder(
-                in_channels=8,
+                in_channels=32,
                 out_channels=4,
                 cfg=cfg,
                 structure_attrs=["wall_index", "inlet_index", "outlet_index"],

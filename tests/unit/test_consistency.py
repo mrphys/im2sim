@@ -359,3 +359,75 @@ def test_graph_losses_count_every_graph_the_same(loss):
     batched = loss(Batch.from_data_list(true), Batch.from_data_list(pred))
     single = torch.stack([loss(t, p) for t, p in zip(true, pred, strict=True)]).mean()
     assert batched.item() == pytest.approx(single.item(), rel=1e-4)
+
+
+# --- Examples in the docstrings ---
+
+EXAMPLE_MODULES = [layers, losses, models, im2sim.data, T]
+# Base classes, internal parts and the operations behind the transforms
+NO_EXAMPLE = {
+    *("ConfusionLoss", "Operation", "InvertibleOperation", "FittableOperation"),
+    *("DirectionalBlock", "LocalBlock", "StructVirtualNode", "GraphContext", "SparseOps"),
+}
+
+
+def example_namespace():
+    """The names that the examples assume."""
+
+    def graph():
+        out = make_graph(20, pressure=torch.rand(20, 1), batch=torch.zeros(20, dtype=torch.long))
+        out.x = torch.rand(20, 32)
+        out.wall_index = torch.arange(10)
+        out.inlet_index, out.outlet_index = torch.arange(10, 13), torch.arange(13, 16)
+        out.wall_cell_index = torch.randint(0, 20, (3, 12))
+        volume = torch.arange(20).reshape(4, 5)
+        a, b, c, d = out.coords[volume]
+        inverted = torch.linalg.det(torch.stack([b - a, c - a, d - a], dim=1)) < 0
+        volume[:2, inverted] = volume[:2, inverted].flip(0)
+        out.volume_cell_index = volume
+        return out
+
+    namespace = {"torch": torch, "im2sim": im2sim}
+    for module in [configs, *EXAMPLE_MODULES]:
+        namespace.update({name: getattr(module, name) for name in module.__all__})
+    sample = {"image": torch.rand(1, 16, 16, 16), "graph": graph()}
+    dataset = im2sim.data.Dataset(
+        lambda case: {"image": torch.rand(1, 8, 8, 8), "graph": graph()}, ["a", "b", "c"]
+    )
+    return {
+        **namespace,
+        **{"sample": sample, "image": torch.rand(1, 1, 16, 16, 16), "graph": graph()},
+        **{"true_graph": graph(), "pred_graph": graph(), "template_graph": graph()},
+        "image_features": torch.rand(1, 8, 8, 8, 8),
+        **{"y_true": torch.rand(2, 1, 8, 8).round(), "y_pred": torch.rand(2, 1, 8, 8)},
+        **{"dataset": dataset, "train_dataset": dataset},
+        **{"inputs": {"image": sample["image"]}, "prediction": {"graph": graph()}},
+    }
+
+
+def example_of(obj):
+    """All code blocks of a docstring, as one script."""
+    blocks = []
+    for rest in inspect.getdoc(obj).split(".. code-block:: python\n")[1:]:
+        lines = rest.strip("\n").split("\n")
+        indent = len(lines[0]) - len(lines[0].lstrip())
+        ends = (i for i, line in enumerate(lines) if line.strip() and line[:indent].strip())
+        blocks.append("\n".join(line[indent:] for line in lines[: next(ends, len(lines))]))
+    return "\n".join(blocks)
+
+
+@pytest.mark.parametrize(
+    "obj",
+    [
+        obj
+        for module in EXAMPLE_MODULES
+        for obj in public_classes(module)
+        if obj.__name__ not in NO_EXAMPLE and not obj.__name__.endswith("Op")
+    ],
+    ids=lambda obj: obj.__name__,
+)
+def test_public_classes_have_an_example_that_runs(obj, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # some examples save files
+    code = example_of(obj)
+    assert code, f"{obj.__name__} has no example"
+    exec(code, example_namespace())

@@ -50,6 +50,13 @@ class SimpleGraphDecoder(torch.nn.Module):
             to give the output `graph.x`. This keeps the shape of `graph.x` fixed, so the decoder can
             be applied iteratively. If None, it defaults to `in_channels` (no projected features).
 
+    Examples:
+
+        .. code-block:: python
+
+            cfg = SimpleGraphDecoderConfig(protocol="update", pred_attr="coords")
+            decoder = SimpleGraphDecoder(in_channels=32, out_channels=3, cfg=cfg)
+            out_graph = decoder(graph)  # moves graph.coords
     """
 
     def __init__(

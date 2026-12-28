@@ -64,6 +64,13 @@ def transform_from_fn(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` that applies the function.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = transform_from_fn(torch.log1p, keys=["graph"], attr="pressure")
+            sample = transform(sample)
     """
     return Transform(
         op=FnOp(fn),
@@ -102,6 +109,13 @@ def Norm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = Norm(keys=["image"])
+            sample = transform(sample)  # sample["image"] is now in [0, 1]
     """
     return Transform(
         op=NormOp(),
@@ -139,6 +153,13 @@ def RangeNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the RangeNorm operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = RangeNorm(-1, 1, keys=["image"])
+            sample = transform(sample)  # sample["image"] is now in [-1, 1]
     """
     return Transform(
         op=RangeNormOp(low=low, high=high),
@@ -172,6 +193,13 @@ def ZScore(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the ZScore operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = ZScore(keys=["graph"], attr="x", per_channel=True)
+            sample = transform(sample)
     """
     return Transform(
         op=ZScoreOp(),
@@ -214,6 +242,14 @@ def PowerScaling(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the PowerScale operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = PowerScaling(0.5, keys=["graph"], attr="pressure")
+            sample = transform(sample)
+            sample = transform.inverse(sample)
     """
     if keys is None:  # it follows an argument with a default, so Python cannot require it
         raise TypeError("PowerScaling() missing required argument: 'keys'")
@@ -255,6 +291,15 @@ def FitNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitNorm(keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitNormOp(),
@@ -292,6 +337,15 @@ def FitRangeNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable range normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitRangeNorm(-1, 1, keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitRangeNormOp(low=low, high=high),
@@ -325,6 +379,15 @@ def FitZScore(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable z-score normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitZScore(keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitZScoreOp(),
@@ -359,6 +422,15 @@ def FitPCA(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable PCA operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitPCA(n_components=4, keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitPCAOp(n_components=n_components, channel_dim=channel_dim),
@@ -388,6 +460,13 @@ def explained_variance(
     Returns:
         dict: ``explained_variance``, ``explained_variance_ratio`` and ``cumulative_ratio``,
         each of length C and ordered by decreasing variance.
+
+    Examples:
+
+        .. code-block:: python
+
+            result = explained_variance(dataset, key="graph", attr="x")
+            print(result["cumulative_ratio"])
     """
     sample = dataset[0]
     target = sample[key] if attr is None else getattr(sample[key], attr)

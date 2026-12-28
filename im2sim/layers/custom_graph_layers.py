@@ -30,6 +30,13 @@ class GraphActivation(torch.nn.Module):
 
     Args:
         activation (str): The name of the activation function to be used. Must be one of the activation functions supported by PyTorch.
+
+    Examples:
+
+        .. code-block:: python
+
+            activation = GraphActivation("ReLU")
+            graph = activation(graph)
     """
 
     def __init__(self, activation: str):
@@ -57,6 +64,13 @@ class DefaultGraphNorm(torch.nn.Module):
 
     Args:
         in_channels (int): The number of input channels. Unused, accepted for compatibility with the graph block interface.
+
+    Examples:
+
+        .. code-block:: python
+
+            norm = DefaultGraphNorm(32)
+            x = norm(graph.x, graph.batch)
     """
 
     def __init__(self, in_channels: int):
@@ -101,6 +115,13 @@ class GraphDropout(torch.nn.Module):
         p_node (float): The probability of dropping a node. `0.0` disables node dropout.
         p_edge (float): The probability of dropping an edge. `0.0` disables edge dropout.
         p_channel (float): The probability of dropping a channel. `0.0` disables channel dropout.
+
+    Examples:
+
+        .. code-block:: python
+
+            dropout = GraphDropout(p_node=0.1, p_edge=0.1, p_channel=0.0)
+            graph = dropout(graph)
     """
 
     def __init__(self, p_node: float, p_edge: float, p_channel: float):
@@ -149,6 +170,12 @@ class EdgeDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping an edge. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = EdgeDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -162,6 +189,12 @@ class NodeDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping a node. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = NodeDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -175,6 +208,12 @@ class ChannelDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping a channel. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = ChannelDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -188,6 +227,13 @@ class GraphECA(torch.nn.Module):
 
     Args:
         channels (int): The number of channels.
+
+    Examples:
+
+        .. code-block:: python
+
+            attention = GraphECA(channels=32)
+            x = attention(graph.x, graph.batch)
     """
 
     def __init__(self, channels: int):
@@ -224,6 +270,13 @@ class GraphSE(torch.nn.Module):
 
     Args:
         channels (int): The number of channels.
+
+    Examples:
+
+        .. code-block:: python
+
+            attention = GraphSE(channels=32)
+            x = attention(graph.x, graph.batch)
     """
 
     def __init__(self, channels: int):

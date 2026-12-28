@@ -108,6 +108,12 @@ class MaskRasterizer(torch.nn.Module):
         voxel_size (float | tuple[float, float, float]): Size of a voxel in the units of `graph.coords`, as one
             number or one per axis. Default is 1.0 (coordinates in voxels).
 
+    Examples:
+
+        .. code-block:: python
+
+            rasterizer = MaskRasterizer(voxel_size=1.0)
+            mask = rasterizer(graph, image)  # [B, 1, X, Y, Z], image only gives the shape
     """
 
     def __init__(self, voxel_size=1.0):
@@ -155,6 +161,13 @@ class FeatureRasterizer(torch.nn.Module):
             number or one per axis. Default is 1.0 (coordinates in voxels).
         attr (str): Key in the graph data where the features are stored. Default is 'x'.
         channels (list[int]): List of channel indices to rasterize. If None, all channels will be rasterized. Default is None.
+
+    Examples:
+
+        .. code-block:: python
+
+            rasterizer = FeatureRasterizer(attr="x", channels=[0, 1])
+            features = rasterizer(graph, image)  # [B, 2, X, Y, Z]
     """
 
     def __init__(self, voxel_size=1.0, attr="x", channels=None):

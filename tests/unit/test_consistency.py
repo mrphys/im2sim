@@ -340,6 +340,20 @@ def test_voxel_size_takes_one_number_or_one_per_axis():
         MaskRasterizer(voxel_size=(1.0, 1.0))
 
 
+def test_everything_puts_voxel_centres_in_the_same_place():
+    pytest.importorskip("pyvista")
+    from im2sim.mesh_ops import rasterize
+
+    voxel, shape, size = (5, 2, 3), (8, 8, 8), (0.5, 1.0, 2.0)
+    graph = Data(x=torch.ones(1, 1), coords=torch.tensor([[2.5, 2.0, 6.0]]))  # voxel * size
+    image = torch.zeros(1, 1, *shape)
+
+    assert rasterize(graph.coords, shape, size)[voxel] == 0
+    assert FeatureRasterizer(voxel_size=size)(graph, image)[0, 0][voxel] == 1
+    image[0, 0][voxel] = 1
+    assert TrilinearProjection(shape, size)(image, graph).item() == pytest.approx(1)
+
+
 # --- Losses ---
 
 

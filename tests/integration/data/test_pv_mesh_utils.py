@@ -211,11 +211,11 @@ def test_rasterize_output_shape():
 
 def test_rasterize_single_point_minimum():
 
-    points = torch.tensor([[0.5, 0.5, 0.5]])
+    points = torch.tensor([[2.0, 1.0, 0.0]])
 
     result = rasterize(points, image_shape=[4, 4, 4], voxel_size=[1.0, 1.0, 1.0])
 
-    assert result[0, 0, 0] == 0
+    assert result[2, 1, 0] == 0
 
 
 def test_rasterize_two_points():

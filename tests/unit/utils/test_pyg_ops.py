@@ -339,16 +339,16 @@ def test_mesh_ops_with_fallback(no_fallback_warnings):
     pytest.importorskip("pyvista")
     from im2sim.mesh_ops.mesh_utils import cluster_pool, rasterize
 
-    points = torch.tensor([[0.5, 0.5, 0.5], [3.5, 3.5, 3.5]])
+    points = torch.tensor([[0.0, 0.0, 0.0], [3.0, 3.0, 3.0]])
     dists = rasterize(points, [4, 4, 4], [1.0, 1.0, 1.0])
     assert dists.shape == (4, 4, 4)
     assert dists[0, 0, 0] == 0
     assert dists[3, 3, 3] == 0
 
-    # Non-unit voxel sizes: centroids are at (i + 0.5) * size
-    dists = rasterize(torch.tensor([[1.0, 1.0, 1.0]]), [4, 3, 2], [2.0, 2.0, 2.0])
+    # Non-unit voxel sizes: centroids are at i * size
+    dists = rasterize(torch.tensor([[6.0, 2.0, 0.0]]), [4, 3, 2], [2.0, 2.0, 2.0])
     assert dists.shape == (4, 3, 2)
-    assert dists[0, 0, 0] == 0
+    assert dists[3, 1, 0] == 0
 
     n = 6
     idx = torch.arange(n * n)

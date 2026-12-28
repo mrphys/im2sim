@@ -391,6 +391,7 @@ def rasterize(
 ) -> torch.Tensor:
     """
     Computes the Euclidean distance from each voxel centroid in a 3D grid to the nearest point in a pointcloud.
+    Voxel `i` is centred at `i * voxel_size`, as in `TrilinearProjection` and the rasterizers.
 
     Args:
         points (torch.Tensor): Node coordinate tensor of shape (N, D) where N
@@ -424,7 +425,7 @@ def rasterize(
     """
     # voxel centroids in world coordinates
     im_coords = [
-        torch.arange(n, dtype=points.dtype, device=points.device) * size + size / 2
+        torch.arange(n, dtype=points.dtype, device=points.device) * size
         for n, size in zip(image_shape, to_per_axis(voxel_size, len(image_shape)), strict=True)
     ]
     grids = torch.meshgrid(*im_coords, indexing="ij")

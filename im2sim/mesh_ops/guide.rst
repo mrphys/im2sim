@@ -82,5 +82,6 @@ Other utilities
     Coarsens a mesh graph with Graclus clustering, weighted by inverse edge length.
 ``rasterize``
     Distance from every voxel centre of a grid to the nearest point of a point cloud.
+    Voxel ``i`` is centred at ``i * voxel_size``, as in the rasterizers in :doc:`layers`.
 ``hard_threshold``, ``soft_threshold``
     Turn such a distance map into a mask: a step, or a differentiable sigmoid.

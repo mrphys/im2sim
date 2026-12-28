@@ -74,6 +74,9 @@ A `StructVNConfig` file saved with 0.1.0 loads with `coord_scale=None`, so you d
 Voxel `i` is now centred at `i * voxel_size`, as in `TrilinearProjection`. Before, it covered `i` to
 `i + 1` voxels. Models trained with a rasterizer should be retrained.
 
+`mesh_ops.rasterize` changes in the same way: it measures distances from `i * voxel_size`, not from
+`(i + 0.5) * voxel_size`. For the old result, shift the points: `rasterize(points - voxel_size / 2, ...)`.
+
 #### Mesh losses are averaged over graphs
 
 `EdgeLengthDeviationLoss`, `AspectRatioLoss` and `FaceNormalLoss` are computed for each graph and then
@@ -197,6 +200,7 @@ import im2sim.lab
 
 | Removed | Use instead |
 | --- | --- |
+| `im2sim.utils.api_util` | Nothing. It was an internal tool |
 | `im2sim.data.pca` | `FitPCA` from `im2sim.transforms` |
 | `im2sim.data.scaling` | `FitZScore` and `FitNorm` from `im2sim.transforms` |
 | `im2sim.models.image_to_graph` | It only contained commented-out code |

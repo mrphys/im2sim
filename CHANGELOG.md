@@ -31,7 +31,8 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - **Breaking:** rasterizers return only their own channels, and `Im2SimBase` appends them to the image
   before every encoding, including the first. Pass only the image channels when calling the model,
   without reserving one for the rasterizer.
-- **Results change:** rasterizers centre voxel `i` at `i * voxel_size`, as `TrilinearProjection` does.
+- **Results change:** the rasterizers and `mesh_ops.rasterize` centre voxel `i` at `i * voxel_size`, as
+  `TrilinearProjection` does.
 - **Breaking:** `InversionLoss(cell_attr, template, min_fraction)` compares each element with the same
   element of a template mesh. It replaces the absolute threshold `min_vol`, which depended on the units.
 - **Results change:** `EdgeLengthDeviationLoss`, `AspectRatioLoss` and `FaceNormalLoss` are computed per
@@ -69,6 +70,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Removed
 
+- The unused `im2sim.utils.api_util` and `tools/build/create_api.py`.
 - The HVSMR segmentation tutorial.
 - The unfinished modules `im2sim.data.pca` and `im2sim.data.scaling`, and the commented-out
   `im2sim.models.image_to_graph`. Use `FitPCA`, `FitZScore` and `FitNorm` from `im2sim.transforms`.

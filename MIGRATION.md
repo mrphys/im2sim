@@ -94,6 +94,8 @@ Check these differences:
   In 0.1.0 it did. If a training graph held its target there, **the network was given the answer**, and its results
   were too good. Coordinates are still an input, because they are where the nodes start.
 - `graph.x` of the returned graph is the original, unless you predict it.
+- With `mode="add"`, a new model returns its input graph, so that training starts at the template. Use `zero_init=False` for random
+  output layers.
 - Coordinates are divided by the largest absolute coordinate of each graph before they enter the network, and the
   prediction is scaled back. Use `coord_scale=None` for raw coordinates.
 - Your own graph model takes `(graph)` or `(x, edge_index, ...)`. The image features are already in `graph.x`, so there is no

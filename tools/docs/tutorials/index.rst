@@ -1,9 +1,9 @@
 Tutorials
 =========
 
-All ``im2sim`` tutorials are written as Jupyter notebooks.
+The synthetic vessel tutorials are written as Jupyter notebooks. :doc:`custom_hybrid_model` is a page with code to copy.
 
-In addition to viewing them on this website, you can run them directly in
+In addition to viewing the notebooks on this website, you can run them directly in
 Google Colab, a hosted notebook environment with no setup and free access to
 GPUs. Open a tutorial, then click the rocket icon at the top of the page and choose **Colab**.
 
@@ -21,3 +21,4 @@ tutorials also need these files, in the same folder as the notebook:
    synthetic_2_im2mesh
    synthetic_3_mesh2fem
    synthetic_4_mesh2cfd
+   custom_hybrid_model

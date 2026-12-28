@@ -63,7 +63,18 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `voxel_size` can be one number or one per axis.
 - `TrilinearProjection(image_shape, voxel_size)`, which samples pooled feature maps at the right place
   and scales each axis separately.
-- `zero_init` in `HybridModel` and `GraphPredictor`, so that training starts exactly at the input graph.
+- `zero_init` in `HybridModel` and `GraphPredictor`, so that training starts exactly at the input graph. It is on by default with
+  `mode="add"`.
+- Three published hybrid models: `Image2Flow`, `MeshDeformNet` and `HybridGNet`. The default settings are those of the papers.
+- A page in the documentation that builds a hybrid model step by step.
+- `HybridModel` can predict several attributes (`predict={"coords": 3, "pressure": 1}`), return an image such as a
+  segmentation (`image_out_channels`), and use 2D images.
+- `hidden_node_channels` in `HybridModel`, for the size of the node features at the start of every graph model.
+- `return_levels="encoder"` for `UNet`, and an output beside the levels.
+- 2D images in `sample_image`, `TrilinearProjection` and the rasterizers.
+- `GraphUnpool`, `repeat_graph` and `contour_edges`, for models that make their own graphs.
+- `residual_position="before_activation"`, and activations with settings (`LayerConfig("LeakyReLU", {"negative_slope": 0.3})`).
+- `input_layer` and `out_activation` in `SimpleGNN.Config`. Residual blocks work with any number of input channels.
 - `im2sim.__version__`.
 - Four tutorials on synthetic vessels: image to mask, image to mesh, mesh to FEM and mesh to CFD.
 - `CHANGELOG.md` and `CITATION.cff`.

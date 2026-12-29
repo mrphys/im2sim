@@ -7,12 +7,9 @@ from torch_geometric.data import Batch, Data
 from im2sim.graph import (
     GraphConvBlock,
     GraphPredictor,
-    GraphUnpool,
     LayerConfig,
     SimpleGNN,
     StructVN,
-    contour_edges,
-    repeat_graph,
 )
 from im2sim.hybrid import (
     FeatureRasterizer,
@@ -24,6 +21,7 @@ from im2sim.hybrid import (
     sample_image,
 )
 from im2sim.image import HalfUNet, ImageConvBlock, UNet
+from im2sim.models.hybridgnet import _contour_edges, _ContourUnpool
 
 
 def make_graph(n=12, seed=0, dims=3, **attrs):
@@ -291,21 +289,18 @@ def test_input_layer_of_simple_gnn(graph):
     assert SimpleGNN(4, 3, SimpleGNN.Config(2, plain, input_layer=True))(graph).x.shape == (24, 3)
 
 
-def test_graph_unpool():
-    unpool = GraphUnpool.from_contours([6, 5])
-    angles = torch.arange(3) * 2 * torch.pi / 3
-    circle = torch.stack([angles.cos(), angles.sin()], dim=1)
-    coarse = Data(x=torch.rand(6, 4), coords=circle.repeat(2, 1), edge_index=contour_edges([3, 3]))
-    out = unpool(repeat_graph(coarse, 2))
+def test_contour_unpool():
+    unpool = _ContourUnpool([6, 5])
+    x = torch.rand(2, 6, 4)
+    graph = Data(x=x.flatten(0, 1), edge_index=_contour_edges([3, 3]))
+    out = unpool(graph)
     assert out.num_nodes == 22
     assert out.edge_index.max() == 21
     assert out.batch.bincount().tolist() == [11, 11]
     # Old nodes stay, new ones are in the middle, also between the last and the first
-    assert torch.allclose(out.coords[:6:2], circle)
-    assert torch.allclose(out.coords[5], (circle[2] + circle[0]) / 2)
-    assert torch.allclose(out.x[11:], out.x[:11])
-    with pytest.raises(ValueError, match="must have 6 nodes"):
-        unpool(make_graph(7))
+    assert torch.allclose(out.x[:6:2], x[0, :3])
+    assert torch.allclose(out.x[5], (x[0, 2] + x[0, 0]) / 2)
+    assert torch.allclose(out.x[11:17:2], x[1, :3])
 
 
 # --- The published models ---

@@ -235,7 +235,7 @@ The default settings are those of the papers. Change them with the config:
 Writing your own hybrid model
 -----------------------------
 
-When ``HybridModel`` does not fit, write a PyTorch module. :doc:`/tutorials/custom_hybrid_model` builds HybridGNet step by step.
+When ``HybridModel`` does not fit, write a PyTorch module. :doc:`/tutorials/custom_hybrid_model` builds a simple version of HybridGNet step by step.
 :func:`sample_image` reads image features at the nodes. It takes
 one feature map or a list, of any resolution:
 

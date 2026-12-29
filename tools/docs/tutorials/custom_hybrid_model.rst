@@ -2,16 +2,16 @@ Build your own hybrid model
 ===========================
 
 :class:`~im2sim.hybrid.HybridModel` joins an image model and a graph model that improves a graph you give it. Some models work
-differently. This page builds one of them step by step from im2sim parts: a small version of HybridGNet
-(`Gaggion et al., 2022 <https://doi.org/10.1109/TMI.2022.3224660>`_), which finds landmarks on organ contours in an X-ray.
+differently. This page builds one of them step by step from im2sim parts: a simple version of HybridGNet
+(`Gaggion et al., 2022 <https://doi.org/10.1109/TMI.2022.3224660>`_), which finds landmarks on the contours of organs in an X-ray.
 The complete model is :class:`~im2sim.hybrid.HybridGNet`.
 
-HybridGNet has no template. It works in four steps:
+The model has no template. It works in four steps:
 
 #. An image encoder turns the X-ray into a short latent vector.
-#. The latent vector gives the node features of a **coarse** graph, with half of the landmarks.
-#. The coarse graph predicts where its nodes are, and reads image features there.
-#. The graph gets twice as many nodes, and the **fine** graph predicts the landmarks.
+#. The latent vector gives the features of the nodes of a graph. Every node is a landmark.
+#. The graph predicts where its nodes are, and reads image features there.
+#. With these features, the graph predicts the landmarks again, more precisely.
 
 Do you need your own model?
 ---------------------------
@@ -31,7 +31,7 @@ Often a setting is enough:
       - ``predict={"coords": 3, "pressure": 1}``
     * - A segmentation as well
       - ``image_out_channels``
-    * - A graph that is made by the model, or that changes its number of nodes
+    * - A graph that is made by the model
       - Your own model, as on this page
 
 The parts
@@ -50,17 +50,15 @@ A hybrid model is a normal PyTorch module. These parts do the work that is speci
       - Reads image features at the nodes
     * - :class:`~im2sim.graph.GraphConvBlock`, :class:`~im2sim.graph.SimpleGNN`
       - Graph layers
-    * - :func:`~im2sim.graph.repeat_graph`
-      - Makes a batch with one graph per image
-    * - :class:`~im2sim.graph.GraphUnpool`
-      - Adds nodes to a graph
+    * - ``Data`` and ``Batch`` from PyTorch Geometric
+      - Hold one graph, and one graph per image
 
 .. code-block:: python
 
     import torch
-    from torch_geometric.data import Data
+    from torch_geometric.data import Batch, Data
 
-    from im2sim.graph import GraphConvBlock, GraphUnpool, contour_edges, repeat_graph
+    from im2sim.graph import GraphConvBlock
     from im2sim.hybrid import sample_image
     from im2sim.image import UNet
 
@@ -89,20 +87,21 @@ A linear layer turns the coarsest level into the latent vector:
 Step 2: from the latent vector to a graph
 -----------------------------------------
 
-The landmarks are on two contours, with 20 and 12 nodes. The coarse graph has half as many. Its edges never change, so one
-graph is made and repeated for every image. The latent vector gives the features of all nodes:
+The model finds 32 landmarks on one closed contour, so every node is connected to the next one, and the last to the first. The
+edges never change, so one graph is made and repeated for every image. The latent vector gives the features of all nodes:
 
 .. code-block:: python
 
-    contours = [20, 12]
-    coarse_contours = GraphUnpool.coarse_sizes(contours)  # [10, 6]
-    n_coarse = sum(coarse_contours)
-    template = Data(edge_index=contour_edges(coarse_contours), num_nodes=n_coarse)
+    def contour_edges(n_nodes):
+        node = torch.arange(n_nodes)
+        following = (node + 1) % n_nodes
+        return torch.stack([torch.cat([node, following]), torch.cat([following, node])])  # both directions
 
-    to_nodes = torch.nn.Linear(32, n_coarse * 16)
+    template = Data(edge_index=contour_edges(32), num_nodes=32)
+    to_nodes = torch.nn.Linear(32, 32 * 16)  # from the latent vector to 32 nodes with 16 channels
 
-    graph = repeat_graph(template, batch_size=len(image))
-    graph.x = to_nodes(latent).view(-1, 16)  # (2 * 16 nodes, 16 channels)
+    graph = Batch.from_data_list([template] * len(image))
+    graph.x = to_nodes(latent).view(-1, 16)  # (2 * 32 nodes, 16 channels)
 
 In a batch, the nodes of all graphs are in one tensor. ``graph.batch`` holds the image that each node belongs to, and
 :func:`~im2sim.hybrid.sample_image` uses it to read from the right one.
@@ -119,13 +118,13 @@ in pixels, in the order of the image axes:
         conv_cfg=GraphConvBlock.LayerConfig("ChebConv", {"K": 3}),
         norm_cfg=GraphConvBlock.LayerConfig("LayerNorm", {"mode": "node"}),
     )
-    coarse_block = GraphConvBlock(16, 16, layer)
-    to_coords = torch.nn.Linear(16, 2)
+    first_block = GraphConvBlock(16, 16, layer)
+    first_coords = torch.nn.Linear(16, 2)
 
-    graph = coarse_block(graph)
-    graph.coords = to_coords(graph.x) * 128  # (32, 2)
+    graph = first_block(graph)
+    graph.coords = first_coords(graph.x) * 128  # (64, 2)
 
-    features = sample_image(levels[3], graph, image_shape=(128, 128))  # (32, 64)
+    features = sample_image(levels[3], graph, image_shape=(128, 128))  # (64, 64)
     graph.x = torch.cat([graph.x, features, graph.coords / 128], dim=1)
 
 ``image_shape`` is always the size of the full image, also for the smaller levels.
@@ -135,19 +134,19 @@ in pixels, in the order of the image axes:
     ``K`` counts differently in papers and in PyTorch Geometric. A first-order Chebyshev convolution, which reads the direct
     neighbours, is ``K=2``. With ``K=1`` the edges are not used at all.
 
-Step 4: add nodes
------------------
+Step 4: improve the landmarks
+-----------------------------
 
-:class:`~im2sim.graph.GraphUnpool` puts a new node between every two neighbours on a contour. For other graphs, give it your own
-matrix of weights and edges.
+The nodes now also have the image features and their position, so the next block has more input channels. Its output gives the final
+landmarks:
 
 .. code-block:: python
 
-    unpool = GraphUnpool.from_contours(contours)
-    refine = GraphConvBlock(16 + 64 + 2, 16, layer)
+    second_block = GraphConvBlock(16 + 64 + 2, 16, layer)
+    output_layer = torch.nn.Linear(16, 2)
 
-    graph = unpool(refine(graph))
-    print(graph.num_nodes)  # 2 * 32
+    graph = second_block(graph)
+    graph.coords = output_layer(graph.x) * 128  # (64, 2)
 
 The complete model
 ------------------
@@ -164,7 +163,7 @@ loaded like those of any im2sim model:
     @register_config
     @dataclass
     class LandmarkNetConfig(Config):
-        contours: list[int] = field(default_factory=lambda: [20, 12])
+        n_nodes: int = 32
         filters: list[int] = field(default_factory=lambda: [8, 16, 32, 64])
         latent_channels: int = 32
         node_channels: int = 16
@@ -188,41 +187,38 @@ loaded like those of any im2sim model:
             self.to_latent = torch.nn.Linear(flat, cfg.latent_channels)
 
             # Step 2
-            coarse_contours = GraphUnpool.coarse_sizes(cfg.contours)
-            self.n_coarse = sum(coarse_contours)
-            self.register_buffer("coarse_edges", contour_edges(coarse_contours))
-            self.to_nodes = torch.nn.Linear(cfg.latent_channels, self.n_coarse * c)
+            self.n_nodes = cfg.n_nodes
+            self.register_buffer("edge_index", contour_edges(cfg.n_nodes))
+            self.to_nodes = torch.nn.Linear(cfg.latent_channels, cfg.n_nodes * c)
 
-            # Steps 3 and 4
+            # Step 3
             norm_cfg = LayerConfig("LayerNorm", {"mode": "node"})
             layer = GraphConvBlock.Config(conv_cfg=cfg.conv_cfg, norm_cfg=norm_cfg)
-            self.coarse_block = GraphConvBlock(c, c, layer)
-            self.coarse_coords = torch.nn.Linear(c, 2)
-            self.coarse_refine = GraphConvBlock(c + cfg.filters[-1] + 2, c, layer)
-            self.unpool = GraphUnpool.from_contours(cfg.contours)
-            self.fine_block = GraphConvBlock(c, c, layer)
-            self.fine_coords = torch.nn.Linear(c, 2)
-            self.fine_refine = GraphConvBlock(c + cfg.filters[-2] + 2, c, layer)
+            self.first_block = GraphConvBlock(c, c, layer)
+            self.first_coords = torch.nn.Linear(c, 2)
+
+            # Step 4
+            self.second_block = GraphConvBlock(c + cfg.filters[-1] + 2, c, layer)
             self.output_layer = torch.nn.Linear(c, 2)
 
-        def read_image(self, graph, to_coords, features):
-            graph.coords = to_coords(graph.x) * self.image_size
-            sampled = sample_image(features, graph, self.image_shape)
-            graph.x = torch.cat([graph.x, sampled, graph.coords / self.image_size], dim=1)
-            return graph
-
         def forward(self, image):
+            # Step 1
             levels = self.encoder(image)
             latent = self.to_latent(levels[-1].flatten(1))
 
-            template = Data(edge_index=self.coarse_edges, num_nodes=self.n_coarse)
-            graph = repeat_graph(template, len(image))
+            # Step 2
+            template = Data(edge_index=self.edge_index, num_nodes=self.n_nodes)
+            graph = Batch.from_data_list([template] * len(image))
             graph.x = self.to_nodes(latent).view(-1, self.node_channels)
 
-            graph = self.read_image(self.coarse_block(graph), self.coarse_coords, levels[-1])
-            graph = self.unpool(self.coarse_refine(graph))
-            graph = self.read_image(self.fine_block(graph), self.fine_coords, levels[-2])
-            graph = self.fine_refine(graph)
+            # Step 3
+            graph = self.first_block(graph)
+            graph.coords = self.first_coords(graph.x) * self.image_size
+            features = sample_image(levels[-1], graph, self.image_shape)
+            graph.x = torch.cat([graph.x, features, graph.coords / self.image_size], dim=1)
+
+            # Step 4
+            graph = self.second_block(graph)
             graph.coords = self.output_layer(graph.x) * self.image_size
             return graph
 
@@ -258,9 +254,12 @@ The config changes sizes and layers. For example, to use graph attention instead
 What the complete HybridGNet adds
 ---------------------------------
 
+* It finds landmarks on several contours, such as two lungs and the heart.
+* The first graph has half of the landmarks. The other nodes are added between them, and the model then reads the image again at a finer
+  level.
 * The latent vector is random during training, as in a variational autoencoder. The graph holds ``latent_mean`` and
   ``latent_log_var`` for its loss.
-* ``return_intermediate_graphs=True`` returns the coarse and fine graphs as well, to put a loss on each.
+* ``return_intermediate_graphs=True`` returns the earlier graphs as well, to put a loss on each.
 * Image features are averaged in a window around every node.
 * The encoder and the graph have more layers.
 

@@ -72,7 +72,6 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `hidden_node_channels` in `HybridModel`, for the size of the node features at the start of every graph model.
 - `return_levels="encoder"` for `UNet`, and an output beside the levels.
 - 2D images in `sample_image`, `TrilinearProjection` and the rasterizers.
-- `GraphUnpool`, `repeat_graph` and `contour_edges`, for models that make their own graphs.
 - `residual_position="before_activation"`, and activations with settings (`LayerConfig("LeakyReLU", {"negative_slope": 0.3})`).
 - `input_layer` and `out_activation` in `SimpleGNN.Config`. Residual blocks work with any number of input channels.
 - `im2sim.__version__`.

@@ -40,7 +40,7 @@ Users import by the kind of model they build. Image users should never meet grap
 These three only hold an `__init__.py` with imports, `__all__`, a `guide.rst` and diagrams. The code is in:
 
 1. **Models** (`im2sim/models/`): `unet.py`, `halfunet.py`, `reverse_halfunet.py` (shared padding in `unet_base.py`), `simple_gnn.py`, `struct_vn.py`, `graph_predictor.py` (writes a prediction into the graph), `hybrid.py`, and the published models `image2flow.py`, `meshdeformnet.py` (both based on `HybridModel`) and `hybridgnet.py`
-2. **Layers** (`im2sim/layers/`): `image_blocks.py`, `graph_blocks.py`, `custom_image_layers.py`, `custom_graph_layers.py`, `virtual_node_layers.py`, `projections.py` (image to graph), `rasterization.py` (graph to image), `graph_unpool.py`
+2. **Layers** (`im2sim/layers/`): `image_blocks.py`, `graph_blocks.py`, `custom_image_layers.py`, `custom_graph_layers.py`, `virtual_node_layers.py`, `projections.py` (image to graph), `rasterization.py` (graph to image)
 3. **Losses** (`im2sim/losses/`)
 4. **Configs** (`im2sim/configs/`): one config class per model or block (`published_hybrids.py` for the published models), attached to it as `Model.Config`
 

@@ -31,7 +31,6 @@ from im2sim.layers.custom_graph_layers import (
     NodeDropout,
 )
 from im2sim.layers.graph_blocks import GraphConvBlock
-from im2sim.layers.graph_unpool import GraphUnpool, contour_edges, repeat_graph
 from im2sim.layers.virtual_node_layers import (
     DirectionalBlock,
     DirectionalConv,
@@ -56,7 +55,6 @@ __all__ = [
     "AspectRatioLoss",
     "ChamferLoss",
     "ChannelDropout",
-    "contour_edges",
     "DefaultGraphNorm",
     "DirectionalBlock",
     "DirectionalConv",
@@ -71,13 +69,11 @@ __all__ = [
     "GraphECA",
     "GraphPredictor",
     "GraphSE",
-    "GraphUnpool",
     "InversionLoss",
     "KnnFeatureLoss",
     "LayerConfig",
     "LocalBlock",
     "NodeDropout",
-    "repeat_graph",
     "SimpleGNN",
     "SimpleGNNConfig",
     "SparseOps",

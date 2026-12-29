@@ -21,9 +21,57 @@ from im2sim.configs.core import LayerConfig
 from im2sim.configs.graph_blocks import GraphConvBlockConfig
 from im2sim.configs.published_hybrids import HybridGNetConfig
 from im2sim.layers.graph_blocks import GraphConvBlock
-from im2sim.layers.graph_unpool import GraphUnpool, contour_edges, repeat_graph
 from im2sim.layers.projections import sample_image
 from im2sim.models.unet_base import resolve_config
+
+
+def _contour_edges(sizes):
+    """The edges of closed contours, whose nodes are numbered one after the other."""
+    edges, start = [], 0
+    for n in sizes:
+        if n < 3:
+            raise ValueError(f"A closed contour needs at least 3 nodes, got {n}.")
+        i = torch.arange(n)
+        ring = torch.stack([i, (i + 1) % n]) + start
+        edges += [ring, ring.flip(0)]
+        start += n
+    return torch.cat(edges, dim=1)
+
+
+def _repeat_graph(edge_index, num_nodes, batch_size):
+    graph = pyg.data.Data(edge_index=edge_index, num_nodes=num_nodes)
+    return pyg.data.Batch.from_data_list([graph] * batch_size)
+
+
+class _ContourUnpool(torch.nn.Module):
+    """
+    Puts a new node between every two neighbours on closed contours, with the average of their features.
+
+    `sizes` are the numbers of nodes afterwards. Before, a contour has half of them, rounded up.
+    """
+
+    def __init__(self, sizes):
+        super().__init__()
+        blocks = []
+        for n, n_old in zip(sizes, self.coarse_sizes(sizes), strict=True):
+            i = torch.arange(n)
+            block = torch.zeros(n, n_old)
+            block[i, i // 2] += 0.5
+            block[i, (i + 1) // 2 % n_old] += 0.5
+            blocks.append(block)
+        self.register_buffer("weights", torch.block_diag(*blocks))  # (new nodes, old nodes)
+        self.register_buffer("edge_index", _contour_edges(sizes))
+
+    @staticmethod
+    def coarse_sizes(sizes):
+        return [(n + 1) // 2 for n in sizes]
+
+    def forward(self, graph):
+        n_new, n_old = self.weights.shape
+        x = graph.x.unflatten(0, (-1, n_old))
+        out = _repeat_graph(self.edge_index, n_new, len(x))
+        out.x = (self.weights.to(x.dtype) @ x).flatten(0, 1)
+        return out
 
 
 class _ResidualBlock(torch.nn.Module):
@@ -126,10 +174,10 @@ class HybridGNet(torch.nn.Module):
         self.latent_log_var = torch.nn.Linear(flat, cfg.latent_channels)
 
         # ---- graphs ----
-        self.unpool = GraphUnpool.from_contours(cfg.contours)
-        coarse_sizes = GraphUnpool.coarse_sizes(cfg.contours)
+        self.unpool = _ContourUnpool(cfg.contours)
+        coarse_sizes = _ContourUnpool.coarse_sizes(cfg.contours)
         self.n_coarse = sum(coarse_sizes)
-        self.register_buffer("coarse_edges", contour_edges(coarse_sizes))
+        self.register_buffer("coarse_edges", _contour_edges(coarse_sizes))
         self.to_nodes = torch.nn.Linear(cfg.latent_channels, self.n_coarse * cfg.coarse_channels)
 
         # ---- graph layers ----
@@ -193,8 +241,7 @@ class HybridGNet(torch.nn.Module):
             latent = mean + torch.randn_like(mean) * (0.5 * log_var).exp()
 
         # ---- coarse graph ----
-        template = pyg.data.Data(edge_index=self.coarse_edges, num_nodes=self.n_coarse)
-        graph = repeat_graph(template, len(image))
+        graph = _repeat_graph(self.coarse_edges, self.n_coarse, len(image))
         graph.x = torch.relu(self.to_nodes(latent)).view(-1, self.cfg.coarse_channels)
         coarse = self._with_coords(self.coarse_blocks(graph), self.coarse_coords)
         graph = self._add_image_features(coarse, features[self.cfg.image_levels[0]])

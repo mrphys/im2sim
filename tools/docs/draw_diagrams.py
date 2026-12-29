@@ -463,7 +463,223 @@ def image_to_flow():
     save(fig, "image_to_flow")
 
 
+def toy_image(noise=0.0, half_width=None, seed=1, size=0.25):
+    """Lengthwise slice of a bright vessel on a smooth dark background."""
+    rng = np.random.default_rng(seed)
+    x, y = np.meshgrid(np.arange(-0.75, 10.75, size) + size / 2, np.arange(-2, 2, size) + size / 2)
+    inside = (np.abs(y) < 1.15 - 0.55 * np.exp(-(((x - 6.0) / 1.3) ** 2))) & (x > 0) & (x < 10)
+    background = 0.28 + 0.1 * np.sin(0.9 * x) * np.cos(1.3 * y)
+    return np.where(inside, 0.85, background) + rng.normal(0, noise, x.shape), inside
+
+
+def blocks(ax, network):
+    """Draws a U-Net or a HalfUNet with three levels. Taller means a higher resolution."""
+    heights, width = [2.4, 1.5, 0.9], 0.42
+    left = [0.6, 1.9, 3.2]
+    tops = [5.4, 3.7, 2.3]
+
+    def block(x, level, colour, scale=1.0):
+        ax.add_patch(
+            plt.Rectangle(
+                (x, tops[level] - heights[level] / 2),
+                width * scale,
+                heights[level],
+                fc=colour,
+                ec=INK,
+                lw=0.8,
+            )
+        )
+
+    for level in range(3):
+        block(left[level], level, WALL[level])
+        if level < 2:
+            start = np.array([left[level] + width, tops[level] - heights[level] / 4])
+            arrow(ax, start, np.array([left[level + 1], tops[level + 1] + 0.15]), INK, 1.4)
+    if network == "unet":
+        right = [6.0, 4.7]
+        for level in (1, 0):
+            block(right[level], level, WALL[level])
+            arrow(
+                ax,
+                np.array([left[level] + width, tops[level] + 0.2]),
+                np.array([right[level], tops[level] + 0.2]),
+                INLET,
+                1.4,
+            )
+        arrow(
+            ax, np.array([left[2] + width, tops[2]]), np.array([right[1], tops[1] - 0.35]), INK, 1.4
+        )
+        arrow(
+            ax,
+            np.array([right[1] + width, tops[1]]),
+            np.array([right[0], tops[0] - 0.55]),
+            INK,
+            1.4,
+        )
+        ax.text(3.3, tops[0] + 0.38, "skip connections", ha="center", fontsize=9, color=INLET)
+        end = right[0] + width
+    else:
+        plus = np.array([5.0, tops[0]])
+        for level in range(3):
+            arrow(
+                ax,
+                np.array([left[level] + width, tops[level]]),
+                plus - [0.2, 0.12 * level],
+                INLET,
+                1.4,
+            )
+        ax.scatter(*plus, s=230, c="white", edgecolors=INK, zorder=5)
+        ax.text(*plus, "+", ha="center", va="center", fontsize=13, zorder=6)
+        ax.text(
+            3.0,
+            tops[0] + 0.38,
+            "resize, then add",
+            ha="center",
+            fontsize=9,
+            color=INLET,
+        )
+        block(5.95, 0, WALL[0])
+        arrow(ax, plus + [0.2, 0], np.array([5.95, tops[0]]), INK, 1.4)
+        end = 5.95 + width
+    arrow(ax, np.array([0.05, tops[0]]), np.array([left[0], tops[0]]), INK, 1.4)
+    arrow(ax, np.array([end, tops[0]]), np.array([end + 0.55, tops[0]]), INK, 1.4)
+    for level, label in enumerate(["full resolution", "half", "a quarter"]):
+        ax.text(7.25, tops[level] - 0.05, label, fontsize=9, color="#5d6b78", va="center")
+    ax.set_xlim(0, 9.0)
+    ax.set_ylim(1.6, 7.0)
+
+
+def unet_halfunet():
+    """The U-Net next to the HalfUNet."""
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+    fig.subplots_adjust(left=0.02, right=0.99, top=0.84, bottom=0.02, wspace=0.05)
+    for i, (ax, name, title, text) in enumerate(
+        zip(
+            axes,
+            ["unet", "halfunet"],
+            ["UNet", "HalfUNet"],
+            ["The decoder goes back up step by step.", "One block replaces the whole decoder."],
+            strict=True,
+        )
+    ):
+        panel(ax, i + 1, title, text)
+        blocks(ax, name)
+    save(fig, "unet_halfunet")
+
+
+def unet():
+    """What the levels and the skip connections of a U-Net are for."""
+    fig = plt.figure(figsize=(9, 3.9))
+    ax = fig.add_axes((0.2, 0.02, 0.6, 0.9))
+    ax.axis("off")
+    blocks(ax, "unet")
+    ax.text(1.35, 1.75, "encoder: what is it?", ha="center", fontsize=9.5, color=INK)
+    ax.text(6.0, 1.75, "decoder: where exactly?", ha="center", fontsize=9.5, color=INK)
+    image, mask = toy_image(0.08)
+    for left, picture, title in ((0.01, image, "Image"), (0.81, mask, "Mask")):
+        small = fig.add_axes((left, 0.58, 0.18, 0.2))
+        small.imshow(picture, cmap="gray", vmin=0, vmax=1, aspect="auto")
+        small.axis("off")
+        small.set_title(title, fontsize=11, fontweight="bold")
+    save(fig, "unet")
+
+
+def image_pipeline():
+    """The way of an image from a file to a batch, with its histogram."""
+    image = toy_image(0.06)[0]
+    raw = image * 3 + 1.5
+    prepared = (raw - raw.mean()) / raw.std()
+    fig = plt.figure(figsize=(9, 3.5))
+    texts = [
+        ("File", "One scan, any format."),
+        ("Load", "Your function."),
+        ("Transform", "Mean 0, spread 1."),
+        ("Batch", "Several images."),
+    ]
+    for i, (title, text) in enumerate(texts):
+        left = 0.02 + 0.25 * i
+        fig.text(left, 0.9, f"{i + 1}  {title}", fontsize=12, fontweight="bold", color=INK)
+        fig.text(left, 0.82, text, fontsize=9.5, color="#5d6b78")
+        if i == 0:
+            ax = fig.add_axes((left, 0.4, 0.2, 0.36))
+            ax.add_patch(
+                plt.Polygon(
+                    [[3, 0], [3, 10], [6, 10], [7.6, 8.2], [7.6, 0]], fc=PALE, ec=INK, lw=1.2
+                )
+            )
+            ax.plot([6, 6, 7.6], [10, 8.2, 8.2], color=INK, lw=1.2)
+            ax.text(5.3, 4, "scan_01", ha="center", fontsize=9)
+            ax.set_xlim(0, 10)
+            ax.set_ylim(-0.3, 10.3)
+            ax.axis("off")
+        elif i < 3:
+            ax = fig.add_axes((left, 0.48, 0.2, 0.26))
+            ax.imshow(raw, cmap="gray", vmin=raw.min(), vmax=raw.max(), aspect="auto")
+            ax.axis("off")
+            ax = fig.add_axes((left, 0.14, 0.2, 0.24))
+            values = raw if i == 1 else prepared
+            ax.hist(values.ravel(), bins=30, range=(-2.5, 5), color=WALL[2])
+            ax.axvline(values.mean(), color=ACCENT, lw=1.6)
+            ax.set_yticks([])
+            ax.set_xticks([-2, 0, 2, 4])
+            ax.tick_params(labelsize=8, colors="#5d6b78")
+            ax.spines[["top", "right", "left"]].set_visible(False)
+            ax.set_xlim(-2.5, 5)
+        else:
+            for j in range(3):
+                ax = fig.add_axes((left + 0.02 * j, 0.52 - 0.09 * j, 0.17, 0.22), zorder=j + 1)
+                ax.imshow(
+                    toy_image(0.06, seed=j + 2)[0][:, :: 1 if j % 2 else -1],
+                    cmap="gray",
+                    vmin=0,
+                    vmax=1,
+                    aspect="auto",
+                )
+                ax.set_xticks([])
+                ax.set_yticks([])
+                for spine in ax.spines.values():
+                    spine.set_color("white")
+                    spine.set_linewidth(2)
+        if i < 3:
+            ax = fig.add_axes((left + 0.2, 0.55, 0.05, 0.1))
+            ax.set_xlim(0, 1)
+            ax.set_ylim(0, 1)
+            ax.axis("off")
+            arrow(ax, np.array([0.05, 0.5]), np.array([0.95, 0.5]), INK, 1.6, gap=(0, 0))
+    fig.text(0.27, 0.02, "brightness, with the mean in red", fontsize=8.5, color="#5d6b78")
+    save(fig, "image_pipeline")
+
+
+def remove_noise():
+    """The brightness across an edge: noisy, smoothed, and as it should be."""
+    x = np.arange(60)
+    clean = np.where((x > 18) & (x < 42), 1.0, 0.2)
+    noisy = clean + np.random.default_rng(3).normal(0, 0.17, len(x))
+    kernel = np.exp(-(np.arange(-9, 10) ** 2) / (2 * 3.0**2))
+    smooth = np.convolve(np.pad(noisy, 9, mode="edge"), kernel / kernel.sum(), mode="valid")
+    fig, axes = plt.subplots(1, 3, figsize=(9, 2.9))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.74, bottom=0.06, wspace=0.08)
+    panels = [
+        ("Noisy", "The edge is sharp, the values are not.", noisy, GREY),
+        ("Smoothed", "Less noise, but the edge is blurred.", smooth, ACCENT),
+        ("What we want", "No noise, and a sharp edge.", clean, INLET),
+    ]
+    for i, (ax, (title, text, values, colour)) in enumerate(zip(axes, panels, strict=True)):
+        panel(ax, i + 1, title, text)
+        if i:
+            ax.step(x, clean, where="mid", color=PALE, lw=5)
+        ax.step(x, values, where="mid", color=colour, lw=1.8)
+        ax.set_aspect("auto")
+        ax.set_ylim(-0.35, 1.5)
+        ax.set_xlim(-1, 60)
+    save(fig, "remove_noise")
+
+
 if __name__ == "__main__":
+    unet()
+    unet_halfunet()
+    image_pipeline()
+    remove_noise()
     image_to_flow()
     image_to_mesh()
     element_quality()

@@ -1,7 +1,7 @@
 Tutorials
 =========
 
-The tutorials are in four tracks. Choose the one that fits your work:
+Start with :doc:`Meet the vessels <meet_the_vessels>`, which shows the data that all tutorials use. The tutorials are in four tracks. Choose the one that fits your work:
 
 .. list-table::
     :header-rows: 1
@@ -54,11 +54,31 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - Training
       - Total
       - Memory
+    * - :doc:`Meet the vessels <meet_the_vessels>`
+      - a few seconds
+      - none
+      - **a few seconds**
+      - to be measured
     * - :doc:`Image to mask <synthetic_1_im2mask>`
       - none
       - 5 min
       - **5 min**
       - 1.1 GB
+    * - :doc:`Load and prepare your images <load_and_prepare>`
+      - none
+      - to be timed
+      - **to be timed**
+      - to be measured
+    * - :doc:`Remove noise from an image <remove_noise>`
+      - none
+      - to be timed
+      - **to be timed**
+      - to be measured
+    * - :doc:`Change the network <change_the_network>`
+      - none
+      - to be timed
+      - **to be timed**
+      - to be measured
     * - :doc:`Image to mesh <synthetic_2_im2mesh>`
       - none
       - 10 min
@@ -103,7 +123,7 @@ All notebooks together use about 200 MB of disk space.
 Run on your computer
 ^^^^^^^^^^^^^^^^^^^^
 
-#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials and of *Better meshes* and *Image to flow*:
+#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials of *Meet the vessels*, *Better meshes* and *Image to flow*:
 
    .. code-block:: bash
 
@@ -114,7 +134,7 @@ Run on your computer
 #. Download these files to the same folder:
 
    * :download:`synthetic_vessels.py` (all notebooks)
-   * :download:`synthetic_simulations.py` (graph tutorials, *Better meshes* and *Image to flow*)
+   * :download:`synthetic_simulations.py` (*Meet the vessels*, the graph tutorials, *Better meshes* and *Image to flow*)
 
 The graph and hybrid tutorials draw 3D meshes. On a Linux server without a display, this may also need ``sudo apt-get install libosmesa6``.
 

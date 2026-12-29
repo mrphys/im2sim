@@ -183,6 +183,5 @@ channels) together with its fitted state:
     pipeline = load_pipeline("pipeline.pt")
 
 Store the fitted pipeline with the model checkpoint, because a model trained on normalised data
-is only usable with the statistics it was trained with. Two limits apply. Operations must be
-registered with ``@register_op``, which rules out transforms made with ``transform_from_fn``.
-And the ``multikey`` setting is not restored on load.
+is only usable with the statistics it was trained with. Operations must be registered with
+``@register_op``, which rules out transforms made with ``transform_from_fn``.

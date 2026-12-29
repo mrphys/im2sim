@@ -10,6 +10,7 @@ IM2SIM |release|
    :hidden:
 
    Overview <tutorials/index>
+   Meet the vessels <tutorials/meet_the_vessels>
    Image models <tutorials/image_track>
    Graph models <tutorials/graph_track>
    Hybrid models <tutorials/hybrid_track>

@@ -411,6 +411,17 @@ def get_doc_url(name):
   return url
 
 
+# Notebooks link to their diagrams on GitHub, so that they also show in Colab and in downloaded notebooks. The website uses the
+# files of this version instead.
+TUTORIAL_IMAGES_URL = 'https://raw.githubusercontent.com/mrphys/im2sim/main/tools/docs/tutorials/images/'
+
+
+def use_local_images(app, docname, source):
+  if docname.startswith('tutorials/'):
+    source[0] = source[0].replace(TUTORIAL_IMAGES_URL, 'images/')
+
+
 def setup(app):
+  app.connect('source-read', use_local_images)
   app.add_css_file('custom.css')
   app.connect('autodoc-process-docstring', process_docstring)

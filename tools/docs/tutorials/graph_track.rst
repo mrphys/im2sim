@@ -1,0 +1,28 @@
+Graph models
+============
+
+These tutorials only use meshes. Start here if you want to predict values on a mesh, such as the result of a simulation.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 30 45 25
+
+    * - Tutorial
+      - You learn
+      - im2sim parts
+    * - :doc:`Mesh to FEM <synthetic_3_mesh2fem>`
+      - To predict displacement and stress, and to pass information across the whole mesh
+      - :class:`~im2sim.graph.StructVN`
+    * - :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`
+      - To predict velocity and pressure, and to give the network a boundary condition
+      - :class:`~im2sim.graph.StructVN`
+
+Do them in this order.
+
+:doc:`The overview <index>` has the time, resources and files you need.
+
+.. toctree::
+   :hidden:
+
+   Mesh to FEM <synthetic_3_mesh2fem>
+   Mesh to CFD <synthetic_4_mesh2cfd>

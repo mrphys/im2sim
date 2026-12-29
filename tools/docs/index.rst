@@ -10,21 +10,10 @@ IM2SIM |release|
    :hidden:
 
    Overview <tutorials/index>
-
-.. toctree::
-   :caption: Synthetic vessels
-   :hidden:
-
-   1. Image to mask <tutorials/synthetic_1_im2mask>
-   2. Image to mesh <tutorials/synthetic_2_im2mesh>
-   3. Mesh to FEM <tutorials/synthetic_3_mesh2fem>
-   4. Mesh to CFD <tutorials/synthetic_4_mesh2cfd>
-
-.. toctree::
-   :caption: Custom models
-   :hidden:
-
-   Build your own hybrid model <tutorials/custom_hybrid_model>
+   Image models <tutorials/image_track>
+   Graph models <tutorials/graph_track>
+   Hybrid models <tutorials/hybrid_track>
+   Advanced <tutorials/advanced_track>
 
 .. toctree::
    :caption: Upgrading

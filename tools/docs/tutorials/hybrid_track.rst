@@ -1,0 +1,24 @@
+Hybrid models
+=============
+
+These tutorials join an image model and a graph model. Do :doc:`synthetic_1_im2mask` and :doc:`synthetic_3_mesh2fem` first, if you
+have not worked with image or graph networks before.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 30 45 25
+
+    * - Tutorial
+      - You learn
+      - im2sim parts
+    * - :doc:`Image to mesh <synthetic_2_im2mesh>`
+      - To predict the mesh of a vessel from its image, by deforming a cylinder
+      - :class:`~im2sim.hybrid.HybridModel`
+
+
+:doc:`The overview <index>` has the time, resources and files you need.
+
+.. toctree::
+   :hidden:
+
+   Image to mesh <synthetic_2_im2mesh>

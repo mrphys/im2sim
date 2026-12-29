@@ -28,7 +28,7 @@ You should know how to train a model in PyTorch. You do not need to know about g
 The notebooks
 -------------
 
-Each notebook trains one model, from making the data to checking the results. Every notebook makes the data it needs, so you can start
+Most notebooks train a model, from making the data to checking the results. Every notebook makes the data it needs, so you can start
 with any of them. If you work in one folder, later notebooks reuse the data of earlier ones.
 
 **The data** is synthetic, so there is nothing to download. Each vessel is a tube with one or two random narrowings or bulges, placed
@@ -64,6 +64,16 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 10 min
       - **10 min**
       - 1.3 GB
+    * - :doc:`Mesh to graph <mesh_to_graph>`
+      - none
+      - none
+      - **a few seconds**
+      - 0.6 GB
+    * - :doc:`Your first graph network <first_graph_network>`
+      - 3 min
+      - 5 min
+      - **8 min**
+      - 0.7 GB
     * - :doc:`Mesh to FEM <synthetic_3_mesh2fem>`
       - 3 min
       - 8 min
@@ -76,7 +86,7 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 1.2 GB
 
 The times are estimates for running all cells on four CPU cores (AMD Threadripper 3960X), without the time to read. A computer with fewer
-or slower cores takes longer. *Mesh to CFD* is about 3 minutes shorter after *Mesh to FEM*, because it reuses the simulations.
+or slower cores takes longer. The graph tutorials share their simulations, so each one after the first is about 3 minutes shorter.
 
 All notebooks together use about 200 MB of disk space.
 

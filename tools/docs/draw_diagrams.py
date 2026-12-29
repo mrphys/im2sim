@@ -46,7 +46,7 @@ class Vessel:
         edges = set()
         for i in range(n_x):
             for j in range(n_y):
-                for di, dj in ((1, 0), (0, 1), (1, 1 if j < n_y // 2 else -1)):
+                for di, dj in ((1, 0), (0, 1), (1, int(np.sign(n_y // 2 - j)))):
                     if i + di < n_x and 0 <= j + dj < n_y:
                         edges.add((self.index(i, j), self.index(i + di, j + dj)))
         self.edges = sorted(edges)
@@ -130,7 +130,13 @@ def structvn():
     for n, point in enumerate(vessel.nodes):
         s = vessel.structure(n)
         if s is not None and (point[1] > 0 or s in (0, 5)):
-            axes[1].plot(*zip(point, centres[s], strict=False), color=colours[s], lw=1.1, alpha=0.75, zorder=2)
+            axes[1].plot(
+                *zip(point, centres[s], strict=False),
+                color=colours[s],
+                lw=1.1,
+                alpha=0.75,
+                zorder=2,
+            )
 
     panel(axes[2], 3, "Exchange", "The virtual nodes share what they know, in one step.")
     vessel.draw(axes[2], by_structure)
@@ -145,11 +151,99 @@ def structvn():
     vessel.draw(axes[3], by_structure)
     virtual_nodes(axes[3])
     node = vessel.index(3, 2)
-    for centre, colour, weight in zip(centres, colours, (1.4, 2.2, 1.1, 4.2, 1.1, 1.8), strict=False):
+    for centre, colour, weight in zip(
+        centres, colours, (1.4, 2.2, 1.1, 4.2, 1.1, 1.8), strict=False
+    ):
         arrow(axes[3], centre, vessel.nodes[node], colour, weight, gap=(10, 6))
     axes[3].scatter(*vessel.nodes[node], s=95, c=ACCENT, edgecolors="white", zorder=6)
     save(fig, "structvn")
 
 
+def mesh_to_graph():
+    """How the cells, the structures and the edges of a mesh become a graph."""
+    vessel = Vessel()
+    keep = [n for n in range(len(vessel.nodes)) if n // vessel.shape[1] < 6]  # only the inlet end
+    points, colours = vessel.nodes, [INLET, *[WALL[1]] * 4, OUTLET]
+    colour = [GREY if (s := vessel.structure(n)) is None else colours[s] for n in keep]
+    edges = [e for e in vessel.edges if e[0] in keep and e[1] in keep]
+
+    fig, axes = plt.subplots(1, 3, figsize=(9, 3.5), width_ratios=[1, 1, 1.15])
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.78, bottom=0.04, wspace=0.1)
+    for ax in axes[:2]:
+        ax.set_xlim(-0.35, 3.45)
+        ax.set_ylim(-1.75, 1.4)
+
+    ax = axes[0]
+    panel(ax, 1, "Mesh", "Points, joined by cells.")
+    for a, b in edges:
+        ax.plot(*points[[a, b]].T, color=INK, lw=1.0)
+    corners = [vessel.index(2, 1), vessel.index(2, 2), vessel.index(3, 2)]
+    ax.fill(*points[corners].T, color=ACCENT, alpha=0.55, lw=0)
+    ax.text(1.55, -1.6, "one cell", color=ACCENT, ha="center", fontsize=10.5)
+
+    ax = axes[1]
+    panel(ax, 2, "Graph", "Sides of cells become edges.")
+    for a, b in edges:
+        ax.plot(*points[[a, b]].T, color=GREY, lw=1.2, zorder=1)
+    ax.scatter(*points[keep].T, s=85, c=colour, edgecolors="white", zorder=3)
+    node = vessel.index(3, 2)
+    ax.scatter(*points[node], s=190, facecolors="none", edgecolors=ACCENT, linewidths=2.2, zorder=4)
+    for x, name, c in ((0.0, "inlet", INLET), (1.55, "wall", WALL[2]), (3.1, "inside", "#7b8794")):
+        ax.text(x, -1.6, name, color=c, ha="center", fontsize=10.5)
+
+    ax = axes[2]
+    panel(ax, 3, "Node features", "One row of numbers for every node.")
+    ax.set_aspect("auto")
+    ax.set_xlim(0, 7)
+    ax.set_ylim(-3.1, 2.6)
+    names = ["x", "y", "z", "inlet", "outlet", "wall"]
+    rows = [("-0.2", "0.1", "-1.9", "1", "0", "0"), ("0.3", "0.0", "-1.6", "0", "0", "1"),
+            ("0.0", "0.0", "-1.2", "0", "0", "0"), ("-0.1", "0.2", "-0.8", "0", "0", "0")]  # fmt: skip
+    for j, name in enumerate(names):
+        ax.text(1.15 + j, 1.9, name, ha="center", fontsize=9.5, color="#51606d")
+    for i, (row, c) in enumerate(zip(rows, (INLET, WALL[1], GREY, GREY), strict=True)):
+        y = 1.1 - 1.05 * i
+        ax.scatter(0.25, y, s=75, c=c)
+        if i == 2:
+            ax.scatter(0.25, y, s=170, facecolors="none", edgecolors=ACCENT, linewidths=2.0)
+        for j, value in enumerate(row):
+            ax.add_patch(plt.Rectangle((0.67 + j, y - 0.45), 0.96, 0.9, fc=PALE, ec="white"))
+            ax.text(1.15 + j, y, value, ha="center", va="center", fontsize=9)
+    ax.text(3.65, -2.9, "position          flags", ha="center", fontsize=10, color="#51606d")
+    save(fig, "mesh_to_graph")
+
+
+def message_reach():
+    """How far information travels with 1, 2 and 4 layers."""
+    vessel = Vessel()
+    start = vessel.index(3, 2)
+    steps = {start: 0}
+    for step in range(1, 5):
+        for node in [n for n, s in steps.items() if s == step - 1]:
+            for other in vessel.neighbours(node):
+                steps.setdefault(other, step)
+    shades = [ACCENT, "#e0798a", "#eaa3ae", "#f2c4cb", "#f8dde1"]
+
+    fig, axes = plt.subplots(3, 1, figsize=(7.2, 6.0))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.9, bottom=0.02, hspace=0.5)
+    texts = [
+        "It knows its direct neighbours.",
+        "It also knows their neighbours.",
+        "The narrowing is still out of reach.",
+    ]
+    for ax, layers, text in zip(axes, (1, 2, 4), texts, strict=True):
+        panel(ax, layers, f"layer{'s' if layers > 1 else ''}", text)
+        ax.set_xlim(-0.3, 10.3)
+        ax.set_ylim(-1.3, 1.3)
+        reached = [steps.get(n, 99) for n in range(len(vessel.nodes))]
+        vessel.draw(ax, [shades[s] if s <= layers else GREY for s in reached], size=44)
+        ax.scatter(
+            *vessel.nodes[start], s=130, facecolors="none", edgecolors=INK, linewidths=1.8, zorder=5
+        )
+    save(fig, "message_reach")
+
+
 if __name__ == "__main__":
+    message_reach()
+    mesh_to_graph()
     structvn()

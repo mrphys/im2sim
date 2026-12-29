@@ -1,7 +1,7 @@
 Hybrid models
 =============
 
-These tutorials join an image model and a graph model. Do :doc:`synthetic_1_im2mask` and :doc:`synthetic_3_mesh2fem` first, if you
+These tutorials join an image model and a graph model. Do :doc:`synthetic_1_im2mask` and :doc:`first_graph_network` first, if you
 have not worked with image or graph networks before.
 
 .. list-table::

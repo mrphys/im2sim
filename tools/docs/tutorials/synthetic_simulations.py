@@ -32,7 +32,7 @@ YOUNGS_MODULUS = 1000.0  # kPa
 POISSON_RATIO = 0.3
 
 # CFD
-FLOW_RATE = 12.0  # ml/s, the same in every vessel
+FLOW_RATES = (6.0, 18.0)  # ml/s, every vessel gets a random one between these
 DENSITY = 1060.0  # kg/m^3
 VISCOSITY = 0.004  # Pa s
 
@@ -94,7 +94,9 @@ def run_fem(points: np.ndarray, tets: np.ndarray):
 # ----------------------------------------------------------------------------------------
 
 
-def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
+def run_cfd(
+    points: np.ndarray, radius, flow_rate: float, n_radial: int = 10, n_axial: int = 120
+):
     """
     Steady flow through a vessel, with a parabolic velocity profile at the inlet, no slip at the
     wall and zero stress at the outlet.
@@ -106,13 +108,14 @@ def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
     Args:
         points: Node coordinates in vessel units, shape (N, 3). The vessel is along the z axis.
         radius: Function that returns the radius at z, in vessel units.
+        flow_rate: Flow through the vessel in ml/s.
 
     Returns:
         Velocity in cm/s, shape (N, 3), and pressure in Pa, shape (N,), relative to the outlet.
     """
     # Work in dimensionless form: lengths in vessel units, velocities relative to `speed`
     unit = MM_PER_UNIT / 1000
-    speed = FLOW_RATE * 1e-6 / (np.pi * unit**2)  # mean velocity in the template, m/s
+    speed = flow_rate * 1e-6 / (np.pi * unit**2)  # mean velocity in the template, m/s
     viscosity = VISCOSITY / (DENSITY * speed * unit)
 
     # A rectangle in (r / radius, z), stretched to the shape of the vessel
@@ -189,13 +192,14 @@ def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
 # ----------------------------------------------------------------------------------------
 
 
-def simulate_vessel(seed: int) -> pv.UnstructuredGrid:
+def simulate_vessel(seed: int, flow_rate: float | None = None) -> pv.UnstructuredGrid:
     """
-    Run both simulations on vessel number ``seed``.
+    Run both simulations on vessel number ``seed``. By default, the vessel gets its own random flow rate.
 
     Returns:
         The mesh from ``make_vessel(seed)`` (in voxel coordinates) with the results as point data:
         ``displacement`` (mm), ``von_mises`` (kPa), ``velocity`` (cm/s) and ``pressure`` (Pa).
+        ``field_data["flow_rate"]`` is the flow rate (ml/s).
     """
     vessel = make_vessel(seed)
 
@@ -203,13 +207,16 @@ def simulate_vessel(seed: int) -> pv.UnstructuredGrid:
     points, tets, *_ = unit_cylinder()
     points[:, :2] *= vessel.radius(points[:, 2])[:, None]
     displacement, von_mises = run_fem(points * MM_PER_UNIT, tets)
-    velocity, pressure = run_cfd(points, vessel.radius)
+    if flow_rate is None:
+        flow_rate = np.random.default_rng([seed, 1]).uniform(*FLOW_RATES)
+    velocity, pressure = run_cfd(points, vessel.radius, flow_rate)
 
     mesh = vessel.mesh
     mesh.point_data["displacement"] = displacement @ vessel.rotation.T
     mesh.point_data["von_mises"] = von_mises
     mesh.point_data["velocity"] = velocity @ vessel.rotation.T
     mesh.point_data["pressure"] = pressure
+    mesh.field_data["flow_rate"] = [flow_rate]
     return mesh
 
 

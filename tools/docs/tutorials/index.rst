@@ -29,7 +29,7 @@ The notebooks
 -------------
 
 Most notebooks train a model, from making the data to checking the results. Every notebook makes the data it needs, so you can start
-with any of them. If you work in one folder, later notebooks reuse the data of earlier ones.
+with any of them. The exception is :doc:`Image to flow <image_to_flow>`, which uses the networks of two earlier notebooks. If you work in one folder, later notebooks reuse the data of earlier ones.
 
 **The data** is synthetic, so there is nothing to download. Each vessel is a tube with one or two random narrowings or bulges, placed
 on a smooth random background with noise. The graph tutorials also run a simulation for every vessel.
@@ -69,6 +69,11 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 10 min
       - **11 min**
       - 1.3 GB
+    * - :doc:`Image to flow <image_to_flow>`
+      - 7 min
+      - to be timed
+      - **to be timed**
+      - to be measured
     * - :doc:`Mesh to graph <mesh_to_graph>`
       - none
       - none
@@ -98,7 +103,7 @@ All notebooks together use about 200 MB of disk space.
 Run on your computer
 ^^^^^^^^^^^^^^^^^^^^
 
-#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials and of *Better meshes*:
+#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials and of *Better meshes* and *Image to flow*:
 
    .. code-block:: bash
 
@@ -109,7 +114,7 @@ Run on your computer
 #. Download these files to the same folder:
 
    * :download:`synthetic_vessels.py` (all notebooks)
-   * :download:`synthetic_simulations.py` (graph tutorials, and *Better meshes*)
+   * :download:`synthetic_simulations.py` (graph tutorials, *Better meshes* and *Image to flow*)
 
 The graph and hybrid tutorials draw 3D meshes. On a Linux server without a display, this may also need ``sudo apt-get install libosmesa6``.
 

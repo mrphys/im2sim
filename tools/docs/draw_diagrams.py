@@ -390,7 +390,81 @@ def element_quality():
     save(fig, "element_quality")
 
 
+def image_to_flow():
+    """Two routes from an image to the flow: one hybrid model, or a chain of two models."""
+    vessel = Vessel(n_x=13)
+    straight = vessel.nodes.copy()
+    straight[:, 1] = np.tile(np.linspace(-1.15, 1.15, vessel.shape[1]), vessel.shape[0])
+    rng = np.random.default_rng(1)
+    x, y = np.meshgrid(np.arange(-0.6, 10.6, 0.4) + 0.2, np.arange(-2, 2, 0.4) + 0.2)
+    half_width = 1.15 - 0.55 * np.exp(-(((x - 6.0) / 1.3) ** 2))
+    image = (
+        0.25 + 0.6 * ((np.abs(y) < half_width) & (x > 0) & (x < 10)) + rng.normal(0, 0.05, x.shape)
+    )
+
+    fig = plt.figure(figsize=(9, 4.6))
+    fig.text(0.02, 0.93, "1  One hybrid model", fontsize=12, fontweight="bold", color=INK)
+    fig.text(0.02, 0.47, "2  A chain of two models", fontsize=12, fontweight="bold", color=INK)
+
+    def picture(left, bottom, kind, caption):
+        ax = fig.add_axes((left, bottom, 0.2, 0.2))
+        ax.set_xlim(-0.6, 10.6)
+        ax.set_ylim(-2, 2)
+        ax.axis("off")
+        if kind == "image":
+            ax.imshow(
+                image,
+                cmap="gray",
+                vmin=0,
+                vmax=1,
+                extent=(-0.6, 10.6, -2, 2),
+                origin="lower",
+                aspect="auto",
+            )
+        else:
+            points = straight if kind == "cylinder" else vessel.nodes
+            for a, b in vessel.edges:
+                ax.plot(
+                    *points[[a, b]].T, color=GREY if kind != "mesh" else WALL[2], lw=0.7, zorder=1
+                )
+            if kind == "mesh":
+                ax.scatter(*points.T, s=9, c=WALL[2], zorder=2)
+            else:  # fast in the middle, and in the narrowing
+                across = np.tile(np.linspace(-1, 1, vessel.shape[1]), vessel.shape[0])
+                width = 1.15 - 0.55 * np.exp(-(((points[:, 0] - 6.0) / 1.3) ** 2))
+                ax.scatter(
+                    *points.T,
+                    s=20,
+                    c=(1 - across**2) / width**2,
+                    cmap="magma",
+                    vmin=0,
+                    vmax=3,
+                    zorder=2,
+                )
+        fig.text(left + 0.1, bottom - 0.05, caption, ha="center", fontsize=9, color=INK)
+
+    def step(left, right, y, name):
+        ax = fig.add_axes((left, y - 0.06, right - left, 0.12))
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.axis("off")
+        arrow(ax, np.array([0.05, 0.3]), np.array([0.95, 0.3]), ACCENT, 1.8)
+        ax.text(0.5, 0.62, name, ha="center", fontsize=8.5, color=ACCENT)
+
+    picture(0.02, 0.66, "image", "Image")
+    picture(0.78, 0.66, "cylinder", "Flow, on the template")
+    step(0.24, 0.76, 0.76, "HybridModel, with the flow rate")
+    picture(0.02, 0.2, "image", "Image")
+    picture(0.4, 0.2, "mesh", "Mesh")
+    picture(0.78, 0.2, "vessel", "Flow, in the vessel")
+    step(0.24, 0.38, 0.3, "Better meshes")
+    step(0.62, 0.76, 0.3, "Mesh to CFD")
+    fig.text(0.69, 0.23, "with the flow rate", ha="center", fontsize=7.5, color=ACCENT)
+    save(fig, "image_to_flow")
+
+
 if __name__ == "__main__":
+    image_to_flow()
     image_to_mesh()
     element_quality()
     boundary_condition()

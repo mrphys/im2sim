@@ -18,7 +18,9 @@ import skfem as fem
 from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse import bmat
 from skfem.helpers import ddot, div, dot, grad, mul, sym_grad, trace
-from synthetic_vessels import LENGTH, make_vessel, unit_cylinder
+from synthetic_vessels import LENGTH, STRUCTURES, make_vessel, template_mesh, unit_cylinder
+
+from im2sim.mesh_ops import get_structure_cells, get_structure_ids
 
 logging.getLogger("skfem").setLevel(logging.ERROR)
 
@@ -194,6 +196,36 @@ def run_cfd(points: np.ndarray, radius, flow_rate: float, n_radial: int = 10, n_
 # ----------------------------------------------------------------------------------------
 # Dataset
 # ----------------------------------------------------------------------------------------
+
+
+def inlet_velocity(points: np.ndarray, flow_rate: float) -> np.ndarray:
+    """
+    Velocity (cm/s) at the inlet nodes of a vessel mesh, and zero at all other nodes, shape (N, 3).
+
+    The profile is a parabola, as in the simulation. *Mesh to CFD* explains this function.
+
+    Args:
+        points: Node coordinates in voxels, shape (N, 3), with the nodes of ``template_mesh()``.
+        flow_rate: Flow through the vessel in ml/s.
+    """
+    template = template_mesh()
+    ids = get_structure_ids(template, STRUCTURES)
+    nodes = ids["inlet_index"].numpy()
+    inlet = points[nodes] * MM_PER_VOXEL / 10  # cm
+
+    is_rim = np.isin(nodes, ids["wall_index"].numpy())
+    centre = inlet[is_rim].mean(axis=0)
+    distance = np.linalg.norm(inlet - centre, axis=1)
+    radius = distance[is_rim].mean()
+
+    a, b, c = points[get_structure_cells(template, STRUCTURES)["inlet_cell_index"].numpy()]
+    outwards = np.cross(b - a, c - a).sum(axis=0)
+    speed = 2 * flow_rate / (np.pi * radius**2) * np.clip(1 - (distance / radius) ** 2, 0, None)
+    speed[is_rim] = 0
+
+    velocity = np.zeros((len(points), 3))
+    velocity[nodes] = -speed[:, None] * outwards / np.linalg.norm(outwards)
+    return velocity
 
 
 def simulate_vessel(seed: int, flow_rate: float | None = None) -> pv.UnstructuredGrid:

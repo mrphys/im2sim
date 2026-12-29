@@ -81,8 +81,8 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 0.9 GB
     * - :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`
       - 7 min
-      - 15 min
-      - **22 min**
+      - 11 min
+      - **18 min**
       - 1.2 GB
 
 The times are estimates for running all cells on four CPU cores (AMD Threadripper 3960X), without the time to read. A computer with fewer

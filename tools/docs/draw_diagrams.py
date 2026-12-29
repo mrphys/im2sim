@@ -243,7 +243,46 @@ def message_reach():
     save(fig, "message_reach")
 
 
+def boundary_condition():
+    """The inlet velocity as an input, and how it reaches all nodes."""
+    vessel = Vessel()
+    colours = [INLET, *WALL, OUTLET]
+    centres = np.array([[x, 3.3] for x in np.linspace(0.2, 9.8, 6)])
+    inlet = [vessel.index(0, j) for j in range(vessel.shape[1])]
+
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.78, bottom=0.03, wspace=0.08)
+    for ax in axes:
+        ax.set_xlim(-2.0, 10.7)
+        ax.set_ylim(-1.6, 4.1)
+
+    ax = axes[0]
+    panel(ax, 1, "Input", "A velocity at the inlet, and zero everywhere else.")
+    vessel.draw(ax, [INLET if n in inlet else GREY for n in range(len(vessel.nodes))], size=26)
+    for n in inlet:
+        x, y = vessel.nodes[n]
+        speed = 1.7 * (1 - (y / vessel.nodes[inlet[-1]][1]) ** 2)
+        if speed > 0.01:
+            arrow(ax, (x - speed, y), (x, y), INLET, 2.2, gap=(0, 5))
+    ax.text(-0.1, 1.6, "velocity", color=INLET, ha="center", fontsize=10.5)
+    ax.text(5.6, 1.6, "0", color="#7b8794", ha="center", fontsize=10.5)
+
+    ax = axes[1]
+    panel(ax, 2, "Spread", "The virtual nodes pass it on to every node.")
+    vessel.draw(ax, size=26)
+    ax.scatter(*vessel.nodes[inlet].T, s=26, c=INLET, edgecolors="white", linewidths=0.7, zorder=4)
+    ax.scatter(*centres.T, s=260, c=colours, edgecolors=INK, linewidths=1.3, zorder=5)
+    for n in inlet:
+        ax.plot(*zip(vessel.nodes[n], centres[0], strict=True), color=INLET, lw=1.2, zorder=2)
+    for b in range(1, 6):
+        arrow(ax, centres[0], centres[b], INLET, 1.6, curve=0.3, gap=(10, 10))
+        node = vessel.nodes[vessel.index(3 * b, 2)]
+        arrow(ax, centres[b], node, INLET, 1.6, gap=(10, 5))
+    save(fig, "boundary_condition")
+
+
 if __name__ == "__main__":
+    boundary_condition()
     message_reach()
     mesh_to_graph()
     structvn()

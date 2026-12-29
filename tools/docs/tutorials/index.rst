@@ -64,6 +64,11 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 10 min
       - **10 min**
       - 1.3 GB
+    * - :doc:`Better meshes <better_meshes>`
+      - 1 min
+      - 10 min
+      - **11 min**
+      - 1.3 GB
     * - :doc:`Mesh to graph <mesh_to_graph>`
       - none
       - none
@@ -93,7 +98,7 @@ All notebooks together use about 200 MB of disk space.
 Run on your computer
 ^^^^^^^^^^^^^^^^^^^^
 
-#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials:
+#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials and of *Better meshes*:
 
    .. code-block:: bash
 
@@ -104,7 +109,7 @@ Run on your computer
 #. Download these files to the same folder:
 
    * :download:`synthetic_vessels.py` (all notebooks)
-   * :download:`synthetic_simulations.py` (graph tutorials)
+   * :download:`synthetic_simulations.py` (graph tutorials, and *Better meshes*)
 
 The graph and hybrid tutorials draw 3D meshes. On a Linux server without a display, this may also need ``sudo apt-get install libosmesa6``.
 

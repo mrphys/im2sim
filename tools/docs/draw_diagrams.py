@@ -281,7 +281,118 @@ def boundary_condition():
     save(fig, "boundary_condition")
 
 
+def image_to_mesh():
+    """How a hybrid model moves the nodes of a template onto the vessel in an image."""
+    vessel = Vessel(n_x=13)
+    template = vessel.nodes.copy()
+    template[:, 1] = np.tile(np.linspace(-1.15, 1.15, vessel.shape[1]), vessel.shape[0])
+
+    # The image: a bright vessel on a dark, noisy background
+    rng = np.random.default_rng(1)
+    size = 0.4  # width of a voxel
+    x, y = np.meshgrid(np.arange(-0.8, 10.8, size) + size / 2, np.arange(-2, 2, size) + size / 2)
+    inside = (np.abs(y) < 1.15 - 0.55 * np.exp(-(((x - 6.0) / 1.3) ** 2))) & (x > 0) & (x < 10)
+    image = 0.25 + 0.6 * inside + rng.normal(0, 0.05, x.shape)
+    extent = (-0.8, x.max() + size / 2, -2, 2)
+
+    fig, axes = plt.subplots(2, 2, figsize=(9, 5.2))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.87, bottom=0.02, wspace=0.08, hspace=0.36)
+    axes = axes.ravel()
+
+    def mesh(ax, points, colour, size=24):
+        for a, b in vessel.edges:
+            ax.plot(*points[[a, b]].T, color=colour, lw=0.9, alpha=0.8, zorder=2)
+        ax.scatter(*points.T, s=size, c=colour, edgecolors="white", linewidths=0.6, zorder=3)
+
+    texts = [
+        ("Image features", "The image model gives every voxel a list of features."),
+        ("Template", "The same cylinder is placed in every image."),
+        ("Read", "Every node reads the features where it is."),
+        ("Move", "The graph model predicts how far each node moves."),
+    ]
+    for i, (ax, (title, text)) in enumerate(zip(axes, texts, strict=True)):
+        panel(ax, i + 1, title, text)
+        ax.imshow(
+            image,
+            cmap="gray",
+            vmin=0,
+            vmax=1,
+            extent=extent,
+            origin="lower",
+            alpha=1 if i == 0 else 0.55,
+        )
+        ax.set_xlim(*extent[:2])
+        ax.set_ylim(-2, 2)
+    for ax in axes[1:3]:
+        mesh(ax, template, WALL[2])
+
+    chosen = [vessel.index(i, 4) for i in (2, 5, 7, 8, 10)]
+    for node in chosen:
+        px, py = template[node]
+        corner = (np.floor((px + 0.8) / size) * size - 0.8, np.floor((py + 2) / size) * size - 2)
+        axes[2].add_patch(
+            plt.Rectangle(corner, size, size, fill=False, ec=ACCENT, lw=1.8, zorder=4)
+        )
+        axes[2].scatter(px, py, s=42, c=ACCENT, edgecolors="white", linewidths=0.6, zorder=5)
+
+    mesh(axes[3], vessel.nodes, WALL[2])
+    for i in range(5, 11):
+        for j in (0, vessel.shape[1] - 1):
+            start, end = template[vessel.index(i, j)], vessel.nodes[vessel.index(i, j)]
+            if abs(start[1] - end[1]) > 0.15:
+                arrow(axes[3], start, end, ACCENT, 1.8, gap=(0, 2))
+    save(fig, "image_to_mesh")
+
+
+def element_quality():
+    """How moving one node makes the elements around it stretched, and then inverted."""
+    angles = np.radians(np.arange(0, 360, 60))
+    ring = np.c_[np.cos(angles), np.sin(angles)]
+    texts = [
+        ("Good", "All elements have a similar shape."),
+        ("Stretched", "Some elements are nearly flat."),
+        ("Inverted", "The node has crossed an edge."),
+    ]
+    middles = np.array([[0, 0], [0.52, 0.52], [0.95, 0.95]])
+
+    fig, axes = plt.subplots(1, 3, figsize=(9, 3.4))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.8, bottom=0.02, wspace=0.1)
+    for i, (ax, (title, text), middle) in enumerate(zip(axes, texts, middles, strict=True)):
+        panel(ax, i + 1, title, text)
+        for j in range(6):
+            a, b = ring[j], ring[(j + 1) % 6]
+            area = ((a - middle)[0] * (b - middle)[1] - (a - middle)[1] * (b - middle)[0]) / 2
+            inverted = area < 0
+            colour = ACCENT if inverted else WALL[2]
+            ax.add_patch(
+                plt.Polygon(
+                    [middle, a, b],
+                    fc=colour,
+                    ec=colour,
+                    alpha=0.3,
+                    lw=0,
+                    zorder=3 if inverted else 1,
+                )
+            )
+            ax.plot(
+                *np.array([middle, a, b, middle]).T,
+                color=colour,
+                lw=1.4,
+                zorder=4 if inverted else 2,
+            )
+        ax.scatter(*ring.T, s=45, c=WALL[2], edgecolors="white", linewidths=0.8, zorder=5)
+        ax.scatter(*middle, s=60, c=ACCENT, edgecolors="white", linewidths=0.8, zorder=6)
+        if i:
+            arrow(ax, np.zeros(2), middle, ACCENT, 1.6, gap=(0, 5))
+        ax.set_xlim(-1.5, 1.5)
+        ax.set_ylim(-1.15, 1.15)
+        ax.set_aspect("equal")
+    save(fig, "element_quality")
+
+
 if __name__ == "__main__":
+    image_to_mesh()
+    element_quality()
     boundary_condition()
     message_reach()
     mesh_to_graph()

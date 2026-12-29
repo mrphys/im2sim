@@ -18,7 +18,6 @@ import skfem as fem
 from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse import bmat
 from skfem.helpers import ddot, div, dot, grad, mul, sym_grad, trace
-
 from synthetic_vessels import LENGTH, make_vessel, unit_cylinder
 
 logging.getLogger("skfem").setLevel(logging.ERROR)
@@ -42,13 +41,15 @@ VISCOSITY = 0.004  # Pa s
 # ----------------------------------------------------------------------------------------
 
 
-def run_fem(points: np.ndarray, tets: np.ndarray):
+def run_fem(points: np.ndarray, tets: np.ndarray, inlet=None, outlet=None):
     """
-    Pull the outlet of a vessel along z while the inlet is fixed.
+    Pull the outlet of a vessel while the inlet is fixed.
 
     Args:
-        points: Node coordinates in mm, shape (N, 3). The vessel is along the z axis.
+        points: Node coordinates in mm, shape (N, 3).
         tets: Node ids of the tetrahedra, shape (M, 4).
+        inlet, outlet: Node ids of the two ends. The vessel is pulled along the line between their centres.
+            By default the vessel is along the z axis, and the ends are its lowest and highest nodes.
 
     Returns:
         Displacement in mm, shape (N, 3), and von Mises stress in kPa, shape (N,).
@@ -63,13 +64,18 @@ def run_fem(points: np.ndarray, tets: np.ndarray):
         strain_u, strain_v = sym_grad(u), sym_grad(v)
         return lam * trace(strain_u) * trace(strain_v) + 2 * mu * ddot(strain_u, strain_v)
 
-    # Both ends are prescribed: no movement at the inlet, PULL along z at the outlet
-    z = points[:, 2]
+    # Both ends are prescribed: no movement at the inlet, PULL along the vessel at the outlet
+    if inlet is None or outlet is None:
+        z = points[:, 2]
+        inlet, outlet = np.where(z < z.min() + 1e-6)[0], np.where(z > z.max() - 1e-6)[0]
+        direction = np.array([0.0, 0.0, 1.0])
+    else:
+        direction = points[outlet].mean(axis=0) - points[inlet].mean(axis=0)
+        direction /= np.linalg.norm(direction)
     dofs = basis.nodal_dofs  # (3, N)
-    inlet, outlet = z < z.min() + 1e-6, z > z.max() - 1e-6
     solution = basis.zeros()
-    solution[dofs[2, outlet]] = PULL
-    fixed = dofs[:, inlet | outlet].ravel()
+    solution[dofs[:, outlet]] = PULL * direction[:, None]
+    fixed = dofs[:, np.union1d(inlet, outlet)].ravel()
     solution = fem.solve(*fem.condense(elasticity.assemble(basis), x=solution, D=fixed))
 
     # Stress is constant in each element. Average it to the nodes, weighted by element volume.
@@ -94,9 +100,7 @@ def run_fem(points: np.ndarray, tets: np.ndarray):
 # ----------------------------------------------------------------------------------------
 
 
-def run_cfd(
-    points: np.ndarray, radius, flow_rate: float, n_radial: int = 10, n_axial: int = 120
-):
+def run_cfd(points: np.ndarray, radius, flow_rate: float, n_radial: int = 10, n_axial: int = 120):
     """
     Steady flow through a vessel, with a parabolic velocity profile at the inlet, no slip at the
     wall and zero stress at the outlet.

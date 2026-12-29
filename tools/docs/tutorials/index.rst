@@ -29,7 +29,7 @@ The notebooks
 -------------
 
 Most notebooks train a model, from making the data to checking the results. Every notebook makes the data it needs, so you can start
-with any of them. The exception is :doc:`Image to flow <image_to_flow>`, which uses the networks of two earlier notebooks. If you work in one folder, later notebooks reuse the data of earlier ones.
+with any of them. The exception is :doc:`Image to flow <image_to_flow>`, which uses the network of :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`. If you work in one folder, later notebooks reuse the data of earlier ones.
 
 **The data** is synthetic, so there is nothing to download. Each vessel is a tube with one or two random narrowings or bulges, placed
 on a smooth random background with noise. The graph tutorials also run a simulation for every vessel.
@@ -42,8 +42,7 @@ on a smooth random background with noise. The graph tutorials also run a simulat
 Time and resources
 ^^^^^^^^^^^^^^^^^^
 
-You do not need a GPU. The notebooks use one if PyTorch finds it. :doc:`Build your own hybrid model <custom_hybrid_model>` is a page with
-code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
+You do not need a GPU, but the notebooks use one if PyTorch finds it. We recommend one for :doc:`Image to flow <image_to_flow>`, which trains two larger models.
 
 .. list-table::
     :header-rows: 1
@@ -58,7 +57,7 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - a few seconds
       - none
       - **a few seconds**
-      - to be measured
+      - about 1 GB
     * - :doc:`Image to mask <synthetic_1_im2mask>`
       - none
       - 5 min
@@ -66,19 +65,19 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 1.1 GB
     * - :doc:`Load and prepare your images <load_and_prepare>`
       - none
-      - to be timed
-      - **to be timed**
-      - to be measured
+      - about 5 min
+      - **about 5 min**
+      - about 1 GB
     * - :doc:`Remove noise from an image <remove_noise>`
       - none
-      - to be timed
-      - **to be timed**
-      - to be measured
+      - about 6 min
+      - **about 6 min**
+      - about 1 GB
     * - :doc:`Change the network <change_the_network>`
       - none
-      - to be timed
-      - **to be timed**
-      - to be measured
+      - about 10 min
+      - **about 10 min**
+      - about 1 GB
     * - :doc:`Image to mesh <synthetic_2_im2mesh>`
       - none
       - 10 min
@@ -91,9 +90,9 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 1.3 GB
     * - :doc:`Image to flow <image_to_flow>`
       - 7 min
-      - to be timed
-      - **to be timed**
-      - to be measured
+      - about 1 hour
+      - **about 1 hour** (with a GPU: 10 min)
+      - about 2 GB
     * - :doc:`Mesh to graph <mesh_to_graph>`
       - none
       - none
@@ -114,8 +113,19 @@ code to copy, which runs in a few seconds and only needs ``pip install im2sim``.
       - 11 min
       - **18 min**
       - 1.2 GB
+    * - :doc:`Build your own hybrid model <custom_hybrid_model>`
+      - none
+      - about 2 min
+      - **about 3 min**
+      - about 1 GB
+    * - :doc:`Why does my network fail? <why_does_it_fail>`
+      - none
+      - 2 min
+      - **2 min**
+      - about 1 GB
 
-The times are estimates for running all cells on four CPU cores (AMD Threadripper 3960X), without the time to read. A computer with fewer
+The times are for running all cells on four CPU cores (AMD Threadripper 3960X), without the time to read. We measured most of them. The
+ones with "about" are estimates. A computer with fewer
 or slower cores takes longer. The graph tutorials share their simulations, so each one after the first is about 3 minutes shorter.
 
 All notebooks together use about 200 MB of disk space.

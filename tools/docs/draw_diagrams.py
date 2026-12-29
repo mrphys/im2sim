@@ -393,8 +393,6 @@ def element_quality():
 def image_to_flow():
     """Two routes from an image to the flow: one hybrid model, or a chain of two models."""
     vessel = Vessel(n_x=13)
-    straight = vessel.nodes.copy()
-    straight[:, 1] = np.tile(np.linspace(-1.15, 1.15, vessel.shape[1]), vessel.shape[0])
     rng = np.random.default_rng(1)
     x, y = np.meshgrid(np.arange(-0.6, 10.6, 0.4) + 0.2, np.arange(-2, 2, 0.4) + 0.2)
     half_width = 1.15 - 0.55 * np.exp(-(((x - 6.0) / 1.3) ** 2))
@@ -422,7 +420,7 @@ def image_to_flow():
                 aspect="auto",
             )
         else:
-            points = straight if kind == "cylinder" else vessel.nodes
+            points = vessel.nodes
             for a, b in vessel.edges:
                 ax.plot(
                     *points[[a, b]].T, color=GREY if kind != "mesh" else WALL[2], lw=0.7, zorder=1
@@ -452,12 +450,12 @@ def image_to_flow():
         ax.text(0.5, 0.62, name, ha="center", fontsize=8.5, color=ACCENT)
 
     picture(0.02, 0.66, "image", "Image")
-    picture(0.78, 0.66, "cylinder", "Flow, on the template")
+    picture(0.78, 0.66, "vessel", "Shape and flow, together")
     step(0.24, 0.76, 0.76, "HybridModel, with the flow rate")
     picture(0.02, 0.2, "image", "Image")
     picture(0.4, 0.2, "mesh", "Mesh")
     picture(0.78, 0.2, "vessel", "Flow, in the vessel")
-    step(0.24, 0.38, 0.3, "Better meshes")
+    step(0.24, 0.38, 0.3, "HybridModel")
     step(0.62, 0.76, 0.3, "Mesh to CFD")
     fig.text(0.69, 0.23, "with the flow rate", ha="center", fontsize=7.5, color=ACCENT)
     save(fig, "image_to_flow")
@@ -675,7 +673,63 @@ def remove_noise():
     save(fig, "remove_noise")
 
 
+def landmark_model():
+    """From an image to a latent vector, a graph and landmarks."""
+    image = toy_image(0.06)[0]
+    x = np.linspace(0.1, 9.9, 9)
+    half = 1.15 - 0.55 * np.exp(-(((x - 6.0) / 1.3) ** 2))
+    outline = np.r_[np.c_[x, half], np.c_[x, -half][::-1]]
+    rng = np.random.default_rng(4)
+    first = outline + rng.normal(0, 0.28, outline.shape)
+    fig = plt.figure(figsize=(9, 2.7))
+    texts = [
+        ("Latent vector", "The image, in 32 numbers."),
+        ("Graph", "One node per landmark."),
+        ("Read", "The image, at the nodes."),
+        ("Correct", "The final landmarks."),
+    ]
+    for i, (title, text) in enumerate(texts):
+        left = 0.02 + 0.25 * i
+        fig.text(left, 0.88, f"{i + 1}  {title}", fontsize=12, fontweight="bold", color=INK)
+        fig.text(left, 0.78, text, fontsize=9.5, color="#5d6b78")
+        ax = fig.add_axes((left, 0.2, 0.2, 0.42))
+        ax.axis("off")
+        ax.set_xlim(-0.75, 10.75)
+        ax.set_ylim(-2, 2)
+        shown = {"cmap": "gray", "vmin": 0, "vmax": 1, "origin": "lower", "aspect": "auto"}
+        if i == 0:
+            ax.imshow(image, extent=(-0.75, 6.2, -1.3, 1.3), **shown)
+            ax.set_xlim(-0.75, 10.75)
+            ax.set_ylim(-2, 2)
+            arrow(ax, np.array([6.4, 0]), np.array([8.8, 0]), INK, 1.6, gap=(0, 0))
+            for k, value in enumerate(rng.uniform(0.15, 0.9, 7)):
+                ax.add_patch(
+                    plt.Rectangle(
+                        (9.2, -1.75 + 0.5 * k), 0.9, 0.5, fc=plt.cm.Blues(value), ec=INK, lw=0.7
+                    )
+                )
+            continue
+        if i > 1:
+            ax.imshow(image, extent=(-0.75, 10.75, -2, 2), alpha=0.55, **shown)
+        points = {1: None, 2: first, 3: outline}[i]
+        if points is None:  # the nodes have no position yet
+            angle = np.linspace(0, 2 * np.pi, len(outline), endpoint=False)
+            points = np.c_[5 + 3.2 * np.cos(angle), 1.7 * np.sin(angle)]
+        closed = np.r_[points, points[:1]]
+        colour = {1: WALL[2], 2: ACCENT, 3: INLET}[i]
+        ax.plot(*closed.T, color=colour, lw=1.2)
+        ax.scatter(*points.T, s=20, c=colour, zorder=3)
+    for i in range(3):
+        ax = fig.add_axes((0.222 + 0.25 * i, 0.36, 0.045, 0.1))
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.axis("off")
+        arrow(ax, np.array([0.05, 0.5]), np.array([0.95, 0.5]), INK, 1.6, gap=(0, 0))
+    save(fig, "landmark_model")
+
+
 if __name__ == "__main__":
+    landmark_model()
     unet()
     unet_halfunet()
     image_pipeline()

@@ -18,7 +18,7 @@ have not worked with image or graph networks before.
       - To use extra losses, so that the mesh works in a simulation
       - :class:`~im2sim.graph.InversionLoss`
     * - :doc:`Image to flow <image_to_flow>`
-      - To predict blood flow from an image, with one model and with a chain of two
+      - To predict the shape of a vessel and its blood flow, with one model and with a chain of two
       - :class:`~im2sim.hybrid.HybridModel`, :class:`~im2sim.graph.StructVN`
 
 

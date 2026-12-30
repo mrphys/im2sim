@@ -19,7 +19,7 @@
 from im2sim.configs.core import LayerConfig
 from im2sim.configs.graph_blocks import GraphConvBlockConfig
 from im2sim.configs.simple_gnn import SimpleGNNConfig
-from im2sim.configs.virtual_node import StructVNConfig
+from im2sim.configs.virtual_node import VirtualNodeGNNConfig
 from im2sim.layers.custom_graph_layers import (
     ChannelDropout,
     DefaultGraphNorm,
@@ -37,11 +37,11 @@ from im2sim.layers.virtual_node_layers import (
     GraphContext,
     LocalBlock,
     SparseOps,
-    StructVirtualNode,
+    StructureVirtualNode,
 )
 from im2sim.models.graph_predictor import GraphPredictor
 from im2sim.models.simple_gnn import SimpleGNN
-from im2sim.models.struct_vn import StructVN
+from im2sim.models.virtual_node_gnn import VirtualNodeGNN
 
 __all__ = [
     "ChannelDropout",
@@ -63,7 +63,7 @@ __all__ = [
     "SimpleGNN",
     "SimpleGNNConfig",
     "SparseOps",
-    "StructVirtualNode",
-    "StructVN",
-    "StructVNConfig",
+    "StructureVirtualNode",
+    "VirtualNodeGNN",
+    "VirtualNodeGNNConfig",
 ]

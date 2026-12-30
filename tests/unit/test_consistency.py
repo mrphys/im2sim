@@ -47,8 +47,8 @@ from im2sim.gnn import (
     GraphConvBlockConfig,
     GraphPredictor,
     SimpleGNN,
-    StructVN,
-    StructVNConfig,
+    VirtualNodeGNN,
+    VirtualNodeGNNConfig,
 )
 from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
 
@@ -114,7 +114,8 @@ def test_all_configs_can_be_saved_and_modified():
 
 
 @pytest.mark.parametrize(
-    "cls", [UNet, HalfUNet, ReverseHalfUNet, StructVN, SimpleGNN, ImageConvBlock, GraphConvBlock]
+    "cls",
+    [UNet, HalfUNet, ReverseHalfUNet, VirtualNodeGNN, SimpleGNN, ImageConvBlock, GraphConvBlock],
 )
 def test_models_bring_their_configs(cls):
     side = image_side if cls in public_classes(image_side) else graph_side
@@ -147,7 +148,7 @@ def test_image_and_graph_users_do_not_meet_each_others_concepts(obj, words):
 def test_old_import_paths_say_where_to_go(package):
     old = {
         "models": ("UNet", "im2sim.cnn import UNet"),
-        "configs": ("StructVNConfig", "im2sim.gnn import StructVNConfig"),
+        "configs": ("StructVNConfig", "im2sim.gnn import VirtualNodeGNNConfig"),
         "layers": ("MaskRasterizer", "im2sim.hybrid import MaskRasterizer"),
         "losses": ("FaceNormalLoss", "im2sim.losses import CapAlignmentLoss"),
     }
@@ -256,16 +257,16 @@ def test_out_activation_always_reaches_the_output_block(cls, kwargs):
 # --- Files saved by version 0.1.0 ---
 
 
-def test_struct_vn_config_from_0_1_0():
+def test_virtual_node_gnn_config_from_0_1_0():
     old = {
         "__class__": "StructVNConfig",
         "heads": 2,
         "protocol": "predict",
         "pred_feature_key": "x",
     }
-    assert StructVNConfig.from_dict(old) == StructVNConfig(heads=2)
+    assert VirtualNodeGNNConfig.from_dict(old) == VirtualNodeGNNConfig(heads=2)
     with pytest.warns(UserWarning, match="pred_feature_key"):
-        StructVNConfig.from_dict({**old, "pred_feature_key": "coords"})
+        VirtualNodeGNNConfig.from_dict({**old, "pred_feature_key": "coords"})
 
 
 def test_pipeline_from_0_1_0():
@@ -441,7 +442,7 @@ EXAMPLE_MODULES = [*SIDES, im2sim.data, T]
 # Base classes, internal parts and the operations behind the transforms
 NO_EXAMPLE = {
     *("ConfusionLoss", "Operation", "InvertibleOperation", "FittableOperation"),
-    *("DirectionalBlock", "LocalBlock", "StructVirtualNode", "GraphContext", "SparseOps"),
+    *("DirectionalBlock", "LocalBlock", "StructureVirtualNode", "GraphContext", "SparseOps"),
 }
 
 

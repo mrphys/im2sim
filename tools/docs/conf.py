@@ -21,6 +21,7 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 from os import path
 import inspect
+import os
 import operator
 import packaging.version
 import re
@@ -361,6 +362,9 @@ def process_docstring_text(text):
   # Add links to im2sim objects.
   for match in IM2SIM_OBJECTS_PATTERN.finditer(text):
     object_name = match.group('name')
+    page = os.path.join(os.path.dirname(__file__), 'api_docs', *object_name.split('.'))
+    if not os.path.exists(page + '.rst'):
+      continue  # not a page of its own, e.g. a method or an internal module
     url = get_doc_url(object_name)
 
     pattern = rf"``{object_name}``"

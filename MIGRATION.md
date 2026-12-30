@@ -10,7 +10,7 @@ lists every change that can break or alter existing code, and how to update it.
 | Model | Weights from 0.1.0 |
 | --- | --- |
 | `UNet`, `HalfUNet`, `ReverseHalfUNet` | Give the same results |
-| `StructVN` | Give the same results |
+| `StructVN`, now `VirtualNodeGNN` | Give the same results |
 | Your own models with `GraphConvBlock` | **Load without an error but give different results.** Retrain them, or keep using 0.1.0 for them |
 | `SimpleGraphDecoder`, `StructVNDecoder`, `Im2SimBase`, `Im2SimGen2` | Cannot be used: these classes are replaced. Retrain the new models, or keep using 0.1.0 |
 
@@ -33,7 +33,7 @@ from im2sim.losses import DiceLoss
 | 0.1.0 | Now |
 | --- | --- |
 | U-Nets, `ImageConvBlock`, image layers | `im2sim.cnn` |
-| `StructVN`, `GraphConvBlock`, graph layers | `im2sim.gnn` |
+| `StructVN` (now `VirtualNodeGNN`), `GraphConvBlock`, graph layers | `im2sim.gnn` |
 | `TrilinearProjection`, rasterizers | `im2sim.hybrid` |
 | The config of a model or block | The same place as the model, or `Model.Config` |
 | `im2sim.losses`, `im2sim.data`, `im2sim.transforms`, `im2sim.plot`, `im2sim.mesh_ops`, `im2sim.lab` | Unchanged |
@@ -78,7 +78,8 @@ out_graph = model(image, graph)
 | --- | --- |
 | `Im2SimGen2`, `Im2SimBase` | `HybridModel` |
 | `SimpleGraphDecoder` | `SimpleGNN`, inside a `GraphPredictor` to predict something other than `graph.x` |
-| `StructVNDecoder` | `StructVN`, inside a `GraphPredictor` |
+| `StructVN`, `StructVNConfig` | `VirtualNodeGNN`, `VirtualNodeGNN.Config` |
+| `StructVNDecoder` | `VirtualNodeGNN`, inside a `GraphPredictor` |
 | `SimpleGraphDecoderConfig` | `SimpleGNN.Config`, for `n_blocks` and `block_cfg` only |
 | `pred_feature_key`, `pred_feature_channels` | `predict`, `predict_channels` of `HybridModel` and `GraphPredictor` |
 | `protocol="predict"`, `protocol="update"` | `mode="replace"`, `mode="add"` |
@@ -168,9 +169,10 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 | --- | --- | --- |
 | `feature_key`, `feature_channels` | `attr`, `channels` | `KnnFeatureLoss`, `FeatureRasterizer` |
 | `id_key`, `cell_key`, `face_key` | `id_attr`, `cell_attr`, `face_attr` | `ChamferLoss` and the mesh losses |
-| `structure_keys` | `structure_attrs` | `GraphContext`, and `StructVN` (see below) |
+| `structure_keys` | `structure_attrs` | `GraphContext`, and `VirtualNodeGNN` (see below) |
 | `in_graph` | `graph` | `forward` of graph layers and models |
 | `FaceNormalLoss` | `CapAlignmentLoss` | `im2sim.losses`. Only the name changed |
+| `StructVirtualNode` | `StructureVirtualNode` | `im2sim.gnn`. Only the name changed |
 | `epsilon` | `eps` | overlap losses |
 | `voxel_sizes`, `vox_sizes` | `voxel_size` | rasterizers, `mesh_ops.rasterize` |
 | `im_shape` | `image_shape` | `mesh_ops.rasterize` |
@@ -182,14 +184,14 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 | `rasterise_mesh`, `rasterise_nodes` | `rasterize_mesh`, `rasterize_nodes` | `plot` |
 | `normalise`, `standardise`, `inv_normalise`, `inv_standardise` | `normalize`, `standardize`, `inv_normalize`, `inv_standardize` | `transforms.ops` |
 
-#### `StructVN` structures are in its config
+#### `StructVN` is now `VirtualNodeGNN`, with the structures in its config
 
 ```python
 # 0.1.0
 model = StructVN(32, 4, StructVNConfig(hidden_channels=32), structure_keys=["wall_index", "inlet_index"])
 
 # Now
-model = StructVN(32, 4, StructVN.Config(["wall_index", "inlet_index"], hidden_channels=32))
+model = VirtualNodeGNN(32, 4, VirtualNodeGNN.Config(["wall_index", "inlet_index"], hidden_channels=32))
 ```
 
 A config file saved with 0.1.0 still loads. Add the structures with `cfg.mod(structure_attrs=[...])`. Settings for the

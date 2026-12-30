@@ -125,7 +125,7 @@ What you can do
       :link: tutorials/why_does_it_fail
       :link-type: doc
 
-      Short experiments that show what a network can learn. *Shown: the reach of* ``SimpleGNN`` *(top) and* ``StructVN``.
+      Short experiments that show what a network can learn. *Shown: the reach of* ``SimpleGNN`` *(top) and* ``VirtualNodeGNN``.
       +++
       ``im2sim.lab``
 
@@ -135,12 +135,12 @@ A hybrid model in a few lines
 .. code-block:: python
 
    from im2sim.cnn import UNet
-   from im2sim.gnn import StructVN
+   from im2sim.gnn import VirtualNodeGNN
    from im2sim.hybrid import HybridModel
 
    model = HybridModel(
        image_encoder=UNet.Config(filters=[16, 32, 64]),
-       graph_model=StructVN.Config(structure_attrs=["inlet_index", "wall_index"]),
+       graph_model=VirtualNodeGNN.Config(structure_attrs=["inlet_index", "wall_index"]),
        image_shape=(64, 64, 64),
        input_image_channels=1,
        input_graph_channels=8,

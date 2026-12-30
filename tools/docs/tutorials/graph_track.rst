@@ -1,29 +1,27 @@
 Graph models
 ============
 
-These tutorials only use meshes. Start here if you want to predict values on a mesh, such as the result of a simulation.
+Predicting simulation results on a mesh with the networks in :mod:`im2sim.gnn`. No images are involved. Each tutorial builds on the one before.
 
 .. list-table::
     :header-rows: 1
     :widths: 30 45 25
 
     * - Tutorial
-      - You learn
+      - What it covers
       - im2sim parts
     * - :doc:`Mesh to graph <mesh_to_graph>`
-      - To turn a mesh into nodes, edges and features, and to put several meshes in one batch
+      - Converting a labelled mesh to a graph with structures and node features, and batching
       - :func:`~im2sim.mesh_ops.get_edges`, :func:`~im2sim.mesh_ops.get_structure_ids`
     * - :doc:`Train a graph network <first_graph_network>`
-      - To train on simulations with data loaders and transforms, and what a network of neighbours cannot do
+      - Training on simulation results with scaled targets, and the limits of a network without virtual nodes
       - :class:`~im2sim.gnn.SimpleGNN`, :class:`~im2sim.data.Pipeline`
     * - :doc:`Mesh to FEM <synthetic_3_mesh2fem>`
-      - To predict displacement and stress, and to pass information across the whole mesh
-      - :class:`~im2sim.gnn.StructVN`
+      - Displacement and stress, with one virtual node per structure
+      - :class:`~im2sim.gnn.VirtualNodeGNN`
     * - :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`
-      - To predict velocity and pressure, and to give the network a boundary condition
-      - :class:`~im2sim.gnn.StructVN`
-
-Do them in this order.
+      - Velocity and pressure, with the inlet velocity as an input
+      - :class:`~im2sim.gnn.VirtualNodeGNN`
 
 :doc:`The overview <index>` has the time, resources and files you need.
 

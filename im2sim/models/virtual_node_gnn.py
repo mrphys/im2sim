@@ -21,17 +21,17 @@ import torch_geometric as pyg
 from torch.utils.checkpoint import checkpoint
 
 from im2sim.configs.core import LayerConfig
-from im2sim.configs.virtual_node import StructVNConfig
+from im2sim.configs.virtual_node import VirtualNodeGNNConfig
 from im2sim.layers.virtual_node_layers import (
     GraphContext,
     LocalBlock,
-    StructVirtualNode,
+    StructureVirtualNode,
 )
 from im2sim.models.unet_base import resolve_config
 from im2sim.utils.layer_util import get_activation
 
 
-class StructVN(torch.nn.Module):
+class VirtualNodeGNN(torch.nn.Module):
     """
     Graph network that propagates dense boundary conditions with one virtual node per structure.
 
@@ -53,18 +53,18 @@ class StructVN(torch.nn.Module):
         out_channels (int):
             Number of predicted channels per node.
 
-        cfg (StructVNConfig):
-            Configuration of the network, also available as `StructVN.Config`. It must have
+        cfg (VirtualNodeGNNConfig):
+            Configuration of the network, also available as `VirtualNodeGNN.Config`. It must have
             `structure_attrs`, the graph attributes with the nodes of each structure.
 
     Examples:
 
         .. code-block:: python
 
-            model = StructVN(
+            model = VirtualNodeGNN(
                 in_channels=32,
                 out_channels=4,
-                cfg=StructVN.Config(structure_attrs=["wall_index", "inlet_index", "outlet_index"]),
+                cfg=VirtualNodeGNN.Config(structure_attrs=["wall_index", "inlet_index", "outlet_index"]),
             )
             out_graph = model(graph)  # out_graph.x has shape (N, 4)
 
@@ -72,22 +72,22 @@ class StructVN(torch.nn.Module):
         entry of `cfg.structure_attrs`. Batches of graphs are supported.
     """
 
-    Config = StructVNConfig
+    Config = VirtualNodeGNNConfig
     LayerConfig = LayerConfig
 
     def __init__(
         self,
         in_channels: int,
         out_channels: int,
-        cfg: StructVNConfig,
+        cfg: VirtualNodeGNNConfig,
     ):
         super().__init__()
         cfg = resolve_config(type(self), cfg)
         structure_attrs = cfg.structure_attrs
         if isinstance(structure_attrs, str) or not structure_attrs:
             raise ValueError(
-                "StructVN needs the graph attributes with the nodes of each structure, e.g. "
-                "StructVN.Config(structure_attrs=['wall_index', 'inlet_index']). "
+                "VirtualNodeGNN needs the graph attributes with the nodes of each structure, e.g. "
+                "VirtualNodeGNN.Config(structure_attrs=['wall_index', 'inlet_index']). "
                 f"Got structure_attrs={structure_attrs!r}."
             )
         self.in_channels = in_channels
@@ -110,7 +110,7 @@ class StructVN(torch.nn.Module):
         )
         self.uses_sparse_ops = LocalBlock.uses_sparse_ops(cfg.conv_cfg)
         self.far = torch.nn.ModuleList(
-            StructVirtualNode(c, len(self.structure_attrs), cfg.heads, cfg.activation)
+            StructureVirtualNode(c, len(self.structure_attrs), cfg.heads, cfg.activation)
             for _ in range(cfg.n_blocks)
         )
         self.decode = torch.nn.Sequential(
@@ -135,7 +135,7 @@ class StructVN(torch.nn.Module):
         """
         if graph.coords.shape[-1] != 3:
             raise ValueError(
-                f"StructVN needs 3D coords, got {graph.coords.shape[-1]} columns. For 2D, add a column of zeros."
+                f"VirtualNodeGNN needs 3D coords, got {graph.coords.shape[-1]} columns. For 2D, add a column of zeros."
             )
         ctx = GraphContext(graph, self.structure_attrs)
         h = self.encode(torch.cat([graph.x, ctx.pos_features(self.cfg.n_fourier)], dim=1))

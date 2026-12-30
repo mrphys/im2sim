@@ -31,12 +31,12 @@ from im2sim.models.graph_predictor import (
 from im2sim.models.halfunet import HalfUNet
 from im2sim.models.reverse_halfunet import ReverseHalfUNet
 from im2sim.models.simple_gnn import SimpleGNN
-from im2sim.models.struct_vn import StructVN
 from im2sim.models.unet import UNet
+from im2sim.models.virtual_node_gnn import VirtualNodeGNN
 from im2sim.utils.layer_util import to_per_axis
 
 IMAGE_MODELS = {model.Config: model for model in (UNet, HalfUNet, ReverseHalfUNet)}
-GRAPH_MODELS = {model.Config: model for model in (StructVN, SimpleGNN)}
+GRAPH_MODELS = {model.Config: model for model in (VirtualNodeGNN, SimpleGNN)}
 
 
 def _model_for(cfg: Config, models: dict, argument: str) -> type:
@@ -93,7 +93,7 @@ class HybridModel(torch.nn.Module):
     Args:
         image_encoder (Config | torch.nn.Module): `UNet.Config(...)`, the config of another U-Net, or any module that
             maps an image `(B, C, *image_shape)` to features `(B, C', ...)` at any resolution, or to a list of them.
-        graph_model (Config | torch.nn.Module | list): `StructVN.Config(...)`, `SimpleGNN.Config(...)`, or
+        graph_model (Config | torch.nn.Module | list): `VirtualNodeGNN.Config(...)`, `SimpleGNN.Config(...)`, or
             any module that takes `(graph)` or `(x, edge_index, ...)`, such as those of PyTorch Geometric. Build
             those with `in_channels=-1` to have it worked out.
         image_shape (tuple[int, ...]): Size of the images, with three values, or two for 2D images.

@@ -13,7 +13,7 @@ from im2sim import transforms as T
 from im2sim.cnn import ImageConvBlock, ImageConvBlockConfig, LayerConfig
 from im2sim.data import Pipeline
 from im2sim.data.core import load_pipeline, save_pipeline
-from im2sim.gnn import GraphConvBlockConfig, GraphPredictor, SimpleGNN, StructVN
+from im2sim.gnn import GraphConvBlockConfig, GraphPredictor, SimpleGNN, VirtualNodeGNN
 from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
 from im2sim.lab import graphs
 from im2sim.losses import (
@@ -313,9 +313,9 @@ def test_reserving_a_channel_for_the_rasterizer_raises():
 
 def _decoder(kind, mode="add", conv="GATConv", predict="coords", **kwargs):
     n = 5 if predict == "coords" or mode == "add" else 2
-    if kind == "struct_vn":
-        cfg = StructVN.Config(["wall_index"], 16, n_blocks=1, conv_cfg=LayerConfig(conv))
-        model = StructVN(n, 3, cfg)
+    if kind == "virtual_node_gnn":
+        cfg = VirtualNodeGNN.Config(["wall_index"], 16, n_blocks=1, conv_cfg=LayerConfig(conv))
+        model = VirtualNodeGNN(n, 3, cfg)
     else:
         block_cfg = GraphConvBlockConfig(depth=1, conv_cfg=LayerConfig(conv))
         model = SimpleGNN(n, 3, SimpleGNN.Config(block_cfg=block_cfg))
@@ -332,7 +332,7 @@ def _decoder_graph(n=20, scale=100.0):
 
 
 @pytest.mark.parametrize("mode", ["add", "replace"])
-@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+@pytest.mark.parametrize("kind", ["simple", "virtual_node_gnn"])
 def test_coord_scale_matches_scaling_the_graph_by_hand(kind, mode):
     plain = _decoder(kind, mode, coord_scale=None).eval()
     scaled = _decoder(kind, mode, coord_scale=50.0).eval()
@@ -357,7 +357,7 @@ def test_coord_scale_is_checked():
 
 
 @pytest.mark.parametrize("mode", ["add", "replace"])
-@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+@pytest.mark.parametrize("kind", ["simple", "virtual_node_gnn"])
 def test_coords_are_scaled_per_graph_by_default(kind, mode):
     decoder = _decoder(kind, mode).eval()
     small, large = _decoder_graph(scale=2.0), _decoder_graph(scale=100.0)
@@ -384,7 +384,7 @@ def test_default_coord_scale_handles_zero_coords_and_other_features():
 
 
 @pytest.mark.parametrize("conv", ["GATConv", "SAGEConv", "GCNConv"])
-@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+@pytest.mark.parametrize("kind", ["simple", "virtual_node_gnn"])
 def test_zero_init_starts_at_the_input_graph_and_still_trains(kind, conv):
     torch.manual_seed(0)
     decoder = _decoder(kind, conv=conv, coord_scale=50.0, zero_init=True)
@@ -427,7 +427,7 @@ def test_projection_accepts_half_precision_features(device, dtype):
 
 
 @pytest.mark.parametrize("coord_scale", [None, 50.0, "auto"])
-@pytest.mark.parametrize("kind", ["simple", "struct_vn"])
+@pytest.mark.parametrize("kind", ["simple", "virtual_node_gnn"])
 @pytest.mark.parametrize(("device", "dtype"), AMP)
 def test_decoders_train_under_autocast(device, dtype, kind, coord_scale):
     decoder = _decoder(kind, coord_scale=coord_scale).to(device)

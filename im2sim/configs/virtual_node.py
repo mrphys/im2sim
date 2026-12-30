@@ -22,9 +22,9 @@ from im2sim.configs.core import Config, LayerConfig, register_config
 
 @register_config
 @dataclass
-class StructVNConfig(Config):
+class VirtualNodeGNNConfig(Config):
     """
-    Configuration class for the structure virtual-node network (`im2sim.gnn.StructVN`).
+    Configuration class for the structure virtual-node network (`im2sim.gnn.VirtualNodeGNN`).
 
     The network encodes the node features, then applies `n_blocks` times `n_local` directional
     local layers followed by one virtual-node exchange with a virtual node per mesh structure.
@@ -73,10 +73,10 @@ class StructVNConfig(Config):
 
         .. code-block:: python
 
-            cfg = StructVNConfig(structure_attrs=["wall_index", "inlet_index"], hidden_channels=64)
+            cfg = VirtualNodeGNNConfig(structure_attrs=["wall_index", "inlet_index"], hidden_channels=64)
             gat_cfg = cfg.mod(conv_cfg=LayerConfig(name="GATConv", kwargs={}))
             cfg.save("my_config.json")
-            loaded_cfg = StructVNConfig.load("my_config.json")
+            loaded_cfg = VirtualNodeGNNConfig.load("my_config.json")
     """
 
     structure_attrs: list[str] | None = None

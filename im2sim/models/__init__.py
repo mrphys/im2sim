@@ -26,8 +26,8 @@ __getattr__ = moved_names(
         "Im2SimGen2": "im2sim.hybrid as HybridModel",
         "ReverseHalfUNet": "im2sim.cnn",
         "SimpleGraphDecoder": "im2sim.gnn as SimpleGNN and GraphPredictor",
-        "StructVN": "im2sim.gnn",
-        "StructVNDecoder": "im2sim.gnn as StructVN and GraphPredictor",
+        "StructVN": "im2sim.gnn as VirtualNodeGNN",
+        "StructVNDecoder": "im2sim.gnn as VirtualNodeGNN and GraphPredictor",
         "UNet": "im2sim.cnn",
     },
 )

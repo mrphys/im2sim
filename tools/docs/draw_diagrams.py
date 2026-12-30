@@ -93,8 +93,8 @@ def save(fig, name):
     plt.close(fig)
 
 
-def structvn():
-    """One block of StructVN."""
+def virtual_node_gnn():
+    """One block of VirtualNodeGNN."""
     vessel = Vessel()
     colours = [INLET, *WALL, OUTLET]
     names = ["inlet", "wall 1", "wall 2", "wall 3", "wall 4", "outlet"]
@@ -156,7 +156,7 @@ def structvn():
     ):
         arrow(axes[3], centre, vessel.nodes[node], colour, weight, gap=(10, 6))
     axes[3].scatter(*vessel.nodes[node], s=95, c=ACCENT, edgecolors="white", zorder=6)
-    save(fig, "structvn")
+    save(fig, "virtual_node_gnn")
 
 
 def mesh_to_graph():
@@ -740,4 +740,4 @@ if __name__ == "__main__":
     boundary_condition()
     message_reach()
     mesh_to_graph()
-    structvn()
+    virtual_node_gnn()

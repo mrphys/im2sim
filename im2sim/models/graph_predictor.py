@@ -238,7 +238,7 @@ class GraphPredictor(torch.nn.Module):
             they enter the network, and the prediction is multiplied by it. `"auto"` uses the largest absolute
             coordinate of each graph. `None` uses raw coordinates. Default is `"auto"`.
         zero_init (bool, optional): Start with the output layer at zero, so that `mode="add"` first returns the graph
-            unchanged. The network needs an `output_layer` attribute, as `SimpleGNN` and `StructVN` have.
+            unchanged. The network needs an `output_layer` attribute, as `SimpleGNN` and `VirtualNodeGNN` have.
             By default this is done if any attribute has `mode="add"` and the network has one. Attributes with `"replace"`
             then start at zero.
 

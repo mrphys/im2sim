@@ -1,48 +1,48 @@
 Tutorials
 =========
 
-Start with :doc:`Meet the vessels <meet_the_vessels>`, which shows the data that all tutorials use. The tutorials are in four tracks. Choose the one that fits your work:
+The tutorials show how to use im2sim on one shared set of synthetic vessels. They are in four tracks:
 
 .. list-table::
     :header-rows: 1
     :widths: 22 48 30
 
     * - Track
-      - You want to
-      - Before you start
+      - Task
+      - Builds on
     * - :doc:`Image models <image_track>`
       - Segment or restore images
-      - Nothing
+      - \-
     * - :doc:`Graph models <graph_track>`
-      - Predict values on a mesh, such as the result of a simulation
-      - Nothing
+      - Predict simulation results on a mesh
+      - \-
     * - :doc:`Hybrid models <hybrid_track>`
-      - Predict a mesh, or values on it, from an image
-      - The basics of both tracks above
+      - Predict a mesh, or simulation results, from an image
+      - Image and graph models
     * - :doc:`Advanced <advanced_track>`
-      - Build your own kind of model
-      - The hybrid track
+      - Build your own models, and test graph networks
+      - Hybrid models
 
-You should know how to train a model in PyTorch. You do not need to know about graph networks or simulation.
+They assume that you can train a model in PyTorch. Graph network terms are explained where they first appear.
+:doc:`Meet the vessels <meet_the_vessels>` shows the data.
 
 The notebooks
 -------------
 
-Most notebooks train a model, from making the data to checking the results. Every notebook makes the data it needs, so you can start
-with any of them. The exception is :doc:`Image to flow <image_to_flow>`, which uses the network of :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`. If you work in one folder, later notebooks reuse the data of earlier ones.
+Every notebook creates its own data, so you can start with any of them. The exception is :doc:`Image to flow <image_to_flow>`, which uses the network of :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`. If you work in one folder, later notebooks reuse the data of earlier ones.
 
-**The data** is synthetic, so there is nothing to download. Each vessel is a tube with one or two random narrowings or bulges, placed
-on a smooth random background with noise. The graph tutorials also run a simulation for every vessel.
+**The data** is synthetic: 3D images of tubes with random narrowings or bulges, with their masks, meshes and simulation results.
+There is nothing to download.
 
 .. note::
 
-    These are small models for teaching, which train in minutes. They show how to use im2sim, not the best accuracy it can reach. They
-    are not suitable for research conclusions or clinical use.
+    The models are small so that they train in minutes. They show how to use im2sim, not the best accuracy it can reach, and are not
+    for research conclusions or clinical use.
 
 Time and resources
 ^^^^^^^^^^^^^^^^^^
 
-You do not need a GPU, but the notebooks use one if PyTorch finds it. We recommend one for :doc:`Image to flow <image_to_flow>`, which trains two larger models.
+The notebooks run on a CPU, and use a GPU if PyTorch finds one. We recommend a GPU for :doc:`Image to flow <image_to_flow>`, which trains two larger models.
 
 .. list-table::
     :header-rows: 1
@@ -124,16 +124,15 @@ You do not need a GPU, but the notebooks use one if PyTorch finds it. We recomme
       - **2 min**
       - about 1 GB
 
-The times are for running all cells on four CPU cores (AMD Threadripper 3960X), without the time to read. We measured most of them. The
-ones with "about" are estimates. A computer with fewer
-or slower cores takes longer. The graph tutorials share their simulations, so each one after the first is about 3 minutes shorter.
+The times are for running all cells on four CPU cores (AMD Threadripper 3960X). Those with "about" are estimates, and the others are
+measured. The graph tutorials share their simulations, so each one after the first is about 3 minutes shorter.
 
 All notebooks together use about 200 MB of disk space.
 
 Run on your computer
 ^^^^^^^^^^^^^^^^^^^^
 
-#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations of the graph tutorials of *Meet the vessels*, *Better meshes* and *Image to flow*:
+#. Install im2sim with its mesh tools, and Jupyter. scikit-fem runs the simulations in *Meet the vessels*, the graph tutorials, *Better meshes* and *Image to flow*:
 
    .. code-block:: bash
 
@@ -151,5 +150,5 @@ The graph and hybrid tutorials draw 3D meshes. On a Linux server without a displ
 Run in Google Colab
 ^^^^^^^^^^^^^^^^^^^
 
-Colab runs notebooks in your browser. Open a tutorial, click the rocket icon at the top of the page and choose **Colab**. The first code
+Open a tutorial, click the rocket icon at the top of the page and choose **Colab**. The first code
 cell installs im2sim and downloads the files. To use a GPU, choose **Runtime > Change runtime type**.

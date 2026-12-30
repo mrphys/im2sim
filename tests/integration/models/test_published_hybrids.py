@@ -5,7 +5,7 @@ import torch
 from torch_geometric.data import Batch, Data
 
 from im2sim.cnn import HalfUNet, ImageConvBlock, UNet
-from im2sim.gnn import GraphConvBlock, GraphPredictor, LayerConfig, SimpleGNN, StructVN
+from im2sim.gnn import GraphConvBlock, GraphPredictor, LayerConfig, SimpleGNN, VirtualNodeGNN
 from im2sim.hybrid import (
     FeatureRasterizer,
     HybridGNet,
@@ -131,14 +131,14 @@ def test_hidden_features_are_passed_on_as_they_are(image, graph):
 
 @pytest.mark.parametrize("n_iters", [1, 2])
 @pytest.mark.parametrize("input_graph_channels", [0, 4])
-@pytest.mark.parametrize("graph_model", ["simple", "struct_vn", "own"])
+@pytest.mark.parametrize("graph_model", ["simple", "virtual_node_gnn", "own"])
 def test_hidden_node_channels(graph_model, input_graph_channels, n_iters, image, graph):
     import torch_geometric.nn as gnn
 
     graph.wall_index = torch.arange(6)
     graph_models = {
         "simple": None,
-        "struct_vn": StructVN.Config(["wall_index"], 8, n_blocks=1),
+        "virtual_node_gnn": VirtualNodeGNN.Config(["wall_index"], 8, n_blocks=1),
         "own": [gnn.GCN(-1, 8, num_layers=2, out_channels=3) for _ in range(2)],
     }
     if input_graph_channels == 0:

@@ -21,7 +21,7 @@ import torch_geometric.nn as gnn
 from torch_geometric.data import Batch, Data
 
 from im2sim.cnn import HalfUNet, ReverseHalfUNet, UNet
-from im2sim.gnn import SimpleGNN, StructVN
+from im2sim.gnn import SimpleGNN, VirtualNodeGNN
 from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, sample_image
 
 SHAPE = (16, 16, 16)
@@ -67,7 +67,7 @@ IMAGE_MODELS = {
 }
 GRAPH_MODELS = {
     "simple": lambda: SimpleGNN.Config(),
-    "struct_vn": lambda: StructVN.Config(["wall_index"], 8, n_blocks=1),
+    "virtual_node_gnn": lambda: VirtualNodeGNN.Config(["wall_index"], 8, n_blocks=1),
     "pyg_gcn": lambda: gnn.GCN(-1, 8, num_layers=2, out_channels=3),
     "pyg_gat": lambda: gnn.GAT(-1, 8, num_layers=2, out_channels=3),
 }
@@ -248,7 +248,7 @@ def test_wrong_inputs_are_explained(size, change, match, graph):
         ({"graph_model": gnn.GCN(4, 8, 2, out_channels=2)}, ValueError, "it gets 8 channels"),
         ({"graph_model": gnn.GCN(-1, 8, 2, out_channels=5)}, ValueError, "out_channels=5"),
         ({"graph_model": torch.nn.Linear(8, 2)}, ValueError, "Cannot tell how to call"),
-        ({"graph_model": UNet.Config()}, TypeError, "StructVN.Config"),
+        ({"graph_model": UNet.Config()}, TypeError, "VirtualNodeGNN.Config"),
         ({"image_encoder": SimpleGNN.Config()}, TypeError, "UNet.Config"),
         ({"image_encoder": UNet}, TypeError, "an instance, not the class"),
         ({"image_encoder": torch.nn.Conv3d(2, 4, 1)}, ValueError, "it gets 1 channels"),

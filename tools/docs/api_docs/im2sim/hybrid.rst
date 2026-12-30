@@ -89,7 +89,7 @@ Each part is a config, or a PyTorch module:
       - ``UNet.Config``, ``HalfUNet.Config``, ``ReverseHalfUNet.Config``
       - takes an image, and returns features ``[B, C, ...]`` of any resolution, or a list of them
     * - ``graph_model``
-      - ``SimpleGNN.Config``, ``StructVN.Config``
+      - ``SimpleGNN.Config``, ``VirtualNodeGNN.Config``
       - takes ``(graph)`` or ``(x, edge_index, ...)``, and returns a graph or a tensor ``[N, C]``
 
 To change a part, change that line. This uses a small network of your own and one from PyTorch Geometric:

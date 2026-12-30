@@ -27,7 +27,7 @@ __getattr__ = moved_names(
         "LayerConfig": "im2sim.cnn or im2sim.gnn",
         "ReverseHalfUNetConfig": "im2sim.cnn",
         "SimpleGraphDecoderConfig": "im2sim.gnn as SimpleGNNConfig",
-        "StructVNConfig": "im2sim.gnn",
+        "StructVNConfig": "im2sim.gnn as VirtualNodeGNNConfig",
         "UNetConfig": "im2sim.cnn",
     },
 )

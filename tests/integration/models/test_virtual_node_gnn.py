@@ -2,14 +2,14 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.gnn import LayerConfig, StructVN, StructVNConfig
+from im2sim.gnn import LayerConfig, VirtualNodeGNN, VirtualNodeGNNConfig
 from im2sim.lab import ModelAdapter, jacobian_reach, tube_graph
 
 KEYS = ["wall_index", "cap_1_index", "cap_2_index"]
 
 
 def small_cfg(structure_attrs=KEYS, **kwargs):
-    return StructVNConfig(
+    return VirtualNodeGNNConfig(
         structure_attrs=structure_attrs,
         hidden_channels=8,
         n_blocks=2,
@@ -33,14 +33,14 @@ def mesh(seed=0, in_channels=5):
 
 
 # ---------------------------------------------------------------------------
-# StructVN
+# VirtualNodeGNN
 # ---------------------------------------------------------------------------
 
 
 def test_forward_shape_and_input_untouched():
     graph = mesh()
     x = graph.x.clone()
-    model = StructVN(5, 3, small_cfg())
+    model = VirtualNodeGNN(5, 3, small_cfg())
     out = model(graph)
     assert out.x.shape == (graph.num_nodes, 3)
     assert torch.equal(graph.x, x)
@@ -49,7 +49,7 @@ def test_forward_shape_and_input_untouched():
 
 def test_batch_matches_single_graphs():
     graphs = [mesh(0), mesh(1)]
-    model = StructVN(5, 3, small_cfg()).eval()
+    model = VirtualNodeGNN(5, 3, small_cfg()).eval()
     with torch.no_grad():
         out = model(pyg.data.Batch.from_data_list(graphs)).x
         expected = torch.cat([model(g).x for g in graphs])
@@ -60,22 +60,22 @@ def test_translation_invariant():
     graph = mesh()
     shifted = graph.clone()
     shifted.coords = shifted.coords + 5.0
-    model = StructVN(5, 3, small_cfg()).eval()
+    model = VirtualNodeGNN(5, 3, small_cfg()).eval()
     with torch.no_grad():
         assert torch.allclose(model(graph).x, model(shifted).x, atol=1e-4)
 
 
 @pytest.mark.parametrize("n_structures", [1, 2])
 def test_structure_keys_set_the_number_of_virtual_nodes(n_structures):
-    model = StructVN(5, 3, small_cfg(KEYS[:n_structures]))
+    model = VirtualNodeGNN(5, 3, small_cfg(KEYS[:n_structures]))
     assert all(vn.n_structures == n_structures for vn in model.far)
     assert model(mesh()).x.shape[1] == 3
 
 
 def test_checkpointing_does_not_change_outputs_or_gradients():
     graph = mesh()
-    a = StructVN(5, 3, small_cfg(checkpointing=True)).train()
-    b = StructVN(5, 3, small_cfg(checkpointing=False)).train()
+    a = VirtualNodeGNN(5, 3, small_cfg(checkpointing=True)).train()
+    b = VirtualNodeGNN(5, 3, small_cfg(checkpointing=False)).train()
     b.load_state_dict(a.state_dict())
     for model in (a, b):
         model(graph).x.pow(2).mean().backward()
@@ -85,7 +85,7 @@ def test_checkpointing_does_not_change_outputs_or_gradients():
 
 def test_state_dict_roundtrip():
     graph = mesh()
-    a, b = StructVN(5, 3, small_cfg()).eval(), StructVN(5, 3, small_cfg()).eval()
+    a, b = VirtualNodeGNN(5, 3, small_cfg()).eval(), VirtualNodeGNN(5, 3, small_cfg()).eval()
     b.load_state_dict(a.state_dict())
     with torch.no_grad():
         assert torch.equal(a(graph).x, b(graph).x)
@@ -107,7 +107,7 @@ GAT = LayerConfig(name="GATConv", kwargs={"heads": 2, "concat": False})
 @pytest.mark.parametrize("checkpointing", [False, True])
 def test_conv_cfg_selects_the_local_convolution(conv_cfg, checkpointing):
     graph = mesh()
-    model = StructVN(5, 3, small_cfg(conv_cfg=conv_cfg, checkpointing=checkpointing)).train()
+    model = VirtualNodeGNN(5, 3, small_cfg(conv_cfg=conv_cfg, checkpointing=checkpointing)).train()
     assert all(type(b.mix).__name__ == conv_cfg.name for local in model.local for b in local)
     out = model(graph)
     assert out.x.shape == (graph.num_nodes, 3)
@@ -116,13 +116,13 @@ def test_conv_cfg_selects_the_local_convolution(conv_cfg, checkpointing):
 
 
 def test_default_conv_is_gat():
-    model = StructVN(5, 3, small_cfg())
+    model = VirtualNodeGNN(5, 3, small_cfg())
     assert small_cfg().conv_cfg.name == "GATConv"
     assert not model.uses_sparse_ops
 
 
 def test_directional_conv_keeps_the_state_dict_keys():
-    model = StructVN(5, 3, small_cfg(conv_cfg=LayerConfig(name="DirectionalConv", kwargs={})))
+    model = VirtualNodeGNN(5, 3, small_cfg(conv_cfg=LayerConfig(name="DirectionalConv", kwargs={})))
     assert model.uses_sparse_ops
     assert "local.0.0.mix.weight" in model.state_dict()
     assert "local.0.0.norm.weight" in model.state_dict()
@@ -130,19 +130,19 @@ def test_directional_conv_keeps_the_state_dict_keys():
 
 def test_unknown_conv_raises():
     with pytest.raises(ValueError, match="not found"):
-        StructVN(5, 3, small_cfg(conv_cfg=LayerConfig(name="NotAConv", kwargs={})))
+        VirtualNodeGNN(5, 3, small_cfg(conv_cfg=LayerConfig(name="NotAConv", kwargs={})))
 
 
 def test_config_save_and_load(tmp_path):
     cfg = small_cfg(conv_cfg=GAT)
     cfg.save(tmp_path / "cfg.json")
-    assert StructVNConfig.load(tmp_path / "cfg.json") == cfg
+    assert VirtualNodeGNNConfig.load(tmp_path / "cfg.json") == cfg
 
 
 def test_lab_sees_global_coupling_through_the_virtual_nodes():
     """The lab probe of untrained models: every node is coupled to every other node."""
     graph = mesh(in_channels=1)
-    adapter = ModelAdapter(StructVN(1, 1, small_cfg()))
+    adapter = ModelAdapter(VirtualNodeGNN(1, 1, small_cfg()))
     assert adapter.kind == "graph"
     result = jacobian_reach(adapter, graph, centre=20)
     assert result.scalars["global_coupling"] > 0
@@ -152,4 +152,4 @@ def test_lab_sees_global_coupling_through_the_virtual_nodes():
 @pytest.mark.parametrize("keys", [None, [], "wall_index"])
 def test_structure_attrs_must_be_a_non_empty_sequence_of_names(keys):
     with pytest.raises(ValueError, match="structure_attrs"):
-        StructVN(5, 3, small_cfg(structure_attrs=keys))
+        VirtualNodeGNN(5, 3, small_cfg(structure_attrs=keys))

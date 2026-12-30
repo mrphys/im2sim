@@ -1,22 +1,21 @@
 Advanced
 ========
 
-These tutorials are for building models that im2sim does not have yet, and for finding out why a model does not work.
+Building your own models from im2sim parts, and testing graph networks before training.
 
 .. list-table::
     :header-rows: 1
     :widths: 30 45 25
 
     * - Tutorial
-      - You learn
+      - What it covers
       - im2sim parts
     * - :doc:`Build your own hybrid model <custom_hybrid_model>`
-      - When a setting of ``HybridModel`` is enough, and how to build and train a new model when it is not
+      - A model that creates its own graph, with a config that can be saved and loaded
       - :func:`~im2sim.hybrid.sample_image`, :class:`~im2sim.gnn.GraphConvBlock`
     * - :doc:`Test a graph network with im2sim.lab <why_does_it_fail>`
-      - To test how far a graph network can see, before you train it
+      - Experiments on how far information travels through a graph network, without a dataset
       - :mod:`im2sim.lab`
-
 
 :doc:`The overview <index>` has the time, resources and files you need.
 

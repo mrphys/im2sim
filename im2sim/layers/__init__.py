@@ -44,7 +44,7 @@ __getattr__ = moved_names(
         "NodeDropout": "im2sim.gnn",
         "SparseOps": "im2sim.gnn",
         "SqueezeExcite": "im2sim.cnn",
-        "StructVirtualNode": "im2sim.gnn",
+        "StructVirtualNode": "im2sim.gnn as StructureVirtualNode",
         "TrilinearProjection": "im2sim.hybrid",
     },
 )

@@ -15,7 +15,8 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
   configs or PyTorch modules, and works out the channels between them. Models trained with 0.1.0 need retraining.
 - **Breaking:** `SimpleGNN` and `GraphPredictor` replace `SimpleGraphDecoder` and `StructVNDecoder`. What is predicted is set by
   `predict` and `mode` instead of `pred_feature_key` and `protocol`.
-- **Breaking:** the structures of `StructVN` are set in its config, `structure_attrs`.
+- **Breaking:** `VirtualNodeGNN` is the new name of `StructVN`, and `StructureVirtualNode` of the layer `StructVirtualNode`.
+  The structures are set in the config, `structure_attrs`. Weights and configs saved with 0.1.0 still load.
 - **Results change:** the network no longer gets the values that a graph already holds in the attribute it should
   predict, which in training could be the target.
 - **Results change:** U-Nets return the size of the input for every image size. They pad inside and crop the output.

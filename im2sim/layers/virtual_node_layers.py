@@ -19,7 +19,7 @@ Lightweight layers for propagating dense boundary conditions across a mesh.
 
 The layers avoid ``[E, C]`` edge tensors: neighbourhood terms come from one sparse matmul
 (:class:`SparseOps`) and the virtual nodes are reached by pooling and cross-attention
-(:class:`StructVirtualNode`). Everything derived from a graph's structure is built once per
+(:class:`StructureVirtualNode`). Everything derived from a graph's structure is built once per
 forward pass in a :class:`GraphContext` and shared by all layers.
 """
 
@@ -292,7 +292,7 @@ class LocalBlock(torch.nn.Module):
         return h + self.out(self.act(self.norm(mixed)))
 
 
-class StructVirtualNode(torch.nn.Module):
+class StructureVirtualNode(torch.nn.Module):
     """
     Nodes -> one virtual node (VN) per mesh structure -> nodes.
 

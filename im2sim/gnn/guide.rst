@@ -1,6 +1,6 @@
 Everything for models that work on graphs and meshes: networks, their configs, layers and losses. Graphs are
 ``torch_geometric.data.Data`` objects with node features in ``graph.x`` and edges in ``graph.edge_index``. Mesh losses
-and :class:`StructVN` also need the position of every node, in ``graph.coords``.
+and :class:`VirtualNodeGNN` also need the position of every node, in ``graph.coords``.
 
 .. code-block:: python
 
@@ -18,23 +18,23 @@ Choosing a network
 ------------------
 
 * :class:`SimpleGNN` is a stack of graph convolutions. Information moves one edge per layer.
-* :class:`StructVN` also has one virtual node for each structure of a mesh, such as the wall or the inlet, so
+* :class:`VirtualNodeGNN` also has one virtual node for each structure of a mesh, such as the wall or the inlet, so
   that information crosses the whole mesh in a few layers. Name the graph attributes that hold the nodes of each
   structure:
 
 .. code-block:: python
 
-    from im2sim.gnn import StructVN
+    from im2sim.gnn import VirtualNodeGNN
 
-    cfg = StructVN.Config(structure_attrs=["wall_index", "inlet_index"], hidden_channels=32)
-    model = StructVN(in_channels=32, out_channels=4, cfg=cfg)
+    cfg = VirtualNodeGNN.Config(structure_attrs=["wall_index", "inlet_index"], hidden_channels=32)
+    model = VirtualNodeGNN(in_channels=32, out_channels=4, cfg=cfg)
 
 Attributes with node indices need ``index`` in their name, so that they stay correct when graphs are batched.
 :doc:`mesh_ops` creates them for you.
 
 .. warning::
 
-    :class:`StructVN` can stop learning if the learning rate is too high. The loss then stays at the same value from an early
+    :class:`VirtualNodeGNN` can stop learning if the learning rate is too high. The loss then stays at the same value from an early
     epoch on, because the output layer gets only zeros. Start with a learning rate of ``1e-3``, also as the peak of a
     schedule. In our tests, some runs with ``2e-3`` got stuck. If yours does, lower the learning rate and start again:
     training further does not help.
@@ -93,7 +93,7 @@ The selection limits only what is written. The network still runs on every node.
 **Moving the nodes.** With ``predict="coords"``, the coordinates are an input of the network. They can be much larger
 than the other features, so by default they are divided by the largest absolute coordinate of each graph, and the
 prediction is scaled back. ``coord_scale`` changes this. With ``mode="add"`` the output layer of :class:`SimpleGNN` and
-:class:`StructVN` starts at zero, so that training begins exactly at the input mesh. ``zero_init=False`` switches this off.
+:class:`VirtualNodeGNN` starts at zero, so that training begins exactly at the input mesh. ``zero_init=False`` switches this off.
 
 **Several attributes.** Use a dictionary with their channels instead of ``out_channels``:
 
@@ -174,6 +174,6 @@ Save the weights with ``state_dict`` and the architecture with the config:
     torch.save(model.state_dict(), "gnn.pt")
     cfg.save("gnn.json")
 
-    cfg = StructVN.Config.load("gnn.json")
-    model = StructVN(in_channels=32, out_channels=4, cfg=cfg)
+    cfg = VirtualNodeGNN.Config.load("gnn.json")
+    model = VirtualNodeGNN(in_channels=32, out_channels=4, cfg=cfg)
     model.load_state_dict(torch.load("gnn.pt"))

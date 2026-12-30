@@ -103,6 +103,11 @@ Importing a name from `models`, `layers` or `configs` directly (`from im2sim.mod
 4. Add integration test in `tests/integration/models/`
 5. Document expected input/output shapes
 
+### Documentation versions
+The website has one folder per release and `dev` for main, with a menu to choose. `tools/docs/docs_versions.py` explains how, and
+`.github/workflows/docs.yml` runs it. Releases are added by `release.yml`. In tutorials, link to files and installs with `main`:
+the build of a release replaces it with the tag.
+
 ### Adding a loss
 1. Create it in `im2sim/losses/`, called as `loss(y_true, y_pred)`, and export it from `im2sim.losses`
 2. Add it to `LOSS_PAGES` in `tools/docs/create_documents.py`, and to the guide of that page

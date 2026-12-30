@@ -56,6 +56,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Added
 
+- The documentation website keeps one copy for each release and one for the main branch, with a menu to choose the version.
 - `inplace=False` for config presets, to get a changed copy.
 - Configs come with the models: `UNet.Config`, `UNet.BlockConfig`, `UNet.LayerConfig`. The config is optional.
 - `return_levels=True` for the U-Nets, to get the features of every level.

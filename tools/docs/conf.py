@@ -425,3 +425,8 @@ def setup(app):
   app.connect('source-read', use_local_images)
   app.add_css_file('custom.css')
   app.connect('autodoc-process-docstring', process_docstring)
+
+
+import docs_versions
+
+docs_versions.configure(globals())

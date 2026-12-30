@@ -13,7 +13,7 @@ These tutorials only use meshes. Start here if you want to predict values on a m
     * - :doc:`Mesh to graph <mesh_to_graph>`
       - To turn a mesh into nodes, edges and features, and to put several meshes in one batch
       - :func:`~im2sim.mesh_ops.get_edges`, :func:`~im2sim.mesh_ops.get_structure_ids`
-    * - :doc:`Your first graph network <first_graph_network>`
+    * - :doc:`Train a graph network <first_graph_network>`
       - To train on simulations with data loaders and transforms, and what a network of neighbours cannot do
       - :class:`~im2sim.gnn.SimpleGNN`, :class:`~im2sim.data.Pipeline`
     * - :doc:`Mesh to FEM <synthetic_3_mesh2fem>`
@@ -31,6 +31,6 @@ Do them in this order.
    :hidden:
 
    Mesh to graph <mesh_to_graph>
-   Your first graph network <first_graph_network>
+   Train a graph network <first_graph_network>
    Mesh to FEM <synthetic_3_mesh2fem>
    Mesh to CFD <synthetic_4_mesh2cfd>

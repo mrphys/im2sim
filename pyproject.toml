@@ -70,7 +70,8 @@ docs = [
     "myst-nb",
     "myst-parser",
     "sphinx-book-theme",
-    "sphinx-copybutton"
+    "sphinx-copybutton",
+    "sphinx-design"
 ]
 
 mesh = [

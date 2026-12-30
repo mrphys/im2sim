@@ -63,7 +63,7 @@ You do not need a GPU, but the notebooks use one if PyTorch finds it. We recomme
       - 5 min
       - **5 min**
       - 1.1 GB
-    * - :doc:`Load and prepare your images <load_and_prepare>`
+    * - :doc:`Datasets and transforms <load_and_prepare>`
       - none
       - about 5 min
       - **about 5 min**
@@ -98,7 +98,7 @@ You do not need a GPU, but the notebooks use one if PyTorch finds it. We recomme
       - none
       - **a few seconds**
       - 0.6 GB
-    * - :doc:`Your first graph network <first_graph_network>`
+    * - :doc:`Train a graph network <first_graph_network>`
       - 3 min
       - 5 min
       - **8 min**
@@ -118,7 +118,7 @@ You do not need a GPU, but the notebooks use one if PyTorch finds it. We recomme
       - about 2 min
       - **about 3 min**
       - about 1 GB
-    * - :doc:`Why does my network fail? <why_does_it_fail>`
+    * - :doc:`Test a graph network with im2sim.lab <why_does_it_fail>`
       - none
       - 2 min
       - **2 min**

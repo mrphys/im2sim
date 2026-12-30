@@ -13,7 +13,7 @@ These tutorials only use images. Start here if you want to segment or restore im
     * - :doc:`Image to mask <synthetic_1_im2mask>`
       - To segment a vessel in a 3D image, and to check the result against a simple method
       - :class:`~im2sim.cnn.UNet`, :class:`~im2sim.losses.DiceLoss`
-    * - :doc:`Load and prepare your images <load_and_prepare>`
+    * - :doc:`Datasets and transforms <load_and_prepare>`
       - To load your own images, scale them, and add random changes, so that a network also works on another scanner
       - :class:`~im2sim.data.Dataset`, :class:`~im2sim.data.Pipeline`
     * - :doc:`Remove noise from an image <remove_noise>`
@@ -30,6 +30,6 @@ These tutorials only use images. Start here if you want to segment or restore im
    :hidden:
 
    Image to mask <synthetic_1_im2mask>
-   Load and prepare your images <load_and_prepare>
+   Datasets and transforms <load_and_prepare>
    Remove noise from an image <remove_noise>
    Change the network <change_the_network>

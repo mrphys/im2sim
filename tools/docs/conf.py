@@ -71,7 +71,8 @@ extensions = [
   'sphinx.ext.autosectionlabel',
   'myst_nb',
   'sphinx_sitemap',
-  'sphinx_copybutton'
+  'sphinx_copybutton',
+  'sphinx_design'
 ]
 
 # Add any paths that contain templates here, relative to this directory.

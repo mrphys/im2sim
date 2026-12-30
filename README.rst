@@ -6,7 +6,30 @@ IM2SIM
 https://mrphys.github.io/im2sim/
 
 
-.. start-intro
+.. start-badges
+
+.. image:: https://img.shields.io/pypi/v/im2sim
+   :target: https://pypi.org/project/im2sim/
+   :alt: PyPI version
+
+.. image:: https://img.shields.io/pypi/pyversions/im2sim
+   :target: https://pypi.org/project/im2sim/
+   :alt: Python versions
+
+.. image:: https://img.shields.io/pypi/l/im2sim
+   :target: https://github.com/mrphys/im2sim/blob/main/LICENSE
+   :alt: Licence
+
+.. image:: https://img.shields.io/github/actions/workflow/status/mrphys/im2sim/build_package.yml?branch=main&label=tests
+   :target: https://github.com/mrphys/im2sim/actions/workflows/build_package.yml
+   :alt: Tests
+
+.. end-badges
+
+.. image:: https://raw.githubusercontent.com/mrphys/im2sim/main/tools/docs/landing/image_to_simulation.png
+   :alt: An image of a synthetic vessel, and the mask, mesh and blood flow that im2sim networks predict from it
+
+*One synthetic test vessel. The mask, mesh and flow are predictions of the small networks from the tutorials.*
 
 `im2sim` is a library designed to simplify the development of ML-accelerated
 digital twins based on medical images.
@@ -65,5 +88,3 @@ To install the latest development version from GitHub, run:
 .. code-block:: bash
 
    pip install git+https://github.com/mrphys/im2sim.git
-
-.. end-intro

@@ -70,8 +70,8 @@ Available transforms
       - ``sign(x) · |x|^exp``, which compresses a wide range
       - none
       - yes
-    * - ``RandomFlip``
-      - the images, flipped along random axes
+    * - ``Random...``
+      - a random change of the sample, see :ref:`random-changes`
       - none
       - no
 
@@ -119,23 +119,143 @@ already-scaled values:
 ``PowerScaling`` adds a small ``eps`` to ``|x|``, so the round trip is close to, but not exactly,
 the original values.
 
+.. _random-changes:
+
 Random changes for training
 ---------------------------
 
-``RandomFlip`` shows the network a different version of an image each time (augmentation). All its ``keys`` are flipped
-**together**, so an image and its mask still fit:
+These transforms show the network a different version of each sample every time (augmentation). Use them for the training
+set only:
 
 .. code-block:: python
 
-    from im2sim.transforms import RandomFlip
+    from im2sim.data import Dataset, Pipeline
+    from im2sim.transforms import RandomAffine, RandomGamma, RandomNoise
 
-    flip = RandomFlip(keys=["image", "mask"])
+    augment = Pipeline([
+        RandomAffine(["image", "mask"], mask_keys=["mask"], rotation=15, p=0.7),
+        RandomGamma(keys=["image"]),
+        RandomNoise(keys=["image"], std=0.2),
+    ])
 
-    train_dataset = Dataset(load_fn=load, cases=train_cases, transforms=[pipeline, flip])
-    val_dataset = Dataset(load_fn=load, cases=val_cases, transforms=pipeline)  # no flips
+    train_dataset = Dataset(load, train_cases, transforms=[augment, pipeline])
+    val_dataset = Dataset(load, val_cases, transforms=pipeline)  # no random changes
 
-By default every axis except the first, which holds the channels, is flipped with a probability of 0.5. ``axes`` and ``p``
-change this. Only flip along axes where the mirror image could be real.
+.. figure:: transforms/diagrams/augmentations.png
+   :alt: One slice of a synthetic vessel after each of the random transforms. The outline of the mesh follows the vessel in
+         the images that are rotated, deformed, flipped and cropped.
+
+   One slice of a synthetic vessel after each transform. The red line is the surface of its mesh.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Transform
+      - Changes
+      - Images
+      - Masks
+      - Graphs
+    * - ``RandomAffine``
+      - rotation, translation and scale
+      - yes
+      - yes
+      - yes
+    * - ``RandomElastic``
+      - smooth deformation
+      - yes
+      - yes
+      - yes
+    * - ``RandomFlip``
+      - mirror image
+      - yes
+      - yes
+      - yes
+    * - ``RandomCrop``
+      - a part of the image
+      - yes
+      - yes
+      - yes
+    * - ``RandomNoise``
+      - Gaussian noise
+      - yes
+      -
+      -
+    * - ``RandomContrast``
+      - contrast and brightness
+      - yes
+      -
+      -
+    * - ``RandomGamma``
+      - brightness of the middle values
+      - yes
+      -
+      -
+    * - ``RandomBiasField``
+      - brightness that varies slowly over the image
+      - yes
+      -
+      -
+    * - ``RandomBlur``
+      - sharpness
+      - yes
+      -
+      -
+    * - ``RandomLowResolution``
+      - resolution, with the same number of voxels
+      - yes
+      -
+      -
+    * - ``RandomCoordNoise``
+      - position of each node
+      -
+      -
+      - yes
+
+The settings are the **largest** change. Each sample gets a random strength up to that, and ``p`` is the probability that it
+is changed at all. For ``RandomFlip``, ``p`` is the probability for each axis.
+
+Strong random changes make training slower. Leave some samples unchanged, for example with ``p=0.7`` in ``RandomAffine``, so that
+the network stays good at them.
+
+``RandomAffine`` and ``RandomElastic`` take up to a second for a 3D image with 128 voxels per axis. If your GPU has to wait, set
+``num_workers`` in the ``DataLoader``.
+
+Images, masks and meshes together
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The first four transforms change all their ``keys`` in the same way, so give everything that belongs together to the **same**
+transform. List masks in ``mask_keys`` as well, so that their labels are not mixed. Images have the shape
+``(channel, *spatial)``. Node positions are in ``coords`` or ``pos``, in the units of ``voxel_size``, and voxel ``i`` is
+centred at ``i * voxel_size``, as in the hybrid models.
+
+.. code-block:: python
+
+    RandomAffine(
+        keys=["image", "mask", "graph"],
+        mask_keys=["mask"],
+        vectors={"y": [0, 1, 2]},  # columns of y with a velocity, which turns too
+        rotation=15,
+        voxel_size=1.25,
+    )
+
+Some things to know when you change a mesh:
+
+- **Simulation results.** They stay true after a rotation, translation or flip, if ``vectors`` names those with a direction and
+  no direction is special, such as that of gravity. They do **not** stay true after a change of scale or an elastic deformation.
+  ``RandomElastic`` therefore has no ``vectors``.
+- **One scale for all components of a vector.** Rotate vectors before you normalise them, or use one scale for the three
+  components. ``FitZScore(..., per_channel=True)`` gives each its own.
+- **Features made from the positions**, such as scaled coordinates in ``graph.x``, do not change. Compute them in a transform
+  after the random ones.
+- **Template meshes** that a network deforms stay where they are. Leave them out of ``keys``, and move only the image and the
+  target.
+- **Flipped meshes** no longer correspond to a template node by node.
+
+Brightness and sharpness
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+``ZScore`` and ``Norm`` undo a change of contrast or brightness, so put ``RandomContrast`` **after** them. The other
+transforms still have an effect if they come before.
 
 One-off transforms
 ------------------

@@ -157,38 +157,6 @@ class ZScoreOp(Operation):
         return standardize(x)
 
 
-@register_op
-class RandomFlipOp(Operation):
-    """
-    Flips all its inputs along the same, randomly chosen axes.
-
-    Args:
-        axes (list[int], optional): The axes that can be flipped. By default all except the first, which holds the channels.
-        p (float, optional): The probability of flipping each axis. Default is 0.5.
-    """
-
-    def __init__(self, axes=None, p=0.5):
-        if not 0 <= p <= 1:
-            raise ValueError(f"p must be between 0 and 1, got {p}.")
-        self.axes = [axes] if isinstance(axes, int) else axes
-        self.p = p
-
-    def forward(self, *images):
-        for image in images:
-            if not torch.is_tensor(image):
-                raise TypeError(f"RandomFlip needs tensors, got {type(image).__name__}.")
-        axes = self.axes
-        if axes is None:
-            if len({image.ndim for image in images}) > 1:
-                raise ValueError(
-                    "The images have different numbers of dimensions. Set the axes, counted from the end, "
-                    "e.g. axes=(-2, -1)."
-                )
-            axes = range(1, images[0].ndim)
-        chosen = [axis for axis in axes if torch.rand(1).item() < self.p]
-        return [image.flip(chosen) for image in images]
-
-
 # ------------------------------------------------------------------------------------
 # INVERTIBLE OPERATIONS LIBRARY
 # ------------------------------------------------------------------------------------

@@ -24,7 +24,6 @@ from im2sim.transforms.ops import (
     FitZScoreOp,
     NormOp,
     PowerScaleOp,
-    RandomFlipOp,
     RangeNormOp,
     ZScoreOp,
 )
@@ -211,41 +210,6 @@ def ZScore(
         channel_dim=channel_dim,
         name=name,
     )
-
-
-def RandomFlip(
-    keys: list[str],
-    axes: list[int] = None,
-    p: float = 0.5,
-    name: str = None,
-) -> Transform:
-    """
-    Factory function to create a random flip using `im2sim.transforms.ops.RandomFlipOp`.
-
-    All keys are flipped **together**, along the same axes, so that an image and its mask still fit. Use it for training only.
-
-    Args:
-        keys (list): List of keys of the images to flip.
-        axes (list, optional): The axes that can be flipped. Defaults to all except the first, which holds the channels.
-        p (float, optional): The probability of flipping each axis. Defaults to 0.5.
-        name (str, optional): Name of the transform. Defaults to None.
-
-    Returns:
-        Transform: An instance of `im2sim.data.Transform` configured with the random flip.
-
-    Examples:
-
-        .. code-block:: python
-
-            flip = RandomFlip(keys=["image", "mask"])
-            sample = flip({"image": image[0], "mask": image[0] > 0.5})
-    """
-    return Transform(op=RandomFlipOp(axes=axes, p=p), keys=keys, multikey=True, name=name)
-
-
-# ------------------------------------------------------------------------------------
-# INVERTIBLE TRANSFORM FACTORIES
-# ------------------------------------------------------------------------------------
 
 
 def PowerScaling(

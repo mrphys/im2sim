@@ -87,7 +87,9 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `SmoothDisplacementLoss`, which makes the nodes of a template move about as far as their neighbours.
 - `dice_score` in `im2sim.losses`, to measure a segmentation.
 - `structure_flags`, `mask_to_points`, `surface_distance` and `count_inverted` in `im2sim.mesh_ops`.
-- `RandomFlip`, which flips an image and its mask together.
+- Random changes for training. `RandomAffine` (rotation, translation and scale), `RandomElastic`, `RandomFlip` and `RandomCrop` change
+  images, masks and meshes together. `RandomNoise`, `RandomContrast`, `RandomGamma`, `RandomBiasField`, `RandomBlur` and
+  `RandomLowResolution` change images, and `RandomCoordNoise` changes meshes.
 - `Pipeline.inverse_values`, to bring a prediction back to its original units.
 - `save_pipeline` and `load_pipeline` can be imported from `im2sim.data`.
 - `SSIMLoss` is much faster in 3D, with the same results.

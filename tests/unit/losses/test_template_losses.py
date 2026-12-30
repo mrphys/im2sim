@@ -6,7 +6,7 @@ import pytest
 import torch
 from torch_geometric.data import Batch, Data
 
-from im2sim.graph import CapAlignmentLoss, PerpendicularCapLoss, SmoothDisplacementLoss
+from im2sim.losses import CapAlignmentLoss, PerpendicularCapLoss, SmoothDisplacementLoss
 
 N_AROUND, N_ALONG, RADIUS, LENGTH = 16, 13, 1.0, 6.0
 

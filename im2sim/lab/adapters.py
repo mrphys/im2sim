@@ -46,8 +46,8 @@ class ModelAdapter:
 
     * `"pyg_xe"`: `model(x, edge_index)` returning a tensor (e.g. `torch_geometric.nn.GCN`).
     * `"pyg_data"`: `model(data)` returning a tensor or a `Data`.
-    * `"graph"`: `model(graph) -> Data` (e.g. `im2sim.graph.SimpleGNN`,
-      `im2sim.graph.GraphConvBlock`).
+    * `"graph"`: `model(graph) -> Data` (e.g. `im2sim.gnn.SimpleGNN`,
+      `im2sim.gnn.GraphConvBlock`).
     * `"hybrid"`: `model(image, graph) -> Data` (`im2sim.hybrid.HybridModel`).
 
     `kind="auto"` picks one from the model type / `forward` signature.

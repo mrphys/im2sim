@@ -14,37 +14,37 @@
 # limitations under the License.
 # ==============================================================================
 
-"""The code of the layers. Import them from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`."""
+"""The code of the layers. Import them from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`."""
 
 from im2sim.utils.moved import moved_names
 
 __getattr__ = moved_names(
     __name__,
     {
-        "ChannelDropout": "im2sim.graph",
-        "ConditionedSqueezeExcite": "im2sim.image",
-        "DefaultGraphNorm": "im2sim.graph",
-        "DepthwiseConv": "im2sim.image",
-        "DepthwiseSeparableConv": "im2sim.image",
-        "DirectionalBlock": "im2sim.graph",
-        "DirectionalConv": "im2sim.graph",
-        "EdgeDropout": "im2sim.graph",
-        "EfficientChannelAttn": "im2sim.image",
+        "ChannelDropout": "im2sim.gnn",
+        "ConditionedSqueezeExcite": "im2sim.cnn",
+        "DefaultGraphNorm": "im2sim.gnn",
+        "DepthwiseConv": "im2sim.cnn",
+        "DepthwiseSeparableConv": "im2sim.cnn",
+        "DirectionalBlock": "im2sim.gnn",
+        "DirectionalConv": "im2sim.gnn",
+        "EdgeDropout": "im2sim.gnn",
+        "EfficientChannelAttn": "im2sim.cnn",
         "FeatureRasterizer": "im2sim.hybrid",
-        "GhostConv": "im2sim.image",
-        "GraphActivation": "im2sim.graph",
-        "GraphContext": "im2sim.graph",
-        "GraphConvBlock": "im2sim.graph",
-        "GraphDropout": "im2sim.graph",
-        "GraphECA": "im2sim.graph",
-        "GraphSE": "im2sim.graph",
-        "ImageConvBlock": "im2sim.image",
-        "LocalBlock": "im2sim.graph",
+        "GhostConv": "im2sim.cnn",
+        "GraphActivation": "im2sim.gnn",
+        "GraphContext": "im2sim.gnn",
+        "GraphConvBlock": "im2sim.gnn",
+        "GraphDropout": "im2sim.gnn",
+        "GraphECA": "im2sim.gnn",
+        "GraphSE": "im2sim.gnn",
+        "ImageConvBlock": "im2sim.cnn",
+        "LocalBlock": "im2sim.gnn",
         "MaskRasterizer": "im2sim.hybrid",
-        "NodeDropout": "im2sim.graph",
-        "SparseOps": "im2sim.graph",
-        "SqueezeExcite": "im2sim.image",
-        "StructVirtualNode": "im2sim.graph",
+        "NodeDropout": "im2sim.gnn",
+        "SparseOps": "im2sim.gnn",
+        "SqueezeExcite": "im2sim.cnn",
+        "StructVirtualNode": "im2sim.gnn",
         "TrilinearProjection": "im2sim.hybrid",
     },
 )

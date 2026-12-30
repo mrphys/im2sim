@@ -1,4 +1,4 @@
-im2sim.image.{{ objname | escape | underline }}=============
+im2sim.cnn.{{ objname | escape | underline }}=============
 
 .. currentmodule:: {{ module }}
 

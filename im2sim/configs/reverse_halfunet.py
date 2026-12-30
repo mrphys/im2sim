@@ -26,7 +26,7 @@ from im2sim.configs.unet_base import UNetConfigBase
 @dataclass
 class ReverseHalfUNetConfig(UNetConfigBase):
     """
-    Configuration class for the ReverseHalfUNet model (see `im2sim.image.ReverseHalfUNet`).
+    Configuration class for the ReverseHalfUNet model (see `im2sim.cnn.ReverseHalfUNet`).
 
     For features like serialisation and saving/loading see `im2sim.configs.core.Config`.
 
@@ -351,7 +351,7 @@ class ReverseHalfUNetConfig(UNetConfigBase):
     @preset
     def to_depthwise_separable(self):
         """
-        Apply a depthwise separable convolution (see `im2sim.image.DepthwiseSeparableConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
+        Apply a depthwise separable convolution (see `im2sim.cnn.DepthwiseSeparableConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "DepthwiseSeparableConv"
         for d in self.decoder_block_cfg:
@@ -361,7 +361,7 @@ class ReverseHalfUNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise(self):
         """
-        Apply a ghost depthwise convolution (see `im2sim.image.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
+        Apply a ghost depthwise convolution (see `im2sim.cnn.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "GhostConv"
         for d in self.decoder_block_cfg:
@@ -371,7 +371,7 @@ class ReverseHalfUNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise_separable(self):
         """
-        Apply a ghost depthwise separable convolution (see `im2sim.image.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
+        Apply a ghost depthwise separable convolution (see `im2sim.cnn.GhostConv`) preset to stem + all decoder blocks in the ReverseHalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "GhostConv"
         self.stem_block_cfg.conv_cfg.kwargs["separable"] = True
@@ -383,7 +383,7 @@ class ReverseHalfUNetConfig(UNetConfigBase):
     @preset
     def add_eca(self):
         """
-        Apply an Efficient Channel Attention (ECA) (see `im2sim.image.EfficientChannelAttn`) preset to all decoder blocks in the ReverseHalfUNet configuration.
+        Apply an Efficient Channel Attention (ECA) (see `im2sim.cnn.EfficientChannelAttn`) preset to all decoder blocks in the ReverseHalfUNet configuration.
         """
         for d in self.decoder_block_cfg:
             d.add_eca()
@@ -393,7 +393,7 @@ class ReverseHalfUNetConfig(UNetConfigBase):
     @preset
     def add_se(self):
         """
-        Apply a Squeeze-and-Excitation (SE) (see `im2sim.image.SqueezeExcite`) preset to all decoder blocks in the ReverseHalfUNet configuration.
+        Apply a Squeeze-and-Excitation (SE) (see `im2sim.cnn.SqueezeExcite`) preset to all decoder blocks in the ReverseHalfUNet configuration.
         """
         for d in self.decoder_block_cfg:
             d.add_se()

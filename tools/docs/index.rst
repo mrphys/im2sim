@@ -28,9 +28,10 @@ IM2SIM |release|
 
    API documentation <api_docs>
    api_docs/im2sim
-   api_docs/im2sim/image
-   api_docs/im2sim/graph
+   api_docs/im2sim/cnn
+   api_docs/im2sim/gnn
    api_docs/im2sim/hybrid
+   api_docs/im2sim/losses
    api_docs/im2sim/data
    api_docs/im2sim/transforms
    api_docs/im2sim/mesh_ops

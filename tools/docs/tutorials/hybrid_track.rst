@@ -13,13 +13,13 @@ have not worked with image or graph networks before.
       - im2sim parts
     * - :doc:`Image to mesh <synthetic_2_im2mesh>`
       - To predict the mesh of a vessel from its image, by deforming a cylinder
-      - :class:`~im2sim.hybrid.HybridModel`, :class:`~im2sim.graph.ChamferLoss`
+      - :class:`~im2sim.hybrid.HybridModel`, :class:`~im2sim.losses.ChamferLoss`
     * - :doc:`Better meshes <better_meshes>`
       - To use extra losses, so that the mesh works in a simulation
-      - :class:`~im2sim.graph.InversionLoss`
+      - :class:`~im2sim.losses.InversionLoss`
     * - :doc:`Image to flow <image_to_flow>`
       - To predict the shape of a vessel and its blood flow, with one model and with a chain of two
-      - :class:`~im2sim.hybrid.HybridModel`, :class:`~im2sim.graph.StructVN`
+      - :class:`~im2sim.hybrid.HybridModel`, :class:`~im2sim.gnn.StructVN`
 
 
 :doc:`The overview <index>` has the time, resources and files you need.

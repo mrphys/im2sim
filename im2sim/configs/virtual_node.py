@@ -24,7 +24,7 @@ from im2sim.configs.core import Config, LayerConfig, register_config
 @dataclass
 class StructVNConfig(Config):
     """
-    Configuration class for the structure virtual-node network (`im2sim.graph.StructVN`).
+    Configuration class for the structure virtual-node network (`im2sim.gnn.StructVN`).
 
     The network encodes the node features, then applies `n_blocks` times `n_local` directional
     local layers followed by one virtual-node exchange with a virtual node per mesh structure.

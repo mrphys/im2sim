@@ -16,8 +16,8 @@ lists every change that can break or alter existing code, and how to update it.
 
 ### Import by the kind of model
 
-Models, configs, layers and losses are now imported together, from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`. An old
-import raises an `ImportError` that names the new place.
+Models, configs and layers are now imported together, from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`. An old import raises
+an `ImportError` that names the new place. All losses are still imported from `im2sim.losses`.
 
 ```python
 # 0.1.0
@@ -26,16 +26,17 @@ from im2sim.losses import DiceLoss
 from im2sim.models import UNet
 
 # Now
-from im2sim.image import DiceLoss, UNet  # UNet.Config and UNet.BlockConfig come with it
+from im2sim.cnn import UNet  # UNet.Config and UNet.BlockConfig come with it
+from im2sim.losses import DiceLoss
 ```
 
 | 0.1.0 | Now |
 | --- | --- |
-| U-Nets, `ImageConvBlock`, image layers, overlap losses, `SSIMLoss` | `im2sim.image` |
-| `StructVN`, `GraphConvBlock`, graph layers, graph and mesh losses | `im2sim.graph` |
+| U-Nets, `ImageConvBlock`, image layers | `im2sim.cnn` |
+| `StructVN`, `GraphConvBlock`, graph layers | `im2sim.gnn` |
 | `TrilinearProjection`, rasterizers | `im2sim.hybrid` |
 | The config of a model or block | The same place as the model, or `Model.Config` |
-| `im2sim.data`, `im2sim.transforms`, `im2sim.plot`, `im2sim.mesh_ops`, `im2sim.lab` | Unchanged |
+| `im2sim.losses`, `im2sim.data`, `im2sim.transforms`, `im2sim.plot`, `im2sim.mesh_ops`, `im2sim.lab` | Unchanged |
 
 ### Hybrid models
 
@@ -169,7 +170,7 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 | `id_key`, `cell_key`, `face_key` | `id_attr`, `cell_attr`, `face_attr` | `ChamferLoss` and the mesh losses |
 | `structure_keys` | `structure_attrs` | `GraphContext`, and `StructVN` (see below) |
 | `in_graph` | `graph` | `forward` of graph layers and models |
-| `FaceNormalLoss` | `CapAlignmentLoss` | `im2sim.graph`. Only the name changed |
+| `FaceNormalLoss` | `CapAlignmentLoss` | `im2sim.losses`. Only the name changed |
 | `epsilon` | `eps` | overlap losses |
 | `voxel_sizes`, `vox_sizes` | `voxel_size` | rasterizers, `mesh_ops.rasterize` |
 | `im_shape` | `image_shape` | `mesh_ops.rasterize` |

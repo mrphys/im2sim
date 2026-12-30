@@ -14,20 +14,20 @@
 # limitations under the License.
 # ==============================================================================
 
-"""The code of the configs. Import them from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`."""
+"""The code of the configs. Import them from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`."""
 
 from im2sim.utils.moved import moved_names
 
 __getattr__ = moved_names(
     __name__,
     {
-        "GraphConvBlockConfig": "im2sim.graph",
-        "HalfUNetConfig": "im2sim.image",
-        "ImageConvBlockConfig": "im2sim.image",
-        "LayerConfig": "im2sim.image or im2sim.graph",
-        "ReverseHalfUNetConfig": "im2sim.image",
-        "SimpleGraphDecoderConfig": "im2sim.graph as SimpleGNNConfig",
-        "StructVNConfig": "im2sim.graph",
-        "UNetConfig": "im2sim.image",
+        "GraphConvBlockConfig": "im2sim.gnn",
+        "HalfUNetConfig": "im2sim.cnn",
+        "ImageConvBlockConfig": "im2sim.cnn",
+        "LayerConfig": "im2sim.cnn or im2sim.gnn",
+        "ReverseHalfUNetConfig": "im2sim.cnn",
+        "SimpleGraphDecoderConfig": "im2sim.gnn as SimpleGNNConfig",
+        "StructVNConfig": "im2sim.gnn",
+        "UNetConfig": "im2sim.cnn",
     },
 )

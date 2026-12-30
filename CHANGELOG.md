@@ -9,8 +9,8 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 ### Changed
 
-- **Breaking:** models, configs, layers and losses are imported from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`. Old
-  imports raise an error that names the new place.
+- **Breaking:** models, configs and layers are imported from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`. Old imports raise
+  an error that names the new place. Losses are still imported from `im2sim.losses`.
 - **Breaking:** `HybridModel` replaces `Im2SimBase` and `Im2SimGen2`. It joins any image model with any graph model, given as
   configs or PyTorch modules, and works out the channels between them. Models trained with 0.1.0 need retraining.
 - **Breaking:** `SimpleGNN` and `GraphPredictor` replace `SimpleGraphDecoder` and `StructVNDecoder`. What is predicted is set by
@@ -83,7 +83,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `mode` in `HybridModel` and `GraphPredictor` can be set for each attribute: `mode={"coords": "add", "flow": "replace"}`.
 - `PerpendicularCapLoss`, which keeps an inlet or outlet at a right angle to the vessel without a target mesh.
 - `SmoothDisplacementLoss`, which makes the nodes of a template move about as far as their neighbours.
-- `dice_score` in `im2sim.image`, to measure a segmentation.
+- `dice_score` in `im2sim.losses`, to measure a segmentation.
 - `structure_flags`, `mask_to_points`, `surface_distance` and `count_inverted` in `im2sim.mesh_ops`.
 - `RandomFlip`, which flips an image and its mask together.
 - `Pipeline.inverse_values`, to bring a prediction back to its original units.

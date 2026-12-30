@@ -123,7 +123,7 @@ class HybridModel(torch.nn.Module):
         predict_channels (list[int], optional): Predict only these channels of the attribute.
         include_ids (list[str], optional): Predict only the nodes listed in these graph attributes.
         exclude_ids (list[str], optional): Predict all nodes except those listed in these graph attributes.
-        coord_scale (float | str | None): See `im2sim.graph.GraphPredictor`. Default is `"auto"`.
+        coord_scale (float | str | None): See `im2sim.gnn.GraphPredictor`. Default is `"auto"`.
         use_current (bool | list[str], optional): Whether the graph model sees the current values of the predicted
             attributes, or which. By default it does for `mode="add"` and `"coords"`. With several steps in
             `"replace"` mode it sees its own previous prediction.

@@ -26,7 +26,7 @@ from im2sim.configs.unet_base import UNetConfigBase
 @dataclass
 class HalfUNetConfig(UNetConfigBase):
     """
-    Configuration class for the HalfUNet model (see `im2sim.image.HalfUNet`).
+    Configuration class for the HalfUNet model (see `im2sim.cnn.HalfUNet`).
 
     For features like serialisation and saving/loading see `im2sim.configs.core.Config`.
 
@@ -340,7 +340,7 @@ class HalfUNetConfig(UNetConfigBase):
     @preset
     def to_depthwise_separable(self):
         """
-        Apply a depthwise separable convolution (see `im2sim.image.DepthwiseSeparableConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
+        Apply a depthwise separable convolution (see `im2sim.cnn.DepthwiseSeparableConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "DepthwiseSeparableConv"
         for e in self.encoder_block_cfg:
@@ -350,7 +350,7 @@ class HalfUNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise(self):
         """
-        Apply a ghost depthwise convolution (see `im2sim.image.GhostConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
+        Apply a ghost depthwise convolution (see `im2sim.cnn.GhostConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "GhostConv"
         for e in self.encoder_block_cfg:
@@ -360,7 +360,7 @@ class HalfUNetConfig(UNetConfigBase):
     @preset
     def to_ghost_depthwise_separable(self):
         """
-        Apply a ghost depthwise separable convolution (see `im2sim.image.GhostConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
+        Apply a ghost depthwise separable convolution (see `im2sim.cnn.GhostConv`) preset to stem + all encoder blocks in the HalfUNet configuration.
         """
         self.stem_block_cfg.conv_cfg.name = "GhostConv"
         self.stem_block_cfg.conv_cfg.kwargs["separable"] = True
@@ -372,7 +372,7 @@ class HalfUNetConfig(UNetConfigBase):
     @preset
     def add_eca(self):
         """
-        Apply an Efficient Channel Attention (ECA) (see `im2sim.image.EfficientChannelAttn`) preset to all encoder blocks in the HalfUNet configuration.
+        Apply an Efficient Channel Attention (ECA) (see `im2sim.cnn.EfficientChannelAttn`) preset to all encoder blocks in the HalfUNet configuration.
         """
         for e in self.encoder_block_cfg:
             e.add_eca()
@@ -382,7 +382,7 @@ class HalfUNetConfig(UNetConfigBase):
     @preset
     def add_se(self):
         """
-        Apply a Squeeze-and-Excitation (SE) (see `im2sim.image.SqueezeExcite`) preset to all encoder blocks in the HalfUNet configuration.
+        Apply a Squeeze-and-Excitation (SE) (see `im2sim.cnn.SqueezeExcite`) preset to all encoder blocks in the HalfUNet configuration.
         """
         for e in self.encoder_block_cfg:
             e.add_se()

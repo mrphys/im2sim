@@ -24,7 +24,7 @@ from im2sim.configs.graph_blocks import GraphConvBlockConfig
 @dataclass
 class SimpleGNNConfig(Config):
     """
-    Configuration class for `im2sim.graph.SimpleGNN`.
+    Configuration class for `im2sim.gnn.SimpleGNN`.
 
     Args:
         n_blocks (int):

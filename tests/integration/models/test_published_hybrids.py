@@ -4,13 +4,8 @@ import pytest
 import torch
 from torch_geometric.data import Batch, Data
 
-from im2sim.graph import (
-    GraphConvBlock,
-    GraphPredictor,
-    LayerConfig,
-    SimpleGNN,
-    StructVN,
-)
+from im2sim.cnn import HalfUNet, ImageConvBlock, UNet
+from im2sim.gnn import GraphConvBlock, GraphPredictor, LayerConfig, SimpleGNN, StructVN
 from im2sim.hybrid import (
     FeatureRasterizer,
     HybridGNet,
@@ -20,7 +15,6 @@ from im2sim.hybrid import (
     MeshDeformNet,
     sample_image,
 )
-from im2sim.image import HalfUNet, ImageConvBlock, UNet
 from im2sim.models.hybridgnet import _contour_edges, _ContourUnpool
 
 

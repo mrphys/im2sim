@@ -173,7 +173,7 @@ class DirectionalConv(torch.nn.Linear):
     :class:`SparseOps`): a linear map of the node and its mean and directional differences.
 
     Registered as a graph layer, so it can be used as the ``conv_cfg`` of a
-    :class:`~im2sim.graph.GraphConvBlockConfig` (the graph needs ``coords`` or ``pos``).
+    :class:`~im2sim.gnn.GraphConvBlockConfig` (the graph needs ``coords`` or ``pos``).
     Inside a larger model, call :meth:`apply` with shared :class:`SparseOps` instead, so the
     operator is only built once.
 

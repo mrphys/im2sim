@@ -19,7 +19,7 @@
 import pytest
 import torch
 
-from im2sim.graph import GraphConvBlockConfig, SimpleGNN
+from im2sim.gnn import GraphConvBlockConfig, SimpleGNN
 from im2sim.lab import (
     ModelAdapter,
     equivariance_error,
@@ -91,8 +91,8 @@ def test_hybrid_model_with_rasterizer():
     """Full image+graph model: the adapter feeds the graph; the image comes from the rasterizer."""
     from torch_geometric.data import Data
 
+    from im2sim.cnn import HalfUNet
     from im2sim.hybrid import HybridModel, MaskRasterizer
-    from im2sim.image import HalfUNet
 
     size = 16
     model = HybridModel(

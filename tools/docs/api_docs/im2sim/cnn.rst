@@ -1,3 +1,45 @@
+im2sim.cnn
+==========
+
+.. automodule:: im2sim.cnn
+
+Classes
+-------
+
+.. autosummary::
+    :toctree: cnn
+    :template: cnn/class.rst
+    :nosignatures:
+
+    ConditionedSqueezeExcite
+    DepthwiseConv
+    DepthwiseSeparableConv
+    EfficientChannelAttn
+    GhostConv
+    HalfUNet
+    HalfUNetConfig
+    ImageConvBlock
+    ImageConvBlockConfig
+    LayerConfig
+    ReverseHalfUNet
+    ReverseHalfUNetConfig
+    SqueezeExcite
+    UNet
+    UNetConfig
+
+Functions
+---------
+
+.. autosummary::
+    :toctree: cnn
+    :template: cnn/function.rst
+    :nosignatures:
+
+    
+
+Guide
+=====
+
 Everything for models that map an image to an image, in 2D or 3D: networks, their configs, layers and
 losses.
 
@@ -16,7 +58,7 @@ classes ``UNetConfig``, ``ImageConvBlockConfig`` and ``LayerConfig``, so importi
 
 .. code-block:: python
 
-    from im2sim.image import UNet
+    from im2sim.cnn import UNet
 
     model = UNet(in_channels=1, out_channels=1, rank=2)  # default config
     model = UNet(1, 1, rank=2, cfg=UNet.Config(filters=[16, 32]))
@@ -57,14 +99,14 @@ Configs are nested. A model config holds one block config per level, and each bl
 :class:`LayerConfig` objects. A ``LayerConfig`` names a single layer and the keyword arguments
 passed to it when the layer is built.
 
-.. figure:: image/diagrams/config_hierarchy.svg
+.. figure:: cnn/diagrams/config_hierarchy.svg
    :alt: A UNetConfig containing LayerConfigs for pooling and upsampling and a list of
          ImageConvBlockConfigs, each of which contains LayerConfigs for its convolution,
          normalisation, dropout and attention. Next to it, the same tree as JSON.
 
 .. code-block:: python
 
-    from im2sim.image import UNet
+    from im2sim.cnn import UNet
 
     block_cfg = UNet.BlockConfig(
         depth=2,
@@ -135,7 +177,7 @@ the tensors are combined: ``"add"``, ``"concat"``, ``"multiply"`` or ``"average"
 Each index refers to a point between layers. ``0`` is the block input and ``k`` is the output of
 layer ``k``. Each source tensor is merged into the target point before the next layer runs.
 
-.. figure:: image/diagrams/residual_connections.svg
+.. figure:: cnn/diagrams/residual_connections.svg
    :alt: Four copies of a depth-4 block showing where add_input_residual, add_conv1_residual,
          add_input_concat_residual and a custom two-source concat connection attach.
 
@@ -183,7 +225,7 @@ such as an output block, use ``activation=None``, and ``out_activation`` for a f
 
 .. code-block:: python
 
-    from im2sim.image import ImageConvBlock
+    from im2sim.cnn import ImageConvBlock
 
     cfg = ImageConvBlock.Config(
         depth=3,
@@ -206,71 +248,7 @@ A convolution is built as ``layer(in_channels=..., out_channels=..., **kwargs)``
 Losses
 ------
 
-Every loss is called as ``loss(target, prediction)``.
-
-.. list-table::
-    :header-rows: 1
-    :widths: 26 34 40
-
-    * - Prediction
-      - Loss
-      - Main consideration
-    * - Segmentation
-      - ``DiceLoss``, ``IoULoss``, ``TverskyLoss``, ``FocalTverskyLoss``
-      - class imbalance; weighting of false positives against false negatives
-    * - Reconstruction
-      - ``SSIMLoss``
-      - local structure; ``max_val`` must match the data range
-
-Segmentation
-~~~~~~~~~~~~
-
-The confusion losses build a soft confusion matrix from probabilities, per batch element and
-channel, and turn it into an overlap score. They optimise overlap rather than per-voxel accuracy,
-so a small foreground counts as much as a large background.
-
-.. code-block:: python
-
-    from im2sim.image import DiceLoss, TverskyLoss
-
-    loss_fn = DiceLoss(average="macro")
-    loss = loss_fn(target, prediction)  # both [B, C, *spatial], prediction as probabilities
-
-* Inputs are channel-first, ``[B, C, *spatial]``, with one channel per class, and the target and
-  prediction must have the same shape. Predictions must be probabilities, for example after
-  ``sigmoid`` or ``softmax``, not class labels.
-* ``average`` sets how classes are combined. ``"macro"`` gives each class equal weight.
-  ``"micro"`` pools all voxels, so large classes dominate. ``"weighted"`` uses ``class_weights``
-  if they are given, and otherwise weights each class by its share of the target voxels.
-* ``DiceLoss`` and ``IoULoss`` weight false positives and false negatives equally. The Tversky
-  losses let you weight them differently, and ``FocalTverskyLoss`` also emphasises hard examples.
-
-To **measure** a segmentation, use ``dice_score``. It first turns the probabilities into a mask, so it describes the
-segmentation that you would use. It returns a number, and cannot be used for training:
-
-.. code-block:: python
-
-    from im2sim.image import dice_score
-
-    score = dice_score(target, prediction)  # 1 is perfect, 0 is no overlap
-
-Reconstruction
-~~~~~~~~~~~~~~
-
-``SSIMLoss`` returns ``1 - SSIM``. SSIM compares local means, variances and covariances under a
-Gaussian window, so it rewards preserved structure rather than exact intensities.
-
-.. code-block:: python
-
-    from im2sim.image import SSIMLoss
-
-    loss_fn = SSIMLoss(max_val=1.0, rank=3)
-    loss = loss_fn(target, prediction)  # [B, C, D, H, W]
-
-* ``max_val`` must match the range of the data: ``1.0`` for images in ``[0, 1]``.
-* ``filter_size`` and ``filter_sigma`` set the spatial scale of the comparison.
-* ``rank=2`` on a 3D tensor computes 2D SSIM slice by slice.
-* SSIM tolerates small intensity offsets. Add an L1 term when absolute intensities matter.
+The losses are in :doc:`losses`. For images, see :doc:`losses/segmentation` and :doc:`losses/reconstruction`.
 
 Saving and loading
 ------------------
@@ -288,3 +266,4 @@ Save the weights with ``state_dict`` and the architecture with the config:
 
 ``save()`` writes a JSON file with all nested configs. ``to_dict()`` and ``from_dict()`` do the same without a file,
 for example to store the config in a checkpoint or an experiment log.
+

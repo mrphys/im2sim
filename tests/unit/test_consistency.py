@@ -24,22 +24,12 @@ import torch_geometric
 from torch_geometric.data import Batch, Data
 
 import im2sim
-from im2sim import graph as graph_side
+from im2sim import cnn as image_side
+from im2sim import gnn as graph_side
 from im2sim import hybrid as hybrid_side
-from im2sim import image as image_side
+from im2sim import losses as losses_side
 from im2sim import transforms as T
-from im2sim.configs.core import Config
-from im2sim.data import Pipeline
-from im2sim.graph import (
-    GraphConvBlock,
-    GraphConvBlockConfig,
-    GraphPredictor,
-    SimpleGNN,
-    StructVN,
-    StructVNConfig,
-)
-from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
-from im2sim.image import (
+from im2sim.cnn import (
     HalfUNet,
     HalfUNetConfig,
     ImageConvBlock,
@@ -50,6 +40,17 @@ from im2sim.image import (
     UNet,
     UNetConfig,
 )
+from im2sim.configs.core import Config
+from im2sim.data import Pipeline
+from im2sim.gnn import (
+    GraphConvBlock,
+    GraphConvBlockConfig,
+    GraphPredictor,
+    SimpleGNN,
+    StructVN,
+    StructVNConfig,
+)
+from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
 
 U_NETS = [
     (UNet, UNetConfig, {"filters": [4, 4, 4]}),
@@ -63,7 +64,7 @@ def public_classes(module):
     return [getattr(module, name) for name in module.__all__]
 
 
-SIDES = [image_side, graph_side, hybrid_side]
+SIDES = [image_side, graph_side, hybrid_side, losses_side]
 CLASSES = list(dict.fromkeys(obj for side in SIDES for obj in public_classes(side)))
 LOSSES = [cls for cls in CLASSES if cls.__name__.endswith("Loss")]
 
@@ -124,13 +125,18 @@ def test_models_bring_their_configs(cls):
 
 
 GRAPH_WORDS = r"\b(graphs?|mesh(es)?|nodes?|pyg|gnn|edge_index|coords)\b"
+IMAGE_LOSSES = ("confusion_losses", "ssim", "scores")
 IMAGE_WORDS = r"\b(images?|voxels?|projections?|projected\w*|rasteri\w+|encoder)\b"
 
 
 @pytest.mark.parametrize(
     "obj, words",
     [(obj, GRAPH_WORDS) for obj in public_classes(image_side) if obj is not LayerConfig]
-    + [(obj, IMAGE_WORDS) for obj in public_classes(graph_side) if obj is not LayerConfig],
+    + [(obj, IMAGE_WORDS) for obj in public_classes(graph_side) if obj is not LayerConfig]
+    + [
+        (obj, GRAPH_WORDS if obj.__module__.split(".")[-1] in IMAGE_LOSSES else IMAGE_WORDS)
+        for obj in public_classes(losses_side)
+    ],
 )
 def test_image_and_graph_users_do_not_meet_each_others_concepts(obj, words):
     text = f"{inspect.getdoc(obj)} {inspect.signature(obj)}"
@@ -140,10 +146,10 @@ def test_image_and_graph_users_do_not_meet_each_others_concepts(obj, words):
 @pytest.mark.parametrize("package", ["models", "configs", "layers", "losses"])
 def test_old_import_paths_say_where_to_go(package):
     old = {
-        "models": ("UNet", "im2sim.image import UNet"),
-        "configs": ("StructVNConfig", "im2sim.graph import StructVNConfig"),
+        "models": ("UNet", "im2sim.cnn import UNet"),
+        "configs": ("StructVNConfig", "im2sim.gnn import StructVNConfig"),
         "layers": ("MaskRasterizer", "im2sim.hybrid import MaskRasterizer"),
-        "losses": ("DiceLoss", "im2sim.image import DiceLoss"),
+        "losses": ("FaceNormalLoss", "im2sim.losses import CapAlignmentLoss"),
     }
     name, place = old[package]
     with pytest.raises(ImportError, match=place):
@@ -414,10 +420,10 @@ def test_everything_puts_voxel_centres_in_the_same_place():
 @pytest.mark.parametrize(
     "loss",
     [
-        graph_side.ChamferLoss(),
-        graph_side.KnnFeatureLoss(mode="l1"),
-        graph_side.KnnFeatureLoss(mode="l2"),
-        graph_side.EdgeLengthDeviationLoss(),
+        losses_side.ChamferLoss(),
+        losses_side.KnnFeatureLoss(mode="l1"),
+        losses_side.KnnFeatureLoss(mode="l2"),
+        losses_side.EdgeLengthDeviationLoss(),
     ],
 )
 def test_graph_losses_count_every_graph_the_same(loss):

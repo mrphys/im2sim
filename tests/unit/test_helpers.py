@@ -14,7 +14,7 @@ from im2sim.data import (
     load_pipeline,
     save_pipeline,
 )
-from im2sim.image import dice_score
+from im2sim.losses import dice_score
 from im2sim.transforms import FitPCA, FitZScore, PowerScaling, RandomFlip, ZScore
 
 pv = pytest.importorskip("pyvista")

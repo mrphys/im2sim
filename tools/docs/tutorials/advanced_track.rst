@@ -12,7 +12,7 @@ These tutorials are for building models that im2sim does not have yet, and for f
       - im2sim parts
     * - :doc:`Build your own hybrid model <custom_hybrid_model>`
       - When a setting of ``HybridModel`` is enough, and how to build and train a new model when it is not
-      - :func:`~im2sim.hybrid.sample_image`, :class:`~im2sim.graph.GraphConvBlock`
+      - :func:`~im2sim.hybrid.sample_image`, :class:`~im2sim.gnn.GraphConvBlock`
     * - :doc:`Why does my network fail? <why_does_it_fail>`
       - To test how far a graph network can see, before you train it
       - :mod:`im2sim.lab`

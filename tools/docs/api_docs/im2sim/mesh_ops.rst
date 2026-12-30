@@ -110,9 +110,9 @@ The attributes these functions produce are the inputs used elsewhere in ``im2sim
 
 * ``coords`` is read by ``TrilinearProjection``, ``MaskRasterizer`` and every graph loss.
 * ``*_index`` attributes can be passed as ``include_ids`` / ``exclude_ids`` to the graph decoder
-  (see :doc:`graph`), or as ``id_attr`` to ``ChamferLoss``.
+  (see :doc:`gnn`), or as ``id_attr`` to ``ChamferLoss``.
 * ``*_cell_index`` attributes can be passed as ``cell_attr`` / ``face_attr`` to the mesh quality
-  losses (see :doc:`graph`).
+  losses (see :doc:`losses/mesh_quality`).
 
 Preparing inputs and targets
 ----------------------------

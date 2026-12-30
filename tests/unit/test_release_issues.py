@@ -10,20 +10,19 @@ import torch_geometric.transforms as PygT
 from torch_geometric.data import Batch, Data
 
 from im2sim import transforms as T
+from im2sim.cnn import ImageConvBlock, ImageConvBlockConfig, LayerConfig
 from im2sim.data import Pipeline
 from im2sim.data.core import load_pipeline, save_pipeline
-from im2sim.graph import (
+from im2sim.gnn import GraphConvBlockConfig, GraphPredictor, SimpleGNN, StructVN
+from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
+from im2sim.lab import graphs
+from im2sim.losses import (
     AspectRatioLoss,
     CapAlignmentLoss,
+    DiceLoss,
     EdgeLengthDeviationLoss,
-    GraphConvBlockConfig,
-    GraphPredictor,
-    SimpleGNN,
-    StructVN,
+    TverskyLoss,
 )
-from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, TrilinearProjection
-from im2sim.image import DiceLoss, ImageConvBlock, ImageConvBlockConfig, LayerConfig, TverskyLoss
-from im2sim.lab import graphs
 
 
 def _ramp(shape, axis):

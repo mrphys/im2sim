@@ -2,8 +2,7 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.graph import AspectRatioLoss, CapAlignmentLoss
-from im2sim.image import FocalTverskyLoss, TverskyLoss
+from im2sim.losses import AspectRatioLoss, CapAlignmentLoss, FocalTverskyLoss, TverskyLoss
 from im2sim.losses.pointcloud import _compute_batch_chamfer
 
 

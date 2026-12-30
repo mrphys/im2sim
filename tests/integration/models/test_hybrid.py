@@ -20,9 +20,9 @@ import torch
 import torch_geometric.nn as gnn
 from torch_geometric.data import Batch, Data
 
-from im2sim.graph import SimpleGNN, StructVN
+from im2sim.cnn import HalfUNet, ReverseHalfUNet, UNet
+from im2sim.gnn import SimpleGNN, StructVN
 from im2sim.hybrid import FeatureRasterizer, HybridModel, MaskRasterizer, sample_image
-from im2sim.image import HalfUNet, ReverseHalfUNet, UNet
 
 SHAPE = (16, 16, 16)
 COORDS = {"out_channels": 3, "predict": "coords", "mode": "add"}

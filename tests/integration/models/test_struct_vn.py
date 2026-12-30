@@ -2,7 +2,7 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.graph import LayerConfig, StructVN, StructVNConfig
+from im2sim.gnn import LayerConfig, StructVN, StructVNConfig
 from im2sim.lab import ModelAdapter, jacobian_reach, tube_graph
 
 KEYS = ["wall_index", "cap_1_index", "cap_2_index"]

@@ -2,9 +2,9 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.graph import SimpleGNN
+from im2sim.cnn import HalfUNet, HalfUNetConfig, ReverseHalfUNetConfig, UNetConfig
+from im2sim.gnn import SimpleGNN
 from im2sim.hybrid import HybridModel, MaskRasterizer
-from im2sim.image import HalfUNet, HalfUNetConfig, ReverseHalfUNetConfig, UNetConfig
 
 
 @pytest.mark.parametrize("config_cls", [HalfUNetConfig, UNetConfig, ReverseHalfUNetConfig])

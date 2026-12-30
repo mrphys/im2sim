@@ -97,12 +97,69 @@ ${module_guide_text}
 """)
 
 
+# The losses are split over several pages, by what they are for: file name -> (title, public names).
+# Each page has a guide in im2sim/losses/guides/.
+LOSS_PAGES = {
+    'segmentation': ('Segmentation', [
+        'ConfusionLoss', 'DiceLoss', 'FocalTverskyLoss', 'IoULoss', 'TverskyLoss', 'dice_score']),
+    'reconstruction': ('Image reconstruction', ['SSIMLoss']),
+    'points_and_fields': ('Points and fields on graphs', ['ChamferLoss', 'KnnFeatureLoss']),
+    'mesh_quality': ('Mesh quality', [
+        'AspectRatioLoss', 'CapAlignmentLoss', 'EdgeLengthDeviationLoss', 'InversionLoss',
+        'PerpendicularCapLoss', 'SmoothDisplacementLoss']),
+}
+
+LOSSES_DOC_TEMPLATE = string.Template(
+"""im2sim.losses
+=============
+
+.. automodule:: im2sim.losses
+
+${guide}
+
+.. toctree::
+    :hidden:
+
+    ${pages}
+""")
+
+LOSS_PAGE_TEMPLATE = string.Template(
+"""${title}
+${underline}
+
+.. currentmodule:: im2sim.losses
+
+.. autosummary::
+    :toctree: .
+    :template: losses/${template}.rst
+    :nosignatures:
+
+    ${classes}
+${functions}
+Guide
+=====
+
+${guide}
+""")
+
+LOSS_FUNCTIONS_TEMPLATE = string.Template(
+"""
+.. autosummary::
+    :toctree: .
+    :template: losses/function.rst
+    :nosignatures:
+
+    ${functions}
+""")
+
+
 # One-line description of each module, shown in the table on the im2sim page.
 # Modules are listed in this order; any module missing here is added at the end.
 MODULE_DESCRIPTIONS = {
-    'image': 'Image models, with the layers and losses to build and train them.',
-    'graph': 'Graph and mesh models, with the layers and losses to build and train them.',
+    'cnn': 'Image models, with their configs and layers.',
+    'gnn': 'Graph and mesh models, with their configs and layers.',
     'hybrid': 'Models that predict on a graph from an image.',
+    'losses': 'All losses, by what they are for: segmentation, images, points and fields, and meshes.',
     'data': 'Datasets, pipelines and data loading.',
     'transforms': 'Data transformations to be used alongside `im2sim.data`.',
     'mesh_ops': 'Mesh operations for 3D data processing and manipulation.',
@@ -112,8 +169,8 @@ MODULE_DESCRIPTIONS = {
 }
 
 
-# These folders only hold code. Their contents are imported from, and documented in, image, graph and hybrid.
-INTERNAL = ('models', 'configs', 'layers', 'losses')
+# These folders only hold code. Their contents are imported from, and documented in, cnn, gnn and hybrid.
+INTERNAL = ('models', 'configs', 'layers')
 
 
 def module_rows(names):
@@ -169,6 +226,33 @@ for namespace in namespaces:
     classes, functions =  get_public_symbols_from_init("im2sim."+namespace)
     modules[namespace] = Module(classes=classes, functions=functions)
 
+
+def write_losses(module, guide):
+  """Write the overview of the losses, and one page for each type."""
+  listed = sorted(name for _, names in LOSS_PAGES.values() for name in names)
+  public = sorted(importlib.import_module('im2sim.losses').__all__)
+  if listed != public:
+    raise ValueError(f'LOSS_PAGES must list every public name of im2sim.losses once: {set(listed) ^ set(public)}')
+
+  folder = os.path.join(API_DOCS_PATH, 'im2sim', 'losses')
+  os.makedirs(folder, exist_ok=True)
+  for page, (title, names) in LOSS_PAGES.items():
+    functions = [name for name in names if name in module.functions]
+    with open(os.path.join(ROOT_PATH, 'im2sim', 'losses', 'guides', f'{page}.rst')) as f:
+      page_guide = f.read()
+    with open(os.path.join(folder, f'{page}.rst'), 'w') as f:
+      f.write(LOSS_PAGE_TEMPLATE.substitute(
+          title=title,
+          underline='=' * len(title),
+          template='class',
+          classes='\n    '.join(name for name in names if name not in functions),
+          functions=LOSS_FUNCTIONS_TEMPLATE.substitute(functions='\n    '.join(functions)) if functions else '',
+          guide=page_guide))
+  with open(os.path.join(API_DOCS_PATH, 'im2sim', 'losses.rst'), 'w') as f:
+    f.write(LOSSES_DOC_TEMPLATE.substitute(
+        guide=guide, pages='\n    '.join(f'losses/{page}' for page in LOSS_PAGES)))
+
+
 # Write namespace templates.
 for name, module in modules.items():
   classes = '\n    '.join(sorted(set(module.classes)))
@@ -187,6 +271,10 @@ for name, module in modules.items():
     shutil.copytree(diagrams_path,
                     os.path.join(API_DOCS_PATH, 'im2sim', name, 'diagrams'),
                     dirs_exist_ok=True)
+
+  if name == 'losses':
+    write_losses(module, module_guide_text)
+    continue
 
   with open(filename, 'w') as f:
     f.write(MODULE_DOC_TEMPLATE.substitute(

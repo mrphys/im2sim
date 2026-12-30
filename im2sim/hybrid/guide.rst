@@ -3,9 +3,9 @@ example to fit a template mesh to a scan, or to predict the pressure on a mesh f
 
 .. code-block:: python
 
-    from im2sim.graph import SimpleGNN
+    from im2sim.gnn import SimpleGNN
     from im2sim.hybrid import HybridModel
-    from im2sim.image import UNet
+    from im2sim.cnn import UNet
 
     model = HybridModel(
         image_encoder=UNet.Config(filters=[16, 32, 64]),
@@ -96,7 +96,7 @@ to the current values, which suits the deformation of a template mesh.
     * - Fit a template and predict fields on it
       - ``predict={"coords": 3, "pressure": 1}, mode={"coords": "add", "pressure": "replace"}``
     * - Only some nodes or channels
-      - ``include_ids``, ``exclude_ids``, ``predict_channels`` (see :doc:`graph`)
+      - ``include_ids``, ``exclude_ids``, ``predict_channels`` (see :doc:`gnn`)
 
 ``graph.x`` is returned as it was, unless you predict it. If ``graph.pressure`` already holds the target, as in a
 training set, the model does not see it with ``mode="replace"``. With ``mode="add"`` it is the start of the prediction, so

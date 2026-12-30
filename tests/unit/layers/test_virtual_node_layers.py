@@ -2,7 +2,7 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.graph import (
+from im2sim.gnn import (
     DirectionalBlock,
     DirectionalConv,
     GraphContext,

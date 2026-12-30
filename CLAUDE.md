@@ -31,20 +31,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Core Components
 
-Users import by the kind of model they build. Image users should never meet graph concepts, and vice versa:
+Users import by the kind of model they build, and all losses from `im2sim.losses`. Image users should never meet graph concepts, and vice versa:
 
-- `im2sim.image`: `UNet`, `HalfUNet`, `ReverseHalfUNet`, image layers and losses
-- `im2sim.graph`: `SimpleGNN`, `StructVN`, `GraphPredictor`, graph layers and losses
+- `im2sim.cnn`: `UNet`, `HalfUNet`, `ReverseHalfUNet`, image layers
+- `im2sim.gnn`: `SimpleGNN`, `StructVN`, `GraphPredictor`, graph layers
 - `im2sim.hybrid`: `HybridModel`, published models (`Image2Flow`, `MeshDeformNet`, `HybridGNet`), `sample_image`, `TrilinearProjection`, rasterizers
 
 These three only hold an `__init__.py` with imports, `__all__`, a `guide.rst` and diagrams. The code is in:
 
 1. **Models** (`im2sim/models/`): `unet.py`, `halfunet.py`, `reverse_halfunet.py` (shared padding in `unet_base.py`), `simple_gnn.py`, `struct_vn.py`, `graph_predictor.py` (writes a prediction into the graph), `hybrid.py`, and the published models `image2flow.py`, `meshdeformnet.py` (both based on `HybridModel`) and `hybridgnet.py`
 2. **Layers** (`im2sim/layers/`): `image_blocks.py`, `graph_blocks.py`, `custom_image_layers.py`, `custom_graph_layers.py`, `virtual_node_layers.py`, `projections.py` (image to graph), `rasterization.py` (graph to image)
-3. **Losses** (`im2sim/losses/`)
+3. **Losses** (`im2sim/losses/`): code and public imports. The docs have one page per type, from `LOSS_PAGES` in `tools/docs/create_documents.py` and `im2sim/losses/guides/`
 4. **Configs** (`im2sim/configs/`): one config class per model or block (`published_hybrids.py` for the published models), attached to it as `Model.Config`
 
-Importing a name from these packages directly (`from im2sim.models import UNet`) raises an error that names the new place.
+Importing a name from `models`, `layers` or `configs` directly (`from im2sim.models import UNet`) raises an error that names the new place.
 
 **Data** (`im2sim/data/core.py`): `Operation`, `Transform`, `Pipeline`, `Dataset`, `DataLoader`
 
@@ -92,7 +92,7 @@ Importing a name from these packages directly (`from im2sim.models import UNet`)
 ### Adding a new layer/block
 1. Create module in `im2sim/layers/`
 2. Add corresponding config in `im2sim/configs/`
-3. Export both from `im2sim.image`, `im2sim.graph` or `im2sim.hybrid`
+3. Export both from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`
 4. Add unit test in `tests/unit/layers/`
 5. Ensure it follows the expected forward signature for composition
 
@@ -102,6 +102,11 @@ Importing a name from these packages directly (`from im2sim.models import UNet`)
 3. Export both, and for `HybridModel` add the model to `IMAGE_MODELS` or `GRAPH_MODELS` in `hybrid.py`
 4. Add integration test in `tests/integration/models/`
 5. Document expected input/output shapes
+
+### Adding a loss
+1. Create it in `im2sim/losses/`, called as `loss(y_true, y_pred)`, and export it from `im2sim.losses`
+2. Add it to `LOSS_PAGES` in `tools/docs/create_documents.py`, and to the guide of that page
+3. Add a unit test in `tests/unit/losses/`
 
 ### Adding tests
 1. Unit tests go in `tests/unit/` mirroring package structure

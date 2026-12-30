@@ -15,13 +15,13 @@ These tutorials only use meshes. Start here if you want to predict values on a m
       - :func:`~im2sim.mesh_ops.get_edges`, :func:`~im2sim.mesh_ops.get_structure_ids`
     * - :doc:`Your first graph network <first_graph_network>`
       - To train on simulations with data loaders and transforms, and what a network of neighbours cannot do
-      - :class:`~im2sim.graph.SimpleGNN`, :class:`~im2sim.data.Pipeline`
+      - :class:`~im2sim.gnn.SimpleGNN`, :class:`~im2sim.data.Pipeline`
     * - :doc:`Mesh to FEM <synthetic_3_mesh2fem>`
       - To predict displacement and stress, and to pass information across the whole mesh
-      - :class:`~im2sim.graph.StructVN`
+      - :class:`~im2sim.gnn.StructVN`
     * - :doc:`Mesh to CFD <synthetic_4_mesh2cfd>`
       - To predict velocity and pressure, and to give the network a boundary condition
-      - :class:`~im2sim.graph.StructVN`
+      - :class:`~im2sim.gnn.StructVN`
 
 Do them in this order.
 

@@ -15,7 +15,7 @@
 # ==============================================================================
 
 
-from im2sim import data, graph, hybrid, image, plot, transforms
+from im2sim import cnn, data, gnn, hybrid, losses, plot, transforms
 from im2sim.__about__ import __version__
 
-__all__ = ["__version__", "image", "graph", "hybrid", "data", "transforms", "plot"]
+__all__ = ["__version__", "cnn", "gnn", "hybrid", "losses", "data", "transforms", "plot"]

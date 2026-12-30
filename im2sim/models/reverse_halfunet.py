@@ -142,7 +142,7 @@ class ReverseHalfUNet(UNetBase):
             torch.save(model2D.state_dict(), "model.pth")
             model2D.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.image.ReverseHalfUNetConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.cnn.ReverseHalfUNetConfig` class:
 
         .. code-block:: python
 

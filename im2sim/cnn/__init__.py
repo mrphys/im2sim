@@ -14,7 +14,7 @@
 # limitations under the License.
 # ==============================================================================
 
-"""Image models, and the layers and losses to build and train them."""
+"""Image models, and the layers to build them. The losses are in `im2sim.losses`."""
 
 from im2sim.configs.core import LayerConfig
 from im2sim.configs.halfunet import HalfUNetConfig
@@ -30,40 +30,24 @@ from im2sim.layers.custom_image_layers import (
     SqueezeExcite,
 )
 from im2sim.layers.image_blocks import ImageConvBlock
-from im2sim.losses.confusion_losses import (
-    ConfusionLoss,
-    DiceLoss,
-    FocalTverskyLoss,
-    IoULoss,
-    TverskyLoss,
-)
-from im2sim.losses.scores import dice_score
-from im2sim.losses.ssim import SSIMLoss
 from im2sim.models.halfunet import HalfUNet
 from im2sim.models.reverse_halfunet import ReverseHalfUNet
 from im2sim.models.unet import UNet
 
 __all__ = [
     "ConditionedSqueezeExcite",
-    "ConfusionLoss",
     "DepthwiseConv",
     "DepthwiseSeparableConv",
-    "DiceLoss",
     "EfficientChannelAttn",
-    "FocalTverskyLoss",
     "GhostConv",
     "HalfUNet",
     "HalfUNetConfig",
     "ImageConvBlock",
     "ImageConvBlockConfig",
-    "IoULoss",
     "LayerConfig",
     "ReverseHalfUNet",
     "ReverseHalfUNetConfig",
     "SqueezeExcite",
-    "SSIMLoss",
-    "TverskyLoss",
     "UNet",
     "UNetConfig",
-    "dice_score",
 ]

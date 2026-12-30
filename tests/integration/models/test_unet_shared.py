@@ -18,7 +18,7 @@
 import pytest
 import torch
 
-from im2sim.image import HalfUNet, LayerConfig, ReverseHalfUNet, UNet
+from im2sim.cnn import HalfUNet, LayerConfig, ReverseHalfUNet, UNet
 
 MODELS = [
     (UNet, {"filters": [4, 4, 4, 4]}),

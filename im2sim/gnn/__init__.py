@@ -14,7 +14,7 @@
 # limitations under the License.
 # ==============================================================================
 
-"""Graph and mesh models, and the layers and losses to build and train them."""
+"""Graph and mesh models, and the layers to build them. The losses are in `im2sim.losses`."""
 
 from im2sim.configs.core import LayerConfig
 from im2sim.configs.graph_blocks import GraphConvBlockConfig
@@ -39,30 +39,16 @@ from im2sim.layers.virtual_node_layers import (
     SparseOps,
     StructVirtualNode,
 )
-from im2sim.losses.feature import KnnFeatureLoss
-from im2sim.losses.mesh import (
-    AspectRatioLoss,
-    CapAlignmentLoss,
-    EdgeLengthDeviationLoss,
-    InversionLoss,
-    PerpendicularCapLoss,
-    SmoothDisplacementLoss,
-)
-from im2sim.losses.pointcloud import ChamferLoss
 from im2sim.models.graph_predictor import GraphPredictor
 from im2sim.models.simple_gnn import SimpleGNN
 from im2sim.models.struct_vn import StructVN
 
 __all__ = [
-    "AspectRatioLoss",
-    "CapAlignmentLoss",
-    "ChamferLoss",
     "ChannelDropout",
     "DefaultGraphNorm",
     "DirectionalBlock",
     "DirectionalConv",
     "EdgeDropout",
-    "EdgeLengthDeviationLoss",
     "GraphActivation",
     "GraphContext",
     "GraphConvBlock",
@@ -71,15 +57,11 @@ __all__ = [
     "GraphECA",
     "GraphPredictor",
     "GraphSE",
-    "InversionLoss",
-    "KnnFeatureLoss",
     "LayerConfig",
     "LocalBlock",
     "NodeDropout",
-    "PerpendicularCapLoss",
     "SimpleGNN",
     "SimpleGNNConfig",
-    "SmoothDisplacementLoss",
     "SparseOps",
     "StructVirtualNode",
     "StructVN",

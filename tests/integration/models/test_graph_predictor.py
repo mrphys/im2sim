@@ -20,7 +20,7 @@ import torch
 import torch_geometric.nn as gnn
 from torch_geometric.data import Data
 
-from im2sim.graph import GraphConvBlockConfig, GraphPredictor, SimpleGNN
+from im2sim.gnn import GraphConvBlockConfig, GraphPredictor, SimpleGNN
 
 
 class Ones(torch.nn.Module):

@@ -1,4 +1,4 @@
-im2sim.graph.{{ objname | escape | underline }}=============
+im2sim.gnn.{{ objname | escape | underline }}=============
 
 .. currentmodule:: {{ module }}
 

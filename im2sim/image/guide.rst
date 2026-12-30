@@ -245,6 +245,15 @@ so a small foreground counts as much as a large background.
 * ``DiceLoss`` and ``IoULoss`` weight false positives and false negatives equally. The Tversky
   losses let you weight them differently, and ``FocalTverskyLoss`` also emphasises hard examples.
 
+To **measure** a segmentation, use ``dice_score``. It first turns the probabilities into a mask, so it describes the
+segmentation that you would use. It returns a number, and cannot be used for training:
+
+.. code-block:: python
+
+    from im2sim.image import dice_score
+
+    score = dice_score(target, prediction)  # 1 is perfect, 0 is no overlap
+
 Reconstruction
 ~~~~~~~~~~~~~~
 

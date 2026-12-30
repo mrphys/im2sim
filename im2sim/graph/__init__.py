@@ -42,9 +42,11 @@ from im2sim.layers.virtual_node_layers import (
 from im2sim.losses.feature import KnnFeatureLoss
 from im2sim.losses.mesh import (
     AspectRatioLoss,
+    CapAlignmentLoss,
     EdgeLengthDeviationLoss,
-    FaceNormalLoss,
     InversionLoss,
+    PerpendicularCapLoss,
+    SmoothDisplacementLoss,
 )
 from im2sim.losses.pointcloud import ChamferLoss
 from im2sim.models.graph_predictor import GraphPredictor
@@ -53,6 +55,7 @@ from im2sim.models.struct_vn import StructVN
 
 __all__ = [
     "AspectRatioLoss",
+    "CapAlignmentLoss",
     "ChamferLoss",
     "ChannelDropout",
     "DefaultGraphNorm",
@@ -60,7 +63,6 @@ __all__ = [
     "DirectionalConv",
     "EdgeDropout",
     "EdgeLengthDeviationLoss",
-    "FaceNormalLoss",
     "GraphActivation",
     "GraphContext",
     "GraphConvBlock",
@@ -74,8 +76,10 @@ __all__ = [
     "LayerConfig",
     "LocalBlock",
     "NodeDropout",
+    "PerpendicularCapLoss",
     "SimpleGNN",
     "SimpleGNNConfig",
+    "SmoothDisplacementLoss",
     "SparseOps",
     "StructVirtualNode",
     "StructVN",

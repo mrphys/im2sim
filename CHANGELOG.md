@@ -40,8 +40,10 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - **Results change:** the rasterizers and `mesh_ops.rasterize` centre voxel `i` at `i * voxel_size`, as
   `TrilinearProjection` does.
 - **Breaking:** `InversionLoss(cell_attr, template, min_fraction)` compares each element with the same
-  element of a template mesh. It replaces the absolute threshold `min_vol`, which depended on the units.
-- **Results change:** `EdgeLengthDeviationLoss`, `AspectRatioLoss` and `FaceNormalLoss` are computed per
+  element of a template mesh. It replaces the absolute threshold `min_vol`, which depended on the units. The predicted
+  graphs no longer need the list of elements.
+- **Breaking:** `CapAlignmentLoss` is the new name of `FaceNormalLoss`, because it is meant for flat faces such as an inlet.
+- **Results change:** `EdgeLengthDeviationLoss`, `AspectRatioLoss` and `CapAlignmentLoss` are computed per
   graph and then averaged, so they no longer depend on which graphs share a batch.
 - **Breaking:** `im2sim.lab` is optional, like `im2sim.mesh_ops`. It is no longer loaded by
   `import im2sim`, so import it explicitly with `import im2sim.lab`. Its dependencies are installed
@@ -78,6 +80,15 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - Four tutorials on synthetic vessels: image to mask, image to mesh, mesh to FEM and mesh to CFD.
 - `CHANGELOG.md` and `CITATION.cff`.
 - New logo in the documentation.
+- `mode` in `HybridModel` and `GraphPredictor` can be set for each attribute: `mode={"coords": "add", "flow": "replace"}`.
+- `PerpendicularCapLoss`, which keeps an inlet or outlet at a right angle to the vessel without a target mesh.
+- `SmoothDisplacementLoss`, which makes the nodes of a template move about as far as their neighbours.
+- `dice_score` in `im2sim.image`, to measure a segmentation.
+- `structure_flags`, `mask_to_points`, `surface_distance` and `count_inverted` in `im2sim.mesh_ops`.
+- `RandomFlip`, which flips an image and its mask together.
+- `Pipeline.inverse_values`, to bring a prediction back to its original units.
+- `save_pipeline` and `load_pipeline` can be imported from `im2sim.data`.
+- `SSIMLoss` is much faster in 3D, with the same results.
 
 ### Fixed
 

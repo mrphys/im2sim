@@ -447,7 +447,14 @@ def example_namespace():
         out.x = torch.rand(20, 32)
         out.wall_index = torch.arange(10)
         out.inlet_index, out.outlet_index = torch.arange(10, 13), torch.arange(13, 16)
-        out.wall_cell_index = torch.randint(0, 20, (3, 12))
+        # the first 12 nodes are a tube of two rings, with a cap on the first
+        i, j = torch.arange(6), (torch.arange(6) + 1) % 6
+        angle = torch.cat([i, i]) * torch.pi / 3
+        out.coords[:12] = torch.stack([angle.cos(), angle.sin(), torch.arange(12) // 6], dim=1)
+        out.wall_cell_index = torch.cat(
+            [torch.stack([i, j, i + 6]), torch.stack([j, j + 6, i + 6])], dim=1
+        )
+        out.inlet_cell_index = torch.stack([0 * i, j, i])[:, 1:5]
         volume = torch.arange(20).reshape(4, 5)
         a, b, c, d = out.coords[volume]
         inverted = torch.linalg.det(torch.stack([b - a, c - a, d - a], dim=1)) < 0

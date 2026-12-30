@@ -269,3 +269,44 @@ def test_sample_image_in_your_own_model(graph):
     image = torch.rand(2, 1, 15, 16, 16)
     features = sample_image(unet(image), graph, unet.padded_shape(image.shape[2:]))
     assert features.shape == (24, 4 + 6)
+
+
+@pytest.mark.parametrize("settings", [{}, {"n_iters": 2}, {"image_levels": [[0, 1], [0]]}])
+def test_mode_can_be_set_for_each_attribute(image, graph, settings):
+    torch.manual_seed(0)
+    model = hybrid(
+        predict={"coords": 3, "flow": 2},
+        out_channels=None,
+        mode={"coords": "add", "flow": "replace"},
+        **settings,
+    )
+    model.eval()
+    out = model(image, graph)  # the graph has no flow
+    assert torch.equal(out.coords, graph.coords)
+    assert torch.equal(out.flow, torch.zeros(24, 2))
+
+    for parameter in model.parameters():
+        torch.nn.init.normal_(parameter, std=0.1)
+    out = model(image, graph)
+    graph.flow = torch.full((24, 2), 1e6)  # as if a training graph held the target
+    again = model(image, graph)
+    assert torch.equal(out.flow, again.flow)
+    assert torch.equal(out.coords, again.coords)
+
+
+@pytest.mark.parametrize("mode", ["add", "replace"])
+def test_a_dictionary_with_one_mode_is_the_same_as_the_mode(image, graph, mode):
+    graph.flow = torch.rand(24, 2)
+    outputs = []
+    for value in (mode, {"coords": mode, "flow": mode}):
+        torch.manual_seed(0)
+        model = hybrid(
+            predict={"coords": 3, "flow": 2},
+            out_channels=None,
+            mode=value,
+            n_iters=2,
+            zero_init=False,
+        ).eval()
+        outputs.append(model(image, graph))
+    assert torch.equal(outputs[0].coords, outputs[1].coords)
+    assert torch.equal(outputs[0].flow, outputs[1].flow)

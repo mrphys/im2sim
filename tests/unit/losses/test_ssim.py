@@ -451,64 +451,21 @@ def test_gaussian_kernel_is_normalised():
     kernel = loss_fn._kernel
 
     assert torch.allclose(
-        kernel[0, 0].sum(),
+        kernel.sum(),
         torch.tensor(1.0),
         atol=1e-6,
     )
 
 
-def test_kernel_is_depthwise():
-    """Each channel should have its own identical Gaussian kernel."""
-    loss_fn = SSIMLoss(rank=2)
-
-    x = torch.rand(2, 3, 32, 32)
-
-    loss_fn(x, x)
-
-    kernel = loss_fn._kernel
-
-    assert kernel.shape == (
-        3,
-        1,
-        11,
-        11,
-    )
-
-    assert torch.allclose(
-        kernel[0],
-        kernel[1],
-    )
-
-    assert torch.allclose(
-        kernel[1],
-        kernel[2],
-    )
-
-
-@pytest.mark.parametrize(
-    "rank,shape,expected_kernel_shape",
-    [
-        (
-            2,
-            (2, 3, 32, 32),
-            (3, 1, 11, 11),
-        ),
-        (
-            3,
-            (2, 3, 8, 32, 32),
-            (3, 1, 11, 11, 11),
-        ),
-    ],
-)
-def test_kernel_shape(
-    rank,
-    shape,
-    expected_kernel_shape,
-):
+@pytest.mark.parametrize("shape", [(2, 3, 20, 24), (2, 3, 14, 16, 18)])
+def test_filtering_one_axis_at_a_time_is_the_same_as_the_full_kernel(shape):
+    rank = len(shape) - 2
     loss_fn = SSIMLoss(rank=rank)
+    x = torch.rand(shape, dtype=torch.float64)
+    line = loss_fn._get_kernel(x)
+    assert line.shape == (11,)
 
-    x = torch.rand(shape)
-
-    loss_fn(x, x)
-
-    assert loss_fn._kernel.shape == expected_kernel_shape
+    kernel = torch.einsum("i,j->ij" if rank == 2 else "i,j,k->ijk", *[line] * rank)
+    kernel = kernel.expand(3, 1, *kernel.shape)
+    conv = torch.nn.functional.conv2d if rank == 2 else torch.nn.functional.conv3d
+    assert torch.allclose(loss_fn._filter(x, line), conv(x, kernel, padding=5, groups=3))

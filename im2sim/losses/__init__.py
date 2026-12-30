@@ -26,7 +26,7 @@ __getattr__ = moved_names(
         "ConfusionLoss": "im2sim.image",
         "DiceLoss": "im2sim.image",
         "EdgeLengthDeviationLoss": "im2sim.graph",
-        "FaceNormalLoss": "im2sim.graph",
+        "FaceNormalLoss": "im2sim.graph as CapAlignmentLoss",
         "FocalTverskyLoss": "im2sim.image",
         "InversionLoss": "im2sim.graph",
         "IoULoss": "im2sim.image",

@@ -37,6 +37,7 @@ from im2sim.losses.confusion_losses import (
     IoULoss,
     TverskyLoss,
 )
+from im2sim.losses.scores import dice_score
 from im2sim.losses.ssim import SSIMLoss
 from im2sim.models.halfunet import HalfUNet
 from im2sim.models.reverse_halfunet import ReverseHalfUNet
@@ -64,4 +65,5 @@ __all__ = [
     "TverskyLoss",
     "UNet",
     "UNetConfig",
+    "dice_score",
 ]

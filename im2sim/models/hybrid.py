@@ -25,6 +25,7 @@ from im2sim.layers.projections import TrilinearProjection
 from im2sim.models.graph_predictor import (
     GraphPredictor,
     output_layer_channels,
+    resolve_modes,
     resolve_predictions,
 )
 from im2sim.models.halfunet import HalfUNet
@@ -102,8 +103,9 @@ class HybridModel(torch.nn.Module):
         predict (str | dict[str, int]): The graph attribute to predict, e.g. `"pressure"`, or `"coords"` to move the nodes.
             Use a dictionary with the channels of each to predict several, e.g. `{"coords": 3, "pressure": 1}`.
             They are created if they do not exist. Default is `"x"`.
-        mode (str): `"replace"` writes the prediction. `"add"` adds it to the current values, e.g. to deform a
-            template mesh. Default is `"replace"`.
+        mode (str | dict[str, str]): `"replace"` writes the prediction. `"add"` adds it to the current values, e.g. to deform a
+            template mesh. Use a dictionary to set it for each attribute, e.g. `{"coords": "add", "pressure": "replace"}`
+            to deform a template and predict the pressure on it. Default is `"replace"`.
         image_levels (str | list[int] | list[list[int]], optional): Which levels of the image model to use, where `0` is
             the finest. By default this is its output. `"all"` or e.g. `[0, 2]` gives these levels to every
             node. `[[2], [1, 2], [0, 1]]` builds one graph model per entry. Each has its own levels, and
@@ -126,7 +128,8 @@ class HybridModel(torch.nn.Module):
             attributes, or which. By default it does for `mode="add"` and `"coords"`. With several steps in
             `"replace"` mode it sees its own previous prediction.
         zero_init (bool, optional): Start with the output layer at zero, so that `mode="add"` first returns the graph
-            unchanged. By default this is done for `mode="add"`, if the graph model has an `output_layer`.
+            unchanged. By default this is done if any attribute has `mode="add"` and the graph model has an `output_layer`.
+            Attributes with `"replace"` then start at zero.
         projection (torch.nn.Module, optional): Replaces the way features are read at the nodes. Its forward takes
             `(image_features, graph)`. Default is a `TrilinearProjection`.
         return_intermediate_graphs (bool): Return a list with the graph after every step. Default is `False`.
@@ -175,7 +178,7 @@ class HybridModel(torch.nn.Module):
         input_graph_channels: int,
         out_channels: int | None = None,
         predict: str | dict[str, int] = "x",
-        mode: str = "replace",
+        mode: str | dict[str, str] = "replace",
         image_levels: str | list[int] | list[list[int]] | None = None,
         hidden_node_channels: int | list[int] | None = None,
         image_out_channels: int | None = None,
@@ -201,6 +204,7 @@ class HybridModel(torch.nn.Module):
         self.input_image_channels = input_image_channels
         self.input_graph_channels = input_graph_channels
         self.predictions = resolve_predictions(predict, out_channels)
+        modes = resolve_modes(mode, self.predictions)
         self.out_channels = sum(self.predictions.values())
         self.predict = predict
         self.n_iters = n_iters
@@ -231,13 +235,15 @@ class HybridModel(torch.nn.Module):
         # In replace mode the network sees its own previous prediction, but not values that are in the
         # graph at the start: in training these can be the target.
         self.use_previous = []
-        if use_current is None and mode == "replace" and self.n_steps > 1:
-            self.use_previous = [name for name in self.predictions if name != "coords"]
+        if use_current is None and self.n_steps > 1:
+            self.use_previous = [
+                name for name in self.predictions if modes[name] == "replace" and name != "coords"
+            ]
         if use_current is None:
             use_current = [
                 name
                 for name in self.predictions
-                if mode == "add" or name == "coords" or name in self.use_previous
+                if modes[name] == "add" or name == "coords" or name in self.use_previous
             ]
         elif isinstance(use_current, bool):
             use_current = list(self.predictions) if use_current else []

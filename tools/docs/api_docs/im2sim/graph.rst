@@ -12,6 +12,7 @@ Classes
     :nosignatures:
 
     AspectRatioLoss
+    CapAlignmentLoss
     ChamferLoss
     ChannelDropout
     DefaultGraphNorm
@@ -19,7 +20,6 @@ Classes
     DirectionalConv
     EdgeDropout
     EdgeLengthDeviationLoss
-    FaceNormalLoss
     GraphActivation
     GraphContext
     GraphConvBlock
@@ -33,8 +33,10 @@ Classes
     LayerConfig
     LocalBlock
     NodeDropout
+    PerpendicularCapLoss
     SimpleGNN
     SimpleGNNConfig
+    SmoothDisplacementLoss
     SparseOps
     StructVN
     StructVNConfig
@@ -86,6 +88,13 @@ Choosing a network
 
 Attributes with node indices need ``index`` in their name, so that they stay correct when graphs are batched.
 :doc:`mesh_ops` creates them for you.
+
+.. warning::
+
+    :class:`StructVN` can stop learning if the learning rate is too high. The loss then stays at the same value from an early
+    epoch on, because the output layer gets only zeros. Start with a learning rate of ``1e-3``, also as the peak of a
+    schedule. In our tests, some runs with ``2e-3`` got stuck. If yours does, lower the learning rate and start again:
+    training further does not help.
 
 Choosing what is predicted
 --------------------------
@@ -140,8 +149,20 @@ The selection limits only what is written. The network still runs on every node.
 
 **Moving the nodes.** With ``predict="coords"``, the coordinates are an input of the network. They can be much larger
 than the other features, so by default they are divided by the largest absolute coordinate of each graph, and the
-prediction is scaled back. ``coord_scale`` changes this. ``zero_init=True`` starts the output layer at zero, so that
-training with ``mode="add"`` begins exactly at the input mesh.
+prediction is scaled back. ``coord_scale`` changes this. With ``mode="add"`` the output layer of :class:`SimpleGNN` and
+:class:`StructVN` starts at zero, so that training begins exactly at the input mesh. ``zero_init=False`` switches this off.
+
+**Several attributes.** Use a dictionary with their channels instead of ``out_channels``:
+
+.. code-block:: python
+
+    model = GraphPredictor(
+        graph_model=SimpleGNN(in_channels=32, out_channels=4),
+        in_channels=32,
+        predict={"pressure": 1, "velocity": 3},
+    )
+
+``mode`` can then also be a dictionary, such as ``{"pressure": "replace", "velocity": "add"}``.
 
 Blocks and layers
 -----------------
@@ -292,39 +313,82 @@ Mesh quality
     * - ``AspectRatioLoss(cell_attr)``
       - ``coords``, tetrahedra ``[4, M]``
       - mean over tetrahedra of longest edge / mean edge (1 for a regular tetrahedron)
-    * - ``FaceNormalLoss(face_attr)``
-      - ``coords``, ``batch``, triangles ``[3, M]``
-      - spread of the unit face normals; zero for a flat set of faces
+    * - ``CapAlignmentLoss(face_attr)``
+      - ``coords``, triangles ``[3, M]``
+      - spread of the unit face normals, and their difference from the target
+    * - ``PerpendicularCapLoss(cap_attr, wall_attr, template)``
+      - ``coords``
+      - mean of ``1 - cos²`` of the angle between a cap and the direction of the vessel
     * - ``InversionLoss(cell_attr, template)``
-      - ``coords``, tetrahedra ``[4, M]``
+      - ``coords``
       - mean of ``max(0, min_fraction - V / V_template)`` over signed tetrahedron volumes ``V``
+    * - ``SmoothDisplacementLoss(template)``
+      - ``coords``
+      - squared difference between the displacement of a node and the mean of its neighbours
 
-``cell_attr`` and ``face_attr`` name the graph attribute that holds the connectivity, such as the
+``cell_attr``, ``face_attr``, ``cap_attr`` and ``wall_attr`` name the graph attribute that holds the connectivity, such as the
 ``*_cell_index`` attributes created by :doc:`mesh_ops`.
 
-``FaceNormalLoss`` pulls faces towards a **common plane**, not towards a smooth surface. Apply it
-to faces that should be flat, such as inlet and outlet caps, not to a whole curved vessel wall.
+The last three take a **template**, and compare the prediction with it node by node. The predicted meshes must have the nodes of
+the template, in the same order. The cells and edges come from the template, so the predicted graphs only need ``coords``.
+A batch can hold any number of them.
+
+Keeping an inlet or outlet flat
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A simulation applies its boundary conditions at the caps, so they should be flat and face the right way. Two losses do
+this. They differ in what they compare the cap with:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 40 30 30
+
+    * -
+      - ``CapAlignmentLoss``
+      - ``PerpendicularCapLoss``
+    * - Compares the cap with
+      - the cap of the **target mesh**
+      - the **wall next to it**, in the same predicted mesh
+    * - Needs a target mesh
+      - yes
+      - no, so it also works if you only have masks
+    * - The cap bulges
+      - penalised
+      - penalised
+    * - The cap is flat, but cut at an angle
+      - penalised. **Not** with ``supervised=False``, which only checks that it is flat
+      - penalised
+    * - The whole vessel points another way than the target
+      - penalised
+      - not penalised
+    * - The true cap is not perpendicular to the vessel
+      - follows the target
+      - pulls it away from the truth, so do not use it
+
+Neither is for a curved wall: both pull the faces towards a flat surface. ``PerpendicularCapLoss`` needs a wall that
+surrounds the cap like a tube, and one loss for each cap.
 
 Supervised and unsupervised
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-With ``supervised=False``, the first three mesh quality losses ignore the target and return the measure for
+With ``supervised=False``, ``EdgeLengthDeviationLoss``, ``AspectRatioLoss`` and ``CapAlignmentLoss`` ignore the target and return the measure for
 the prediction alone. Pass ``None`` as the target. With ``supervised=True``, the default:
 
 * ``EdgeLengthDeviationLoss`` and ``AspectRatioLoss`` return
   ``relu(measure(pred) - measure(target))²``. The prediction is penalised only for being **worse**
   than the target, never for being better.
-* ``FaceNormalLoss`` adds the distance between the mean face normals of the two meshes to the
+* ``CapAlignmentLoss`` adds the distance between the mean face normals of the two meshes to the
   prediction's own spread.
 
-``EdgeLengthDeviationLoss``, ``AspectRatioLoss`` and ``FaceNormalLoss`` are computed for each graph
-and averaged over the batch, so every graph counts equally, whatever its size.
+They are computed for each graph and averaged over the batch, so every graph counts equally, whatever its size.
 
-``InversionLoss`` compares each tetrahedron with the same one in the template, so the predicted
-meshes must keep the template's connectivity, and both must use the same units. A tetrahedron is
-penalised once it has less than ``min_fraction`` (default ``0.1``) of its template volume.
+``InversionLoss`` compares each tetrahedron with the same one in the template, so both must use the same units. A
+tetrahedron is penalised once it has less than ``min_fraction`` (default ``0.1``) of its template volume.
 
-``InversionLoss`` is always unsupervised, and ``ChamferLoss`` is always supervised.
+``SmoothDisplacementLoss`` smooths the **displacement**, not the mesh, so it does not flatten the shape that the template has.
+It moves the nodes inside a mesh along with the surface, about which ``ChamferLoss`` on the surface says nothing.
+
+The three losses with a template are always unsupervised, and ``ChamferLoss`` is always supervised.
 
 Combining losses
 ~~~~~~~~~~~~~~~~
@@ -334,16 +398,18 @@ and terms for what it looks like:
 
 .. code-block:: python
 
-    from im2sim.graph import ChamferLoss, EdgeLengthDeviationLoss, InversionLoss
+    from im2sim.graph import ChamferLoss, InversionLoss, PerpendicularCapLoss, SmoothDisplacementLoss
 
-    chamfer = ChamferLoss()
-    edges = EdgeLengthDeviationLoss(supervised=True)
-    inversion = InversionLoss(cell_attr="volume_cell_index", template=template_graph)
+    chamfer = ChamferLoss(id_attr="surface_index")
+    smooth = SmoothDisplacementLoss(template_graph)
+    inversion = InversionLoss("volume_cell_index", template_graph)
+    inlet = PerpendicularCapLoss("inlet_cell_index", "wall_cell_index", template_graph)
 
     loss = (
         chamfer(target_graph, prediction_graph)
-        + 0.1 * edges(target_graph, prediction_graph)
-        + 0.1 * inversion(None, prediction_graph)
+        + smooth(None, prediction_graph)
+        + 200 * inversion(None, prediction_graph)
+        + 10 * inlet(None, prediction_graph)
     )
 
 The weights trade accuracy against element quality and are part of the training configuration.

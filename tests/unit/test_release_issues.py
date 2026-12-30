@@ -14,8 +14,8 @@ from im2sim.data import Pipeline
 from im2sim.data.core import load_pipeline, save_pipeline
 from im2sim.graph import (
     AspectRatioLoss,
+    CapAlignmentLoss,
     EdgeLengthDeviationLoss,
-    FaceNormalLoss,
     GraphConvBlockConfig,
     GraphPredictor,
     SimpleGNN,
@@ -208,7 +208,7 @@ def _random_mesh(n, scale):
     [
         EdgeLengthDeviationLoss,
         lambda supervised: AspectRatioLoss("cell_index", supervised=supervised),
-        lambda supervised: FaceNormalLoss("face_index", supervised=supervised),
+        lambda supervised: CapAlignmentLoss("face_index", supervised=supervised),
     ],
     ids=["edge_length", "aspect_ratio", "face_normal"],
 )

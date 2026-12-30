@@ -4,8 +4,8 @@ from torch_geometric.data import Batch, Data
 
 from im2sim.losses.mesh import (
     AspectRatioLoss,
+    CapAlignmentLoss,
     EdgeLengthDeviationLoss,
-    FaceNormalLoss,
     InversionLoss,
     MeshLoss,
     _aspect_ratio,
@@ -577,7 +577,7 @@ def test_face_norm_loss_penalizes_different_normal_direction(two_tetra_graph):
 
 
 def test_face_normal_loss_module_supervised(two_tetra_graph):
-    loss_fn = FaceNormalLoss(
+    loss_fn = CapAlignmentLoss(
         face_attr="faces",
         supervised=True,
     )
@@ -591,7 +591,7 @@ def test_face_normal_loss_module_supervised(two_tetra_graph):
 
 
 def test_face_normal_loss_module_unsupervised(two_tetra_graph):
-    loss_fn = FaceNormalLoss(
+    loss_fn = CapAlignmentLoss(
         face_attr="faces",
         supervised=False,
     )
@@ -613,7 +613,7 @@ def test_face_normal_loss_without_batch_is_a_single_graph(two_tetra_graph):
     single = graph.clone()
     single.batch = torch.zeros(graph.coords.shape[0], dtype=torch.long)
 
-    loss_fn = FaceNormalLoss("faces")
+    loss_fn = CapAlignmentLoss("faces")
 
     assert torch.allclose(loss_fn(graph, graph), loss_fn(single, single))
 
@@ -721,7 +721,7 @@ def test_inversion_loss_uses_prediction_only_and_keeps_no_state(tetra_graph):
     assert loss_fn.state_dict() == {}
 
 
-def test_inversion_loss_requires_cell_attribute(tetra_graph):
+def test_inversion_loss_takes_the_cells_from_the_template(tetra_graph):
     loss_fn = InversionLoss("cells", tetra_graph)
-    with pytest.raises(ValueError, match="cells"):
-        loss_fn(None, Data(coords=tetra_graph.coords))
+    coords = tetra_graph.coords * torch.tensor([1.0, 1.0, -1.0])
+    assert loss_fn(None, Data(coords=coords)).item() == pytest.approx(1.1, abs=1e-5)

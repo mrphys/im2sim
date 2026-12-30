@@ -2,8 +2,8 @@ import pytest
 import torch
 import torch_geometric as pyg
 
+from im2sim.graph import AspectRatioLoss, CapAlignmentLoss
 from im2sim.image import FocalTverskyLoss, TverskyLoss
-from im2sim.graph import AspectRatioLoss, FaceNormalLoss
 from im2sim.losses.pointcloud import _compute_batch_chamfer
 
 
@@ -56,7 +56,7 @@ def test_face_normal_consistency_ignores_single_face_graphs():
         face=torch.tensor([[0], [1], [2]]),
         batch=torch.zeros(3, dtype=torch.long),
     )
-    loss = FaceNormalLoss("face", supervised=False)(None, graph)
+    loss = CapAlignmentLoss("face", supervised=False)(None, graph)
 
     # the std of a single normal is undefined (NaN), such graphs must not contribute
     assert loss.item() == 0.0

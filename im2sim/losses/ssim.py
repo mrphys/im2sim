@@ -166,9 +166,6 @@ class SSIMLoss(nn.Module):
             persistent=False,
         )
 
-        self._kernel_channels: int | None = None
-        self._kernel_rank: int | None = None
-
     @staticmethod
     def _gaussian_1d(
         size: int,
@@ -190,74 +187,16 @@ class SSIMLoss(nn.Module):
 
         return kernel / kernel.sum()
 
-    def _create_kernel(
-        self,
-        rank: int,
-        channels: int,
-        *,
-        dtype: torch.dtype,
-        device: torch.device,
-    ) -> Tensor:
-        """Create a depthwise Gaussian convolution kernel."""
-        kernel_1d = self._gaussian_1d(
-            self.filter_size,
-            self.filter_sigma,
-            dtype=dtype,
-            device=device,
-        )
-
-        if rank == 2:
-            kernel = kernel_1d[:, None] * kernel_1d[None, :]
-
-            kernel = kernel[None, None, :, :]
-            kernel = kernel.expand(
-                channels,
-                1,
-                -1,
-                -1,
-            )
-
-        elif rank == 3:
-            kernel = kernel_1d[:, None, None] * kernel_1d[None, :, None] * kernel_1d[None, None, :]
-
-            kernel = kernel[None, None, :, :, :]
-            kernel = kernel.expand(
-                channels,
-                1,
-                -1,
-                -1,
-                -1,
-            )
-
-        else:
-            raise ValueError("rank must be either 2 or 3.")
-
-        return kernel.contiguous()
-
-    def _get_kernel(
-        self,
-        x: Tensor,
-        rank: int,
-    ) -> Tensor:
-        """Get a Gaussian kernel matching the input."""
-        channels = x.shape[1]
-
+    def _get_kernel(self, x: Tensor) -> Tensor:
+        """Get the 1D Gaussian kernel, with the type and device of the input."""
         if (
             self._kernel.numel() == 0
-            or self._kernel_channels != channels
-            or self._kernel_rank != rank
             or self._kernel.dtype != x.dtype
             or self._kernel.device != x.device
         ):
-            self._kernel = self._create_kernel(
-                rank,
-                channels,
-                dtype=x.dtype,
-                device=x.device,
+            self._kernel = self._gaussian_1d(
+                self.filter_size, self.filter_sigma, dtype=x.dtype, device=x.device
             )
-
-            self._kernel_channels = channels
-            self._kernel_rank = rank
 
         return self._kernel
 
@@ -311,30 +250,21 @@ class SSIMLoss(nn.Module):
 
         return float(torch.iinfo(x.dtype).max)
 
-    def _filter(
-        self,
-        x: Tensor,
-        kernel: Tensor,
-        rank: int,
-    ) -> Tensor:
-        """Apply Gaussian filtering independently per channel."""
-        padding = self.filter_size // 2
-        channels = x.shape[1]
+    def _filter(self, x: Tensor, kernel: Tensor) -> Tensor:
+        """
+        Apply Gaussian filtering independently per channel.
 
-        if rank == 2:
-            return F.conv2d(
-                x,
-                kernel,
-                padding=padding,
-                groups=channels,
-            )
-
-        return F.conv3d(
-            x,
-            kernel,
-            padding=padding,
-            groups=channels,
-        )
+        A Gaussian filter gives the same result one axis at a time, which is much faster, mostly in 3D.
+        """
+        shape = x.shape
+        rank = x.ndim - 2
+        conv = F.conv2d if rank == 2 else F.conv3d
+        x = x.reshape(-1, 1, *shape[2:])  # every channel on its own
+        for axis in range(rank):
+            size, padding = [1] * rank, [0] * rank
+            size[axis], padding[axis] = self.filter_size, self.filter_size // 2
+            x = conv(x, kernel.view(1, 1, *size), padding=padding)
+        return x.reshape(shape)
 
     def forward(
         self,
@@ -396,22 +326,17 @@ class SSIMLoss(nn.Module):
             *spatial_shape,
         )
 
-        kernel = self._get_kernel(
-            y_true,
-            image_dims,
-        )
+        kernel = self._get_kernel(y_true)
 
         # Local means.
         mu_true = self._filter(
             y_true,
             kernel,
-            image_dims,
         )
 
         mu_pred = self._filter(
             y_pred,
             kernel,
-            image_dims,
         )
 
         # Local variances.
@@ -419,7 +344,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_true * y_true,
                 kernel,
-                image_dims,
             )
             - mu_true.square()
         )
@@ -428,7 +352,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_pred * y_pred,
                 kernel,
-                image_dims,
             )
             - mu_pred.square()
         )
@@ -438,7 +361,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_true * y_pred,
                 kernel,
-                image_dims,
             )
             - mu_true * mu_pred
         )

@@ -24,7 +24,7 @@ import torch_geometric.nn as gnn
 from torch_geometric.data import Data
 from torch_geometric.utils import to_undirected
 
-from im2sim.losses.mesh import compute_edge_lengths
+from im2sim.losses.mesh import compute_edge_lengths, tet_det
 from im2sim.utils.layer_util import to_per_axis
 from im2sim.utils.pyg_ops import graclus, knn
 
@@ -295,6 +295,137 @@ def get_node_features(mesh: PointGrid, feature_names: list[str]) -> torch.Tensor
         np.asarray(mesh.point_data[name]).reshape(mesh.n_points, -1) for name in feature_names
     ]
     return torch.from_numpy(np.concatenate(columns, axis=1).astype(np.float32))
+
+
+def structure_flags(
+    structure_ids: dict[str, torch.Tensor], names: list[str], n_nodes: int
+) -> torch.Tensor:
+    """
+    Marks the structures that each node belongs to, as input features for a network.
+
+    Args:
+        structure_ids (dict[str, torch.Tensor]): The node ids of every structure, from `get_structure_ids`.
+        names (list[str]): The structures to mark, one column for each, e.g. `["inlet", "wall"]`.
+        n_nodes (int): The number of nodes of the mesh.
+
+    Returns:
+        torch.Tensor: A tensor of shape [n_nodes, len(names)] that is 1 where the node belongs to the structure, and 0
+        elsewhere. A node on the border of two structures is marked in both columns.
+
+    Example:
+
+        .. code-block:: python
+
+            ids = get_structure_ids(mesh, {0: "volume", 1: "wall", 2: "inlet"})
+            flags = structure_flags(ids, ["wall", "inlet"], mesh.n_points)
+            graph.x = torch.cat([coords, flags], dim=1)
+    """
+    flags = torch.zeros(n_nodes, len(names))
+    for column, name in enumerate(names):
+        key = f"{name}_index"
+        if key not in structure_ids:
+            known = [k.removesuffix("_index") for k in structure_ids]
+            raise ValueError(f"There is no structure '{name}'. The structures are {known}.")
+        flags[structure_ids[key], column] = 1
+    return flags
+
+
+def mask_to_points(
+    mask: torch.Tensor | np.ndarray, voxel_size: float | list[float] = 1.0
+) -> torch.Tensor:
+    """
+    Points on the surface of a 3D mask, e.g. as the target of `ChamferLoss`.
+
+    The points lie halfway between the voxels inside and outside. The centres of the outer voxels of the mask would make
+    the shape half a voxel too thin on every side.
+
+    Args:
+        mask (torch.Tensor | np.ndarray): A mask of one structure, of shape (D, H, W), with values from 0 to 1. The surface is where
+            it crosses 0.5.
+        voxel_size (float | list[float]): Voxel size, as one number or one per dimension. Voxel `i` is centred at
+            `i * voxel_size`, as in `TrilinearProjection`. Default is 1.0.
+
+    Returns:
+        torch.Tensor: Points of shape [n_points, 3]. Where the mask is cut off by the edge of the image, there is no
+        surface.
+
+    Example:
+
+        .. code-block:: python
+
+            points = mask_to_points(mask, voxel_size=0.8)
+            target = Data(coords=points, num_nodes=len(points))
+    """
+    import pyvista as pv
+
+    mask = mask.detach().cpu().numpy() if torch.is_tensor(mask) else np.asarray(mask)
+    if mask.ndim != 3:
+        raise ValueError(f"The mask must have three dimensions, got the shape {mask.shape}.")
+    if mask.min() < 0 or mask.max() > 1:
+        raise ValueError(
+            "The mask must have values from 0 to 1. Choose one structure of a label image first, e.g. "
+            "mask_to_points(labels == 2)."
+        )
+    if not mask.min() < 0.5 < mask.max():
+        raise ValueError("The mask has no surface: it is empty, or fills the whole image.")
+    grid = pv.ImageData(dimensions=mask.shape, spacing=to_per_axis(voxel_size, 3))
+    surface = grid.contour([0.5], scalars=mask.flatten(order="F").astype(float))
+    return torch.tensor(np.asarray(surface.points), dtype=torch.float32)
+
+
+def surface_distance(points: torch.Tensor | np.ndarray, surface) -> float:
+    """
+    Mean distance from points, such as the surface nodes of a predicted mesh, to a surface.
+
+    The distance is measured to the nearest place on the faces, not to the nearest node, so it does not depend on how fine
+    the mesh is.
+
+    Args:
+        points (torch.Tensor | np.ndarray): Points of shape [n_points, 3].
+        surface (pyvista.DataSet): The true mesh. The outer surface of a volume mesh is used.
+
+    Returns:
+        float: The mean distance, in the units of the mesh. It is measured in one direction, so parts of the surface that have no
+        points near them do not count.
+
+    Example:
+
+        .. code-block:: python
+
+            distance = surface_distance(prediction.coords[surface_index], pv.read("true_mesh.vtu"))
+    """
+    import pyvista as pv
+
+    points = points.detach().cpu().numpy() if torch.is_tensor(points) else np.asarray(points)
+    if not isinstance(surface, pv.PolyData):
+        surface = surface.extract_surface()
+    distance = pv.PolyData(points.astype(float)).compute_implicit_distance(surface)
+    return float(np.abs(distance["implicit_distance"]).mean())
+
+
+def count_inverted(coords: torch.Tensor | np.ndarray, cells: torch.Tensor | np.ndarray) -> int:
+    """
+    Number of tetrahedra that are flat or inside out. A simulation cannot run on a mesh that has any.
+
+    Args:
+        coords (torch.Tensor | np.ndarray): Node positions of shape [n_nodes, 3].
+        cells (torch.Tensor | np.ndarray): Tetrahedra of shape [4, n_cells], from `get_structure_cells`.
+
+    Returns:
+        int: The number of tetrahedra whose signed volume is not positive.
+
+    Example:
+
+        .. code-block:: python
+
+            n_bad = count_inverted(prediction.coords, template_graph.volume_cell_index)
+    """
+    coords, cells = torch.as_tensor(coords).detach(), torch.as_tensor(cells)
+    if cells.ndim != 2 or cells.shape[0] != 4:
+        raise ValueError(
+            f"cells must hold tetrahedra, of shape [4, n_cells], got {tuple(cells.shape)}."
+        )
+    return int((~(tet_det(coords, cells.to(coords.device)) > 0)).sum())
 
 
 def make_padded_batch(x: torch.Tensor, batch: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:

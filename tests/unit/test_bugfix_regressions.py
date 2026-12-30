@@ -4,13 +4,11 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.image import ImageConvBlockConfig
-from im2sim.graph import GraphConvBlockConfig
 from im2sim.data.core import Dataset, Pipeline, Transform
-from im2sim.image import ImageConvBlock
-from im2sim.graph import GraphConvBlock
+from im2sim.graph import GraphConvBlock, GraphConvBlockConfig
+from im2sim.image import ImageConvBlock, ImageConvBlockConfig
 from im2sim.losses.confusion_losses import DiceLoss
-from im2sim.losses.mesh import FaceNormalLoss
+from im2sim.losses.mesh import CapAlignmentLoss
 from im2sim.losses.pointcloud import ChamferLoss
 from im2sim.transforms import transforms as T
 from im2sim.transforms.ops import FitZScoreOp, PowerScaleOp, RangeNormOp
@@ -190,7 +188,7 @@ def test_chamfer_loss_accepts_unbatched_graphs():
 def test_face_normal_loss_accepts_unbatched_graphs(supervised):
     torch.manual_seed(0)
     c1, c2 = torch.rand(4, 3), torch.rand(4, 3)
-    loss = FaceNormalLoss("face_index", supervised=supervised)
+    loss = CapAlignmentLoss("face_index", supervised=supervised)
     unbatched = loss(_tri_graph(c1, False), _tri_graph(c2, False))
     batched = loss(_tri_graph(c1, True), _tri_graph(c2, True))
     assert torch.allclose(unbatched, batched)

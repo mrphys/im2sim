@@ -545,6 +545,51 @@ class Pipeline:
 
         return data
 
+    def inverse_values(self, values, key, attr=None):
+        """
+        Undo the transforms of one entry of the samples, for values that are not in a sample, such as a prediction.
+
+        Args:
+            values (torch.Tensor): The values, laid out as in the samples, without a batch dimension if they have none.
+            key (str): The entry of the sample that the values belong to.
+            attr (str, optional): The attribute of `sample[key]`, if it is an object such as a graph.
+
+        Returns:
+            torch.Tensor: The values in their original units. The input is not changed.
+
+        Example:
+
+            .. code-block:: python
+
+                pipeline = Pipeline([FitZScore(keys=["graph"], attr="y", per_channel=True)])
+                pipeline.fit(train_dataset)
+
+                prediction = model(graph).x
+                velocity = pipeline.inverse_values(prediction, key="graph", attr="y")
+        """
+        attr = None if attr == "all" else attr
+        name = f"'{key}'" if attr is None else f"'{attr}' of '{key}'"
+        transforms = []
+        for t in self.transforms:
+            t_attr = None if t.attr == "all" else t.attr
+            if key not in t.keys or t_attr not in (attr, None):
+                continue
+            if t.is_invertible and (t.is_multikey or t_attr != attr):
+                raise ValueError(
+                    f"The transform '{t.name}' does not work on {name} alone. Use inverse() on a whole sample."
+                )
+            transforms.append(t)
+        if not transforms:
+            raise ValueError(
+                f"No transform changes {name}. The transforms are {[t.name for t in self.transforms]}."
+            )
+        for t in reversed(transforms):
+            if t.is_invertible:
+                if t.is_fittable and not t.fitted:
+                    raise RuntimeError(f"Fittable transform {t.name} has not been fit")
+                values = t._apply_channel_op(values, "inverse")
+        return values
+
     def _get_applicable_transforms(self, keys: str) -> list[Transform]:
         transforms = []
         for t in self.transforms:
@@ -676,6 +721,21 @@ def iter_samples(dataset):
 
 
 def save_pipeline(pipeline, path):
+    """
+    Save a pipeline to a file, with the numbers that it learned from the data.
+
+    Args:
+        pipeline (Pipeline): The pipeline. It must be fitted, and its operations registered with `register_op`.
+        path (str): The file to write.
+
+    Example:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitZScore(keys=["graph"], attr="x")])
+            pipeline.fit(train_dataset)
+            save_pipeline(pipeline, "pipeline.pt")
+    """
     unfitted = [t.name for t in pipeline.transforms if t.is_fittable and not t.fitted]
     if unfitted:
         raise RuntimeError(f"Fit the pipeline before saving it. Not fitted: {unfitted}")
@@ -686,6 +746,23 @@ def save_pipeline(pipeline, path):
 
 
 def load_pipeline(path):
+    """
+    Load a pipeline that was saved with `save_pipeline`.
+
+    Args:
+        path (str): The file to read. Your own operations must be registered with `register_op` before you load it.
+
+    Returns:
+        Pipeline: The pipeline, on the CPU.
+
+    Example:
+
+        .. code-block:: python
+
+            save_pipeline(Pipeline([Norm(keys=["image"])]), "pipeline.pt")
+            pipeline = load_pipeline("pipeline.pt")
+            sample = pipeline(sample)
+    """
     try:
         obj = torch.load(path, map_location="cpu", weights_only=True)
     except TypeError:  # torch < 1.13 has no ``weights_only``

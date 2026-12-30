@@ -172,6 +172,22 @@ def resolve_predictions(predict: str | dict[str, int], out_channels: int | None)
     return dict(predict)
 
 
+def resolve_modes(mode: str | dict[str, str], predictions: dict[str, int]) -> dict[str, str]:
+    """The mode of every predicted attribute."""
+    if isinstance(mode, dict):
+        if set(mode) != set(predictions):
+            raise ValueError(
+                f"mode must have one entry for each predicted attribute, {list(predictions)}, got {list(mode)}."
+            )
+        modes = {name: mode[name] for name in predictions}
+    else:
+        modes = dict.fromkeys(predictions, mode)
+    for value in modes.values():
+        if value not in MODES:
+            raise ValueError(unknown_name_message("mode", value, MODES))
+    return modes
+
+
 def _materialize(module: torch.nn.Module, in_channels: int) -> None:
     """Give networks built with `in_channels=-1` their size, so that an optimizer can use them."""
     if not any(isinstance(p, UninitializedParameter) for p in module.parameters()):
@@ -207,8 +223,9 @@ class GraphPredictor(torch.nn.Module):
         out_channels (int, optional): Number of predicted channels per node. Not needed if `predict` is a dictionary.
         predict (str | dict[str, int]): The graph attribute to predict, or a dictionary with the channels of several, e.g.
             `{"coords": 3, "pressure": 1}`. They are created if they do not exist. Default is `"x"`.
-        mode (str): `"replace"` writes the prediction. `"add"` adds it to the current values, e.g. to move the
-            nodes of a template. Default is `"replace"`.
+        mode (str | dict[str, str]): `"replace"` writes the prediction. `"add"` adds it to the current values, e.g. to move the
+            nodes of a template. Use a dictionary to set it for each attribute, e.g.
+            `{"coords": "add", "pressure": "replace"}`. Default is `"replace"`.
         predict_channels (list[int], optional): Predict only these channels of the attribute, and keep the others. Only
             for a single attribute.
         include_ids (list[str], optional): Predict only the nodes listed in these graph attributes.
@@ -222,7 +239,8 @@ class GraphPredictor(torch.nn.Module):
             coordinate of each graph. `None` uses raw coordinates. Default is `"auto"`.
         zero_init (bool, optional): Start with the output layer at zero, so that `mode="add"` first returns the graph
             unchanged. The network needs an `output_layer` attribute, as `SimpleGNN` and `StructVN` have.
-            By default this is done for `mode="add"` if the network has one.
+            By default this is done if any attribute has `mode="add"` and the network has one. Attributes with `"replace"`
+            then start at zero.
 
     Examples:
 
@@ -245,7 +263,7 @@ class GraphPredictor(torch.nn.Module):
         in_channels: int,
         out_channels: int | None = None,
         predict: str | dict[str, int] = "x",
-        mode: str = "replace",
+        mode: str | dict[str, str] = "replace",
         predict_channels: list[int] | None = None,
         include_ids: list[str] | None = None,
         exclude_ids: list[str] | None = None,
@@ -254,9 +272,8 @@ class GraphPredictor(torch.nn.Module):
         zero_init: bool | None = None,
     ):
         super().__init__()
-        if mode not in MODES:
-            raise ValueError(unknown_name_message("mode", mode, MODES))
         self.predictions = resolve_predictions(predict, out_channels)
+        self.modes = resolve_modes(mode, self.predictions)
         out_channels = sum(self.predictions.values())
         if predict_channels is not None and len(self.predictions) > 1:
             raise ValueError("predict_channels can only be used with a single predicted attribute.")
@@ -284,7 +301,7 @@ class GraphPredictor(torch.nn.Module):
         self._check_model(graph_model)
         self.graph_model = graph_model
         if zero_init is None:
-            zero_init = mode == "add" and hasattr(graph_model, "output_layer")
+            zero_init = "add" in self.modes.values() and hasattr(graph_model, "output_layer")
         if zero_init:
             if not hasattr(graph_model, "output_layer"):
                 raise ValueError(
@@ -298,7 +315,7 @@ class GraphPredictor(torch.nn.Module):
         # The current values of `x` are already an input, unless they are asked for
         names = [name for name in self.predictions if name != "x"]
         if use_current is None:
-            return [name for name in names if self.mode == "add" or name == "coords"]
+            return [name for name in names if self.modes[name] == "add" or name == "coords"]
         if isinstance(use_current, bool):
             return names if use_current else []
         unknown = [name for name in use_current if name not in self.predictions]
@@ -424,7 +441,7 @@ class GraphPredictor(torch.nn.Module):
     def _write(self, graph, name, output) -> torch.Tensor:
         """The new values of an attribute, from the output of the network."""
         partial = (self.predict_channels, self.include_ids, self.exclude_ids) != (None, None, None)
-        if self.mode == "replace" and not partial:
+        if self.modes[name] == "replace" and not partial:
             return output
 
         columns = self._column_ids(name)
@@ -440,7 +457,7 @@ class GraphPredictor(torch.nn.Module):
         nodes = _get_selected_nodes(graph, self.include_ids, self.exclude_ids, output.shape[0]).to(
             output.device
         )
-        new = output + old if self.mode == "add" else output
+        new = output + old if self.modes[name] == "add" else output
         written = target.clone()
         written[nodes[:, None], torch.tensor(columns, device=output.device)] = new[nodes]
         return written

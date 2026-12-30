@@ -94,13 +94,17 @@ to the current values, which suits the deformation of a template mesh.
     * - Predict a field on a fixed mesh
       - ``predict="pressure", out_channels=1``
     * - Fit a template and predict fields on it
-      - ``predict={"coords": 3, "pressure": 1, "velocity": 3}, mode="add"``
+      - ``predict={"coords": 3, "pressure": 1}, mode={"coords": "add", "pressure": "replace"}``
     * - Only some nodes or channels
       - ``include_ids``, ``exclude_ids``, ``predict_channels`` (see :doc:`graph`)
 
 ``graph.x`` is returned as it was, unless you predict it. If ``graph.pressure`` already holds the target, as in a
 training set, the model does not see it with ``mode="replace"``. With ``mode="add"`` it is the start of the prediction, so
 do not leave the target there.
+
+With several attributes, a single ``mode`` applies to all of them. Give a dictionary to choose for each. In the third row, the
+nodes start at the template and are moved, while the pressure has no useful start and is predicted directly. The graph then does
+not need a ``pressure`` before.
 
 A new model with ``mode="add"`` returns its input graph, so that training begins at the template. ``zero_init=False``
 switches this off.

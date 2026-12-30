@@ -24,7 +24,9 @@ from im2sim.data.core import (
     Pipeline,
     Transform,
     collate,
+    load_pipeline,
     register_op,
+    save_pipeline,
 )
 
 __all__ = [
@@ -37,4 +39,6 @@ __all__ = [
     "collate",
     "Dataset",
     "Pipeline",
+    "save_pipeline",
+    "load_pipeline",
 ]

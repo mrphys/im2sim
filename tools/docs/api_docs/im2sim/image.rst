@@ -41,7 +41,7 @@ Functions
     :template: image/function.rst
     :nosignatures:
 
-    
+    dice_score
 
 Guide
 =====
@@ -82,14 +82,16 @@ same config can build a 2D or a 3D network.
 **Images of any size.** Images are padded inside the network when their size does not divide by the pooling,
 by repeating the border. The output is cropped back, so it always has the size of the input.
 
-**The features of every level.** With ``return_levels=True`` the network returns a list of feature maps
-instead of one output, from the finest level to the coarsest. Each has its own resolution. There are no output
-layers, so ``out_channels`` must be ``None``. ``model.level_channels`` holds the channels of each map:
+**The features of every level.** With ``return_levels=True`` the network returns a list of feature maps,
+from the finest level to the coarsest. Each has its own resolution. ``model.level_channels`` holds the channels of each map:
 
 .. code-block:: python
 
     model = UNet(1, None, rank=3, cfg=UNet.Config(filters=[32, 64, 128]), return_levels=True)
     fine, middle, coarse = model(x)  # sizes 1, 1/2 and 1/4 of the (padded) image
+
+``UNet`` gives the levels of the decoder. ``return_levels="encoder"`` gives those of the encoder instead. With
+``out_channels=4`` instead of ``None``, the network returns ``(output, levels)``.
 
 **Deep supervision.** ``supervision_levels=[0, 1]`` makes ``UNet`` and ``ReverseHalfUNet`` return a prediction from
 each of these levels, all resized to the size of the image, to compare with the same target. Level ``0`` is the
@@ -220,6 +222,10 @@ Blocks and layers
 #. attention: on the last layer, or before a residual connection;
 #. the activation.
 
+Residual connections are added after the activation of the target layer. ``residual_position="before_activation"`` adds them
+before it, as in most ResNets. For the settings of an activation, use a layer config:
+``activation=LayerConfig("LeakyReLU", {"negative_slope": 0.3})``.
+
 The activation follows every layer, including the last. For a block that must give unrestricted values,
 such as an output block, use ``activation=None``, and ``out_activation`` for a final sigmoid or softmax.
 
@@ -286,6 +292,15 @@ so a small foreground counts as much as a large background.
   if they are given, and otherwise weights each class by its share of the target voxels.
 * ``DiceLoss`` and ``IoULoss`` weight false positives and false negatives equally. The Tversky
   losses let you weight them differently, and ``FocalTverskyLoss`` also emphasises hard examples.
+
+To **measure** a segmentation, use ``dice_score``. It first turns the probabilities into a mask, so it describes the
+segmentation that you would use. It returns a number, and cannot be used for training:
+
+.. code-block:: python
+
+    from im2sim.image import dice_score
+
+    score = dice_score(target, prediction)  # 1 is perfect, 0 is no overlap
 
 Reconstruction
 ~~~~~~~~~~~~~~

@@ -143,3 +143,42 @@ def test_simple_gnn(graph):
     assert cfg.block_cfg == before
     assert SimpleGNN(4, 2)(graph).x.shape == (6, 2)
     assert SimpleGNN.Config.from_dict(cfg.to_dict()) == cfg
+
+
+def test_mode_can_be_set_for_each_attribute():
+    graph = make_mixed_graph()
+    model = GraphPredictor(
+        SimpleGNN(4 + 3, 5),
+        4,
+        predict={"coords": 3, "flow": 2},
+        mode={"flow": "replace", "coords": "add"},
+    )
+    assert model.use_current == ["coords"]  # the flow in the graph may be the target
+    out = model(graph)
+    assert torch.equal(out.coords, graph.coords)  # starts at the template
+    assert torch.equal(out.flow, torch.zeros(6, 2))  # and not at the flow in the graph
+
+    torch.nn.init.ones_(next(p for p in model.graph_model.output_layer.parameters() if p.ndim == 1))
+    out = model(graph)
+    assert torch.allclose(out.coords, graph.coords + graph.coords.abs().max())
+    assert torch.equal(out.flow, torch.ones(6, 2))
+
+
+def test_mode_must_fit_the_predictions():
+    for mode in ({"coords": "add"}, {"coords": "add", "flow": "add", "other": "add"}):
+        with pytest.raises(ValueError, match="one entry for each"):
+            GraphPredictor(SimpleGNN(7, 5), 4, predict={"coords": 3, "flow": 2}, mode=mode)
+    with pytest.raises(ValueError, match="replace"):
+        GraphPredictor(
+            SimpleGNN(7, 5), 4, predict={"coords": 3, "flow": 2}, mode={"coords": "add", "flow": "set"}
+        )
+
+
+def make_mixed_graph():
+    generator = torch.Generator().manual_seed(0)
+    return Data(
+        x=torch.rand(6, 4, generator=generator),
+        coords=torch.rand(6, 3, generator=generator),
+        flow=torch.full((6, 2), 7.0),
+        edge_index=torch.tensor([[0, 1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 0]]),
+    )

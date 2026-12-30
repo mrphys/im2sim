@@ -23,6 +23,7 @@ Functions
 
     cluster_pool
     compute_edge_lengths
+    count_inverted
     get_edges
     get_edges_surf
     get_edges_tet
@@ -32,9 +33,12 @@ Functions
     get_structure_ids
     hard_threshold
     make_padded_batch
+    mask_to_points
     rasterize
     set_attrs
     soft_threshold
+    structure_flags
+    surface_distance
 
 Guide
 =====
@@ -109,6 +113,37 @@ The attributes these functions produce are the inputs used elsewhere in ``im2sim
   (see :doc:`graph`), or as ``id_attr`` to ``ChamferLoss``.
 * ``*_cell_index`` attributes can be passed as ``cell_attr`` / ``face_attr`` to the mesh quality
   losses (see :doc:`graph`).
+
+Preparing inputs and targets
+----------------------------
+
+``structure_flags``
+    Tells a network which structure each node belongs to: one column per structure, with 1 inside it and 0 outside.
+``mask_to_points``
+    Points on the surface of a segmentation mask, to train a mesh model with ``ChamferLoss`` if you have no true meshes. They
+    lie halfway between the voxels inside and outside. The centres of the outer voxels would make every shape half a voxel too
+    thin on each side.
+
+.. code-block:: python
+
+    ids = M.get_structure_ids(mesh, names)
+    flags = M.structure_flags(ids, ["wall", "inlet", "outlet"], n_nodes=mesh.n_points)
+    data.x = torch.cat([data.coords, flags], dim=1)
+
+    points = M.mask_to_points(mask, voxel_size=0.8)  # [n_points, 3]
+
+Measuring a predicted mesh
+--------------------------
+
+``surface_distance``
+    Mean distance from points, such as the predicted surface nodes, to the surface of the true mesh.
+``count_inverted``
+    Number of tetrahedra that are flat or inside out. A simulation needs a mesh without any.
+
+.. code-block:: python
+
+    distance = M.surface_distance(prediction.coords[surface_index], true_mesh)
+    n_bad = M.count_inverted(prediction.coords, template_graph.volume_cell_index)
 
 Other utilities
 ---------------

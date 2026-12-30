@@ -17,6 +17,7 @@ Classes
     FitZScoreOp
     NormOp
     PowerScaleOp
+    RandomFlipOp
     RangeNormOp
     ZScoreOp
 
@@ -34,6 +35,7 @@ Functions
     FitZScore
     Norm
     PowerScaling
+    RandomFlip
     RangeNorm
     ZScore
     explained_variance
@@ -114,6 +116,10 @@ Available transforms
       - ``sign(x) · |x|^exp``, which compresses a wide range
       - none
       - yes
+    * - ``RandomFlip``
+      - the images, flipped along random axes
+      - none
+      - no
 
 Per-sample or fitted?
 ~~~~~~~~~~~~~~~~~~~~~
@@ -158,6 +164,24 @@ already-scaled values:
 
 ``PowerScaling`` adds a small ``eps`` to ``|x|``, so the round trip is close to, but not exactly,
 the original values.
+
+Random changes for training
+---------------------------
+
+``RandomFlip`` shows the network a different version of an image each time (augmentation). All its ``keys`` are flipped
+**together**, so an image and its mask still fit:
+
+.. code-block:: python
+
+    from im2sim.transforms import RandomFlip
+
+    flip = RandomFlip(keys=["image", "mask"])
+
+    train_dataset = Dataset(load_fn=load, cases=train_cases, transforms=[pipeline, flip])
+    val_dataset = Dataset(load_fn=load, cases=val_cases, transforms=pipeline)  # no flips
+
+By default every axis except the first, which holds the channels, is flipped with a probability of 0.5. ``axes`` and ``p``
+change this. Only flip along axes where the mirror image could be real.
 
 One-off transforms
 ------------------

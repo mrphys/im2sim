@@ -153,9 +153,9 @@ Voxel `i` is now centred at `i * voxel_size`, as in `TrilinearProjection`. Befor
 
 #### Mesh losses are averaged over graphs
 
-`EdgeLengthDeviationLoss`, `AspectRatioLoss` and `FaceNormalLoss` are computed for each graph and then
+`EdgeLengthDeviationLoss`, `AspectRatioLoss` and `CapAlignmentLoss` are computed for each graph and then
 averaged. With a batch size of 1 nothing changes. With larger batches the values differ, so check the
-weights you give these losses. `FaceNormalLoss`, for example, is now divided by the number of graphs.
+weights you give these losses. `CapAlignmentLoss`, for example, is now divided by the number of graphs.
 
 ### Changes that raise an error or a warning
 
@@ -169,6 +169,7 @@ The old names raise a `TypeError` or `AttributeError`. Config and pipeline files
 | `id_key`, `cell_key`, `face_key` | `id_attr`, `cell_attr`, `face_attr` | `ChamferLoss` and the mesh losses |
 | `structure_keys` | `structure_attrs` | `GraphContext`, and `StructVN` (see below) |
 | `in_graph` | `graph` | `forward` of graph layers and models |
+| `FaceNormalLoss` | `CapAlignmentLoss` | `im2sim.graph`. Only the name changed |
 | `epsilon` | `eps` | overlap losses |
 | `voxel_sizes`, `vox_sizes` | `voxel_size` | rasterizers, `mesh_ops.rasterize` |
 | `im_shape` | `image_shape` | `mesh_ops.rasterize` |
@@ -242,6 +243,8 @@ loss_fn = InversionLoss("volume_cell_index", min_vol=1e-3)
 # Now
 loss_fn = InversionLoss("volume_cell_index", template=template_graph, min_fraction=0.1)
 ```
+
+The elements are taken from the template. The predicted graph only needs `coords`, with the nodes in the order of the template.
 
 #### `TrilinearProjection` takes `image_shape`
 

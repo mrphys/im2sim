@@ -28,7 +28,9 @@ Functions
 
     DataLoader
     collate
+    load_pipeline
     register_op
+    save_pipeline
 
 Guide
 =====
@@ -204,6 +206,14 @@ others, as well as those whose keys are missing. Use it to bring model outputs b
     prediction = {"graph": model_output_graph}
     prediction = pipeline.inverse(prediction)  # graph.x back in the original units
 
+A prediction is often a tensor and not part of a sample. ``inverse_values`` undoes the transforms for such values. ``key``
+and ``attr`` say what they are a prediction of:
+
+.. code-block:: python
+
+    values = model(graph).x
+    values = pipeline.inverse_values(values, key="graph", attr="y")  # undoes what was done to graph.y
+
 Saving and loading
 ~~~~~~~~~~~~~~~~~~
 
@@ -212,13 +222,12 @@ channels) together with its fitted state:
 
 .. code-block:: python
 
-    from im2sim.data.core import load_pipeline, save_pipeline
+    from im2sim.data import load_pipeline, save_pipeline
 
     save_pipeline(pipeline, "pipeline.pt")
     pipeline = load_pipeline("pipeline.pt")
 
 Store the fitted pipeline with the model checkpoint, because a model trained on normalised data
-is only usable with the statistics it was trained with. Two limits apply. Operations must be
-registered with ``@register_op``, which rules out transforms made with ``transform_from_fn``.
-And the ``multikey`` setting is not restored on load.
+is only usable with the statistics it was trained with. Operations must be registered with
+``@register_op``, which rules out transforms made with ``transform_from_fn``.
 

@@ -109,11 +109,11 @@ LOSS_PAGES = {
         'PerpendicularCapLoss', 'SmoothDisplacementLoss']),
 }
 
-LOSSES_DOC_TEMPLATE = string.Template(
-"""im2sim.losses
-=============
+OVERVIEW_DOC_TEMPLATE = string.Template(
+"""im2sim.${module}
+=======${module_underline}
 
-.. automodule:: im2sim.losses
+.. automodule:: im2sim.${module}
 
 ${guide}
 
@@ -153,6 +153,52 @@ LOSS_FUNCTIONS_TEMPLATE = string.Template(
 """)
 
 
+# The transforms have two pages, in the same way, with guides in im2sim/transforms/guides/. The operations behind the
+# functions come last on each page, because most users do not need them.
+TRANSFORM_PAGES = {
+    'general': ('Transforms', [
+        'FitNorm', 'FitPCA', 'FitRangeNorm', 'FitZScore', 'Norm', 'PowerScaling', 'RangeNorm', 'ZScore',
+        'explained_variance', 'transform_from_fn',
+        'FitNormOp', 'FitPCAOp', 'FitRangeNormOp', 'FitZScoreOp', 'NormOp', 'PowerScaleOp', 'RangeNormOp', 'ZScoreOp']),
+    'augmentations': ('Augmentations', [
+        'RandomAffine', 'RandomElastic', 'RandomFlip', 'RandomCrop', 'RandomNoise', 'RandomContrast', 'RandomGamma',
+        'RandomBiasField', 'RandomBlur', 'RandomLowResolution', 'RandomCoordNoise',
+        'RandomAffineOp', 'RandomElasticOp', 'RandomFlipOp', 'RandomCropOp', 'RandomNoiseOp', 'RandomContrastOp',
+        'RandomGammaOp', 'RandomBiasFieldOp', 'RandomBlurOp', 'RandomLowResolutionOp', 'RandomCoordNoiseOp']),
+}
+
+TRANSFORM_PAGE_TEMPLATE = string.Template(
+"""${title}
+${underline}
+
+.. currentmodule:: im2sim.transforms
+
+.. autosummary::
+    :toctree: .
+    :template: transforms/function.rst
+    :nosignatures:
+
+    ${functions}
+
+Guide
+=====
+
+${guide}
+
+Operations
+==========
+
+The operations behind these functions. You only need them to build a :class:`~im2sim.data.Transform` yourself.
+
+.. autosummary::
+    :toctree: .
+    :template: transforms/class.rst
+    :nosignatures:
+
+    ${classes}
+""")
+
+
 # One-line description of each module, shown in the table on the im2sim page.
 # Modules are listed in this order; any module missing here is added at the end.
 MODULE_DESCRIPTIONS = {
@@ -161,7 +207,7 @@ MODULE_DESCRIPTIONS = {
     'hybrid': 'Models that predict on a graph from an image.',
     'losses': 'All losses, by what they are for: segmentation, images, points and fields, and meshes.',
     'data': 'Datasets, pipelines and data loading.',
-    'transforms': 'Data transformations to be used alongside `im2sim.data`.',
+    'transforms': 'Transforms that prepare the data, and augmentations for training.',
     'mesh_ops': 'Mesh operations for 3D data processing and manipulation.',
     'plot': 'Plotting utilities for visualising point clouds, meshes, graphs and volumes.',
     'lab': 'Controlled experiments for testing what a graph neural network can and cannot do.',
@@ -227,30 +273,35 @@ for namespace in namespaces:
     modules[namespace] = Module(classes=classes, functions=functions)
 
 
-def write_losses(module, guide):
-  """Write the overview of the losses, and one page for each type."""
-  listed = sorted(name for _, names in LOSS_PAGES.values() for name in names)
-  public = sorted(importlib.import_module('im2sim.losses').__all__)
-  if listed != public:
-    raise ValueError(f'LOSS_PAGES must list every public name of im2sim.losses once: {set(listed) ^ set(public)}')
+SPLIT_MODULES = {'losses': LOSS_PAGES, 'transforms': TRANSFORM_PAGES}
 
-  folder = os.path.join(API_DOCS_PATH, 'im2sim', 'losses')
+
+def write_pages(name, pages, module, guide):
+  """Write the overview of a module that is split over several pages, and its pages."""
+  listed = sorted(symbol for _, symbols in pages.values() for symbol in symbols)
+  public = sorted(importlib.import_module(f'im2sim.{name}').__all__)
+  if listed != public:
+    raise ValueError(f'The pages of im2sim.{name} must list every public name once: {set(listed) ^ set(public)}')
+
+  folder = os.path.join(API_DOCS_PATH, 'im2sim', name)
   os.makedirs(folder, exist_ok=True)
-  for page, (title, names) in LOSS_PAGES.items():
-    functions = [name for name in names if name in module.functions]
-    with open(os.path.join(ROOT_PATH, 'im2sim', 'losses', 'guides', f'{page}.rst')) as f:
+  for page, (title, symbols) in pages.items():
+    functions = '\n    '.join(symbol for symbol in symbols if symbol in module.functions)
+    classes = '\n    '.join(symbol for symbol in symbols if symbol not in module.functions)
+    with open(os.path.join(ROOT_PATH, 'im2sim', name, 'guides', f'{page}.rst')) as f:
       page_guide = f.read()
+    values = {'title': title, 'underline': '=' * len(title), 'classes': classes, 'guide': page_guide}
+    if name == 'losses':
+      functions = LOSS_FUNCTIONS_TEMPLATE.substitute(functions=functions) if functions else ''
+      text = LOSS_PAGE_TEMPLATE.substitute(values, template='class', functions=functions)
+    else:
+      text = TRANSFORM_PAGE_TEMPLATE.substitute(values, functions=functions)
     with open(os.path.join(folder, f'{page}.rst'), 'w') as f:
-      f.write(LOSS_PAGE_TEMPLATE.substitute(
-          title=title,
-          underline='=' * len(title),
-          template='class',
-          classes='\n    '.join(name for name in names if name not in functions),
-          functions=LOSS_FUNCTIONS_TEMPLATE.substitute(functions='\n    '.join(functions)) if functions else '',
-          guide=page_guide))
-  with open(os.path.join(API_DOCS_PATH, 'im2sim', 'losses.rst'), 'w') as f:
-    f.write(LOSSES_DOC_TEMPLATE.substitute(
-        guide=guide, pages='\n    '.join(f'losses/{page}' for page in LOSS_PAGES)))
+      f.write(text)
+  with open(os.path.join(API_DOCS_PATH, 'im2sim', f'{name}.rst'), 'w') as f:
+    f.write(OVERVIEW_DOC_TEMPLATE.substitute(
+        module=name, module_underline='=' * len(name), guide=guide,
+        pages='\n    '.join(f'{name}/{page}' for page in pages)))
 
 
 # Write namespace templates.
@@ -272,8 +323,8 @@ for name, module in modules.items():
                     os.path.join(API_DOCS_PATH, 'im2sim', name, 'diagrams'),
                     dirs_exist_ok=True)
 
-  if name == 'losses':
-    write_losses(module, module_guide_text)
+  if name in SPLIT_MODULES:
+    write_pages(name, SPLIT_MODULES[name], module, module_guide_text)
     continue
 
   with open(filename, 'w') as f:

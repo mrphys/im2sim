@@ -813,8 +813,9 @@ def RandomAffine(
         translation (float | list, optional): Largest movement along each axis, or one per axis, in the units of
             `voxel_size`. Defaults to 0.
         scale (tuple, optional): Smallest and largest scale. Defaults to (1, 1), no change.
-        vectors (dict, optional): Graph attributes that turn with the mesh, and their columns, e.g. `{"y": [0, 1, 2]}`
-            for a velocity in the first three columns of `y`. Their length does not change. Defaults to None.
+        vectors (dict, optional): Graph attributes with a direction, such as a velocity, which must turn with the mesh.
+            For each, give the columns of its x, y and z components: `{"velocity": [0, 1, 2]}` turns `graph.velocity`.
+            If `graph.y` holds a velocity and then a pressure, `{"y": [0, 1, 2]}` turns only the velocity. Their length does not change. Defaults to None.
         voxel_size (float | tuple, optional): Size of a voxel in the units of `coords`, as one number or one per axis.
             Defaults to 1.0 (coordinates in voxels).
         fill (float, optional): Value of an image where it had no data. Defaults to the smallest value of each channel.
@@ -829,8 +830,13 @@ def RandomAffine(
 
         .. code-block:: python
 
+            sample["graph"].velocity = torch.rand(20, 3)  # a vector at each of the 20 nodes
+
             move = RandomAffine(
-                keys=["image", "graph"], rotation=20, translation=2, vectors={"x": [0, 1, 2]}
+                keys=["image", "graph"],
+                rotation=20,
+                translation=2,
+                vectors={"velocity": [0, 1, 2]},  # turn graph.velocity with the mesh
             )
             sample = move(sample)
     """
@@ -911,8 +917,9 @@ def RandomFlip(
             the first column of `coords`. Defaults to all except the channels.
         p (float, optional): The probability of flipping each axis. Defaults to 0.5.
         name (str, optional): Name of the transform. Defaults to None.
-        vectors (dict, optional): Graph attributes that turn with the mesh, and their columns, e.g. `{"y": [0, 1, 2]}`
-            for a velocity in the first three columns of `y`. Defaults to None.
+        vectors (dict, optional): Graph attributes with a direction, such as a velocity, which must turn with the mesh.
+            For each, give the columns of its x, y and z components: `{"velocity": [0, 1, 2]}` turns `graph.velocity`.
+            If `graph.y` holds a velocity and then a pressure, `{"y": [0, 1, 2]}` turns only the velocity. Defaults to None.
         voxel_size (float | tuple, optional): Size of a voxel in the units of `coords`, as one number or one per axis.
             Defaults to 1.0 (coordinates in voxels).
 

@@ -1,12 +1,5 @@
 :html_theme.sidebar_secondary.remove: true
 
-im2sim
-======
-
-.. div:: landing-lead
-
-   Image, graph and hybrid networks in PyTorch, for going from medical images to meshes and simulation results.
-
 .. container:: landing-buttons
 
    .. button-ref:: landing-install
@@ -35,53 +28,32 @@ im2sim
 
       GitHub
 
+im2sim
+======
+
+.. div:: landing-lead
+
+   A PyTorch library for building networks that go from medical images to meshes and simulation results.
+
 .. container:: landing-badges
 
    .. include:: ../../README.rst
       :start-after: start-badges
       :end-before: end-badges
 
-.. grid:: 2 2 4 4
-   :gutter: 4
-   :class-container: landing-steps
+Getting from a scan to a simulation usually takes a segmentation, a mesh and a solver, for every patient. im2sim has the networks
+to replace any of these steps, or all of them at once: convolutional networks (CNNs) for images, graph networks (GNNs) for meshes,
+and hybrid models that join the two and are trained as one.
 
-   .. grid-item::
+You can use each part without the others. If you only work with images, you need :doc:`im2sim.cnn <api_docs/im2sim/cnn>` and never
+have to deal with a graph. If you already have meshes, start with :doc:`im2sim.gnn <api_docs/im2sim/gnn>`. When you want to go from
+one to the other, :doc:`im2sim.hybrid <api_docs/im2sim/hybrid>` connects them.
 
-      .. image:: landing/step_image.png
-         :alt: A slice through a noisy 3D image of a vessel with a narrowing
-
-      **Image**
-
-   .. grid-item::
-
-      .. image:: landing/step_mask.png
-         :alt: The same slice, with the segmented vessel in orange
-
-      **Mask**
-
-      :doc:`im2sim.cnn <api_docs/im2sim/cnn>`
-
-   .. grid-item::
-
-      .. image:: landing/step_mesh.png
-         :alt: The mesh of the vessel
-
-      **Mesh**
-
-      :doc:`im2sim.hybrid <api_docs/im2sim/hybrid>`
-
-   .. grid-item::
-
-      .. image:: landing/step_flow.png
-         :alt: The blood speed inside the vessel, highest in the narrowing
-
-      **Flow**
-
-      :doc:`im2sim.gnn <api_docs/im2sim/gnn>`
-
-.. div:: landing-note
-
-   One synthetic test vessel. The mask, mesh and flow are predictions of the small networks from the tutorials.
+Every model is described by a config, so you can change its size, layers or attention without rewriting it, and save the settings
+with the weights. You can also replace any part with your own PyTorch module. The rest of a project is covered too:
+:doc:`data loading <api_docs/im2sim/data>`, :doc:`augmentations <api_docs/im2sim/transforms>` that change an image, its mask and its
+mesh together, :doc:`losses <api_docs/im2sim/losses>` for segmentation and mesh quality, and
+:doc:`tools <api_docs/im2sim/mesh_ops>` that turn a mesh into a graph.
 
 What you can do
 ---------------
@@ -91,11 +63,14 @@ What you can do
 
    .. grid-item-card:: Segment and restore images
       :img-top: landing/image.png
-      :img-alt: A noisy image on the left, and the output of a U-Net on the right
+      :img-alt: One vessel in three parts: the noisy image, the denoised image, and the segmented vessel in orange
       :link: tutorials/image_track
       :link-type: doc
 
-      Configurable U-Nets with presets for segmentation and reconstruction. *Shown: noise removal.*
+      Train 2D and 3D U-Nets for segmentation, denoising and reconstruction. Presets set up the network for each task, and options
+      such as attention, residual blocks and depthwise separable convolutions are settings in the config.
+
+      *Shown: a noisy image, the same image denoised, and the segmented vessel.*
       +++
       ``im2sim.cnn``
 
@@ -105,32 +80,45 @@ What you can do
       :link: tutorials/graph_track
       :link-type: doc
 
-      Graph networks that carry boundary conditions across the whole mesh. *Shown: von Mises stress.*
+      Train graph networks on the results of FEM or CFD simulations, to predict stress, displacement, velocity or pressure at every
+      node of a new mesh. ``VirtualNodeGNN`` carries boundary conditions, such as the inlet velocity, across the whole mesh.
+
+      *Shown: predicted von Mises stress.*
       +++
       ``im2sim.gnn``
 
-   .. grid-item-card:: Go from an image to a mesh or flow field
+   .. grid-item-card:: Derive meshes and simulation results from images
       :img-top: landing/hybrid.png
       :img-alt: A slice of an image, with the predicted vessel and its blood speed on top
       :link: tutorials/hybrid_track
       :link-type: doc
 
-      Join any image model and any graph model. *Shown: shape and blood speed from one model.*
+      Join any image model and any graph model. The hybrid model moves the nodes of a template mesh to fit the image, and can predict
+      simulation results at the same nodes. Every predicted mesh has the same nodes and cells, so they are easy to compare.
+
+      *Shown: the shape and blood speed predicted by one model.*
       +++
       ``im2sim.hybrid``
 
-   .. grid-item-card:: Test a graph network
+   .. grid-item-card:: Prototype and experiment with graph networks
       :img-top: landing/lab.png
       :img-alt: How far an input at the inlet has influence, for two networks. In the second, it covers the whole vessel
       :link: tutorials/why_does_it_fail
       :link-type: doc
 
-      Short experiments that show what a network can learn. *Shown: the reach of* ``SimpleGNN`` *(top) and* ``VirtualNodeGNN``.
+      Find out what a graph network can learn before you train it on your data. Short experiments measure how far information travels
+      through a network and whether the network can use it, without a dataset.
+
+      *Shown: the reach of the inlet in* ``SimpleGNN`` *(top) and* ``VirtualNodeGNN`` *(bottom).*
       +++
       ``im2sim.lab``
 
-A hybrid model in a few lines
------------------------------
+.. div:: landing-note
+
+   All pictures show predictions or experiments on the synthetic vessels from the tutorials.
+
+Hybrid CNN-GNN models in a few lines of code!
+---------------------------------------------
 
 .. code-block:: python
 
@@ -194,8 +182,22 @@ Install
 
          pip install git+https://github.com/mrphys/im2sim.git
 
-To speed up graph networks, add the compiled PyTorch Geometric extensions for your version of PyTorch and CUDA by running
-``im2sim-install-pyg-addons``. Then start with :doc:`the tutorials <tutorials/index>`.
+Then start with :doc:`the tutorials <tutorials/index>`.
+
+Faster graph networks (optional)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+If you use graph or hybrid models, run this command once after installing im2sim:
+
+.. code-block:: bash
+
+   im2sim-install-pyg-addons
+
+It installs the compiled extensions of PyTorch Geometric (``pyg-lib`` or ``torch-cluster``, and ``torch-scatter``), which speed up
+finding neighbours and passing messages between nodes. The command checks your versions of PyTorch, PyTorch Geometric and CUDA, and
+picks the packages that match. Run it again if you change one of these versions.
+
+Everything also works without the extensions, only slower. You don't need them for image models.
 
 Cite
 ----

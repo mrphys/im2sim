@@ -8,7 +8,7 @@ The tutorials show how to use im2sim on one shared set of synthetic vessels. The
 
    .. grid-item-card:: Image models
       :img-top: ../landing/image.png
-      :img-alt: A noisy image on the left, and the output of a U-Net on the right
+      :img-alt: One vessel in three parts: the noisy image, the denoised image, and the segmented vessel in orange
       :link: image_track
       :link-type: doc
 

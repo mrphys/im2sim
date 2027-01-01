@@ -1,0 +1,1115 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Image denoising &#8212; IM2SIM Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=036672a8" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto|Roboto+Mono" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../../_static/documentation_options.js?v=2d9aa913"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/remove_noise';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.15.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mrphys.github.io/im2sim/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner = true;
+        </script>
+    <link rel="canonical" href="https://mrphys.github.io/im2sim/dev/tutorials/remove_noise/" />
+    <link rel="icon" href="../../_static/im2sim-logo-stacked-for-light.svg"/>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Testing other CNNs" href="../change_the_network/" />
+    <link rel="prev" title="Improving segmentation with transforms" href="../load_and_prepare/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/im2sim-logo-stacked-for-light.svg" class="logo__image only-light" alt="IM2SIM Documentation - Home"/>
+    <script>document.write(`<img src="../../_static/im2sim-logo-stacked-for-dark.svg" class="logo__image only-dark" alt="IM2SIM Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<script>
+document.write(`
+  <div class="version-switcher__container dropdown">
+    <button id="pst-version-switcher-button-2"
+      type="button"
+      class="version-switcher__button btn btn-sm dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-haspopup="listbox"
+      aria-controls="pst-version-switcher-list-2"
+      aria-label="Version switcher list"
+    >
+      Choose version  <!-- this text may get changed later by javascript -->
+      <span class="caret"></span>
+    </button>
+    <div id="pst-version-switcher-list-2"
+      class="version-switcher__menu dropdown-menu list-group-flush py-0"
+      role="listbox" aria-labelledby="pst-version-switcher-button-2">
+      <!-- dropdown will be populated by javascript on page load -->
+    </div>
+  </div>
+`);
+</script></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../meet_the_vessels/">Meet the vessels</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../image_track/">Image models</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_1_im2mask/">Simple segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../load_and_prepare/">Improving segmentation with transforms</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Image denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../change_the_network/">Testing other CNNs</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../graph_track/">Graph models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../mesh_to_graph/">Preparing mesh data for DL models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../first_graph_network/">Train a simple graph network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_3_mesh2fem/">Mesh to FEM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_4_mesh2cfd/">Mesh to CFD</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../hybrid_track/">Hybrid models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_2_im2mesh/">Image to mesh segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../better_meshes/">Improve mesh quality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../image_to_flow/">Image to simulation results</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_track/">Advanced</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../custom_hybrid_model/">Build your own hybrid model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../why_does_it_fail/">Test a graph network with im2sim.lab</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Upgrading</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../migration/">Migration guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../api_docs/im2sim/">im2sim</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/cnn/">im2sim.cnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ConditionedSqueezeExcite/">im2sim.cnn.ConditionedSqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/DepthwiseConv/">im2sim.cnn.DepthwiseConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/DepthwiseSeparableConv/">im2sim.cnn.DepthwiseSeparableConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/EfficientChannelAttn/">im2sim.cnn.EfficientChannelAttn</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/GhostConv/">im2sim.cnn.GhostConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/HalfUNet/">im2sim.cnn.HalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/HalfUNetConfig/">im2sim.cnn.HalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ImageConvBlock/">im2sim.cnn.ImageConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ImageConvBlockConfig/">im2sim.cnn.ImageConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/LayerConfig/">im2sim.cnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ReverseHalfUNet/">im2sim.cnn.ReverseHalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ReverseHalfUNetConfig/">im2sim.cnn.ReverseHalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/SqueezeExcite/">im2sim.cnn.SqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/UNet/">im2sim.cnn.UNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/UNetConfig/">im2sim.cnn.UNetConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/gnn/">im2sim.gnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/ChannelDropout/">im2sim.gnn.ChannelDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DefaultGraphNorm/">im2sim.gnn.DefaultGraphNorm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DirectionalBlock/">im2sim.gnn.DirectionalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DirectionalConv/">im2sim.gnn.DirectionalConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/EdgeDropout/">im2sim.gnn.EdgeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphActivation/">im2sim.gnn.GraphActivation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphContext/">im2sim.gnn.GraphContext</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphConvBlock/">im2sim.gnn.GraphConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphConvBlockConfig/">im2sim.gnn.GraphConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphDropout/">im2sim.gnn.GraphDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphECA/">im2sim.gnn.GraphECA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphPredictor/">im2sim.gnn.GraphPredictor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphSE/">im2sim.gnn.GraphSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/LayerConfig/">im2sim.gnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/LocalBlock/">im2sim.gnn.LocalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/NodeDropout/">im2sim.gnn.NodeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SimpleGNN/">im2sim.gnn.SimpleGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SimpleGNNConfig/">im2sim.gnn.SimpleGNNConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SparseOps/">im2sim.gnn.SparseOps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/StructureVirtualNode/">im2sim.gnn.StructureVirtualNode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/VirtualNodeGNN/">im2sim.gnn.VirtualNodeGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/VirtualNodeGNNConfig/">im2sim.gnn.VirtualNodeGNNConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/hybrid/">im2sim.hybrid</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/FeatureRasterizer/">im2sim.hybrid.FeatureRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridGNet/">im2sim.hybrid.HybridGNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridGNetConfig/">im2sim.hybrid.HybridGNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridModel/">im2sim.hybrid.HybridModel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/Image2Flow/">im2sim.hybrid.Image2Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/Image2FlowConfig/">im2sim.hybrid.Image2FlowConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MaskRasterizer/">im2sim.hybrid.MaskRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MeshDeformNet/">im2sim.hybrid.MeshDeformNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MeshDeformNetConfig/">im2sim.hybrid.MeshDeformNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/TrilinearProjection/">im2sim.hybrid.TrilinearProjection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/sample_image/">im2sim.hybrid.sample_image</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/">im2sim.losses</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/segmentation/">Segmentation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/ConfusionLoss/">im2sim.losses.ConfusionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/DiceLoss/">im2sim.losses.DiceLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/FocalTverskyLoss/">im2sim.losses.FocalTverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/IoULoss/">im2sim.losses.IoULoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/TverskyLoss/">im2sim.losses.TverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/dice_score/">im2sim.losses.dice_score</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/reconstruction/">Image reconstruction</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/SSIMLoss/">im2sim.losses.SSIMLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/points_and_fields/">Points and fields on graphs</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/ChamferLoss/">im2sim.losses.ChamferLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/KnnFeatureLoss/">im2sim.losses.KnnFeatureLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/mesh_quality/">Mesh quality</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/AspectRatioLoss/">im2sim.losses.AspectRatioLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/CapAlignmentLoss/">im2sim.losses.CapAlignmentLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/EdgeLengthDeviationLoss/">im2sim.losses.EdgeLengthDeviationLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/InversionLoss/">im2sim.losses.InversionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/PerpendicularCapLoss/">im2sim.losses.PerpendicularCapLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/SmoothDisplacementLoss/">im2sim.losses.SmoothDisplacementLoss</a></li>
+</ul>
+</details></li>
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/data/">im2sim.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Dataset/">im2sim.data.Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/FittableOperation/">im2sim.data.FittableOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/InvertibleOperation/">im2sim.data.InvertibleOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Operation/">im2sim.data.Operation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Pipeline/">im2sim.data.Pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Transform/">im2sim.data.Transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/DataLoader/">im2sim.data.DataLoader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/collate/">im2sim.data.collate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/load_pipeline/">im2sim.data.load_pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/register_op/">im2sim.data.register_op</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/save_pipeline/">im2sim.data.save_pipeline</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/">im2sim.transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/general/">Transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitNorm/">im2sim.transforms.FitNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitPCA/">im2sim.transforms.FitPCA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitRangeNorm/">im2sim.transforms.FitRangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitZScore/">im2sim.transforms.FitZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/Norm/">im2sim.transforms.Norm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/PowerScaling/">im2sim.transforms.PowerScaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RangeNorm/">im2sim.transforms.RangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/ZScore/">im2sim.transforms.ZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/explained_variance/">im2sim.transforms.explained_variance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/transform_from_fn/">im2sim.transforms.transform_from_fn</a></li>
+</ul>
+</details></li>
+
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/augmentations/">Augmentations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomAffine/">im2sim.transforms.RandomAffine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomElastic/">im2sim.transforms.RandomElastic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomFlip/">im2sim.transforms.RandomFlip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomCrop/">im2sim.transforms.RandomCrop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomNoise/">im2sim.transforms.RandomNoise</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomContrast/">im2sim.transforms.RandomContrast</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomGamma/">im2sim.transforms.RandomGamma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomBiasField/">im2sim.transforms.RandomBiasField</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomBlur/">im2sim.transforms.RandomBlur</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomLowResolution/">im2sim.transforms.RandomLowResolution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomCoordNoise/">im2sim.transforms.RandomCoordNoise</a></li>
+</ul>
+</details></li>
+
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/">im2sim.mesh_ops</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/cluster_pool/">im2sim.mesh_ops.cluster_pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/compute_edge_lengths/">im2sim.mesh_ops.compute_edge_lengths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/count_inverted/">im2sim.mesh_ops.count_inverted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges/">im2sim.mesh_ops.get_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges_surf/">im2sim.mesh_ops.get_edges_surf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges_tet/">im2sim.mesh_ops.get_edges_tet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_node_features/">im2sim.mesh_ops.get_node_features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_cells/">im2sim.mesh_ops.get_structure_cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_edges/">im2sim.mesh_ops.get_structure_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_ids/">im2sim.mesh_ops.get_structure_ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/hard_threshold/">im2sim.mesh_ops.hard_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/make_padded_batch/">im2sim.mesh_ops.make_padded_batch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/mask_to_points/">im2sim.mesh_ops.mask_to_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/rasterize/">im2sim.mesh_ops.rasterize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/set_attrs/">im2sim.mesh_ops.set_attrs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/soft_threshold/">im2sim.mesh_ops.soft_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/structure_flags/">im2sim.mesh_ops.structure_flags</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/surface_distance/">im2sim.mesh_ops.surface_distance</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/plot/">im2sim.plot</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/ColorScale/">im2sim.plot.ColorScale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Figure/">im2sim.plot.Figure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Graph/">im2sim.plot.Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Layer/">im2sim.plot.Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Mask/">im2sim.plot.Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshMask/">im2sim.plot.MeshMask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshPlot/">im2sim.plot.MeshPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshSequence/">im2sim.plot.MeshSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Panel/">im2sim.plot.Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/PointCloudPlot/">im2sim.plot.PointCloudPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Points/">im2sim.plot.Points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Streamlines/">im2sim.plot.Streamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Surface/">im2sim.plot.Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Trace/">im2sim.plot.Trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/VTUSequence/">im2sim.plot.VTUSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/VolumePlot/">im2sim.plot.VolumePlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Wireframe/">im2sim.plot.Wireframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/graph_to_mesh/">im2sim.plot.graph_to_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/rasterize_mesh/">im2sim.plot.rasterize_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/rasterize_nodes/">im2sim.plot.rasterize_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/to_pyvista/">im2sim.plot.to_pyvista</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/vector_field/">im2sim.plot.vector_field</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/lab/">im2sim.lab</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/AdapterFactory/">im2sim.lab.AdapterFactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/LabResult/">im2sim.lab.LabResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/ModelAdapter/">im2sim.lab.ModelAdapter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/barbell_graph/">im2sim.lab.barbell_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/boundary_layer/">im2sim.lab.boundary_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/copy_task/">im2sim.lab.copy_task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/dummy_image/">im2sim.lab.dummy_image</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/equivariance_error/">im2sim.lab.equivariance_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/from_mesh_graph/">im2sim.lab.from_mesh_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/geometric_targets/">im2sim.lab.geometric_targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/grid_graph/">im2sim.lab.grid_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/harmonic_extension/">im2sim.lab.harmonic_extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/jacobian_reach/">im2sim.lab.jacobian_reach</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/linear_probe/">im2sim.lab.linear_probe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/load_results/">im2sim.lab.load_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/path_graph/">im2sim.lab.path_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/proximity_leakage/">im2sim.lab.proximity_leakage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/resample/">im2sim.lab.resample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/resolution_invariance/">im2sim.lab.resolution_invariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/results_to_frame/">im2sim.lab.results_to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/ring_graph/">im2sim.lab.ring_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/run_suite/">im2sim.lab.run_suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/save_results/">im2sim.lab.save_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/spectral_gain/">im2sim.lab.spectral_gain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/step_sweep/">im2sim.lab.step_sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/tree_graph/">im2sim.lab.tree_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/tube_graph/">im2sim.lab.tube_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/u_tube_graph/">im2sim.lab.u_tube_graph</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../../api_docs/im2sim/utils/">im2sim.utils</a></li>
+
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-launch-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Launch interactive content">
+    <i class="fas fa-rocket"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://colab.research.google.com/github/mrphys/im2sim/blob/gh-pages/dev/_sources/tutorials/remove_noise.ipynb" target="_blank"
+   class="btn btn-sm dropdown-item"
+   title="Launch on Colab"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  
+    <img alt="Colab logo" src="../../_static/images/logo_colab.png">
+  </span>
+<span class="btn__text-container">Colab</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+<a href="https://github.com/mrphys/im2sim" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/tutorials/remove_noise.ipynb" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.ipynb</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Image denoising</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#imports-and-settings">1. Imports and settings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#paired-images">2. Paired images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-scaling-for-input-and-target">3. One scaling for input and target</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#baseline-a-gaussian-filter">4. Baseline: a Gaussian filter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model">5. Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loss">6. Loss</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-on-the-test-set">7. Results on the test set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">8. Limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#things-to-try">9. Things to try</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="image-denoising">
+<h1>Image denoising<a class="headerlink" href="#image-denoising" title="Link to this heading">#</a></h1>
+<p>This tutorial trains a <a class="reference external" href="https://mrphys.github.io/im2sim/dev/api_docs/im2sim/cnn/UNet/"><code class="docutils literal notranslate"><span class="pre">UNet</span></code></a> for image-to-image regression. Compared with segmentation, three parts change: the <code class="docutils literal notranslate"><span class="pre">reconstruction_mode()</span></code> preset, a <a class="reference external" href="https://mrphys.github.io/im2sim/dev/api_docs/im2sim/transforms/FitZScore/"><code class="docutils literal notranslate"><span class="pre">FitZScore</span></code></a> shared by input and target, and a loss that includes <a class="reference external" href="https://mrphys.github.io/im2sim/dev/api_docs/im2sim/losses/SSIMLoss/"><code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code></a>.</p>
+<p><img alt="Smoothing blurs the edge, a trained network can keep it" src="../../_images/remove_noise.svg" /></p>
+<p><em>A Gaussian filter, the baseline here, removes noise but blurs the edges.</em></p>
+<p>It builds on <a class="reference external" href="https://mrphys.github.io/im2sim/dev/tutorials/synthetic_1_im2mask/"><strong>Simple segmentation</strong></a> and <a class="reference external" href="https://mrphys.github.io/im2sim/dev/tutorials/load_and_prepare/"><strong>Improving segmentation with transforms</strong></a>.</p>
+<blockquote>
+<div><p>Small models on synthetic data, to show how im2sim is used. Not for research conclusions or clinical use. See the <a class="reference external" href="https://mrphys.github.io/im2sim/dev/tutorials/image_track/#time-and-resources">time and resources</a> and <a class="reference external" href="https://mrphys.github.io/im2sim/dev/tutorials/">how to run the notebooks</a>.</p>
+</div></blockquote>
+<section id="imports-and-settings">
+<h2>1. Imports and settings<a class="headerlink" href="#imports-and-settings" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">synthetic_vessels.py</span></code> creates the data and must be in the same folder as this notebook. In Google Colab, the next cell installs im2sim and downloads the file. Anywhere else, it does nothing.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="n">BASE</span> <span class="o">=</span> <span class="s2">"https://raw.githubusercontent.com/mrphys/im2sim/main/tools/docs/tutorials"</span>
+    <span class="o">!</span>pip<span class="w"> </span>install<span class="w"> </span>-q<span class="w"> </span><span class="s2">"im2sim[mesh] @ git+https://github.com/mrphys/im2sim@main"</span>
+    <span class="o">!</span>wget<span class="w"> </span>-q<span class="w"> </span>-nc<span class="w"> </span><span class="o">{</span>BASE<span class="o">}</span>/synthetic_vessels.py
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">binary_dilation</span><span class="p">,</span> <span class="n">binary_erosion</span><span class="p">,</span> <span class="n">gaussian_filter</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataLoader</span><span class="p">,</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">Pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.cnn</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.losses</span><span class="w"> </span><span class="kn">import</span> <span class="n">SSIMLoss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.transforms</span><span class="w"> </span><span class="kn">import</span> <span class="n">FitZScore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">synthetic_vessels</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMAGE_SHAPE</span><span class="p">,</span> <span class="n">make_vessel</span>
+
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+
+<span class="n">RUN_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"runs/remove_noise"</span><span class="p">)</span>
+<span class="n">RUN_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="paired-images">
+<h2>2. Paired images<a class="headerlink" href="#paired-images" title="Link to this heading">#</a></h2>
+<p>Each sample is a noisy image and the same image without noise. The noise has a standard deviation of 0.6, three times more than in the other tutorials. The load function returns both under their own keys, <code class="docutils literal notranslate"><span class="pre">noisy</span></code> and <code class="docutils literal notranslate"><span class="pre">clean</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">NOISE</span> <span class="o">=</span> <span class="mf">0.6</span>
+<span class="n">vessels</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">120</span><span class="p">):</span>
+    <span class="n">noisy</span><span class="p">,</span> <span class="n">clean</span> <span class="o">=</span> <span class="n">make_vessel</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="n">NOISE</span><span class="p">),</span> <span class="n">make_vessel</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"noisy"</span><span class="p">:</span> <span class="n">noisy</span><span class="o">.</span><span class="n">image</span><span class="p">,</span> <span class="s2">"clean"</span><span class="p">:</span> <span class="n">clean</span><span class="o">.</span><span class="n">image</span><span class="p">,</span> <span class="s2">"mask"</span><span class="p">:</span> <span class="n">clean</span><span class="o">.</span><span class="n">mask</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_case</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+    <span class="n">vessel</span> <span class="o">=</span> <span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">vessel</span><span class="p">[</span><span class="n">name</span><span class="p">])[</span><span class="kc">None</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"noisy"</span><span class="p">,</span> <span class="s2">"clean"</span><span class="p">)}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">titles</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">images</span><span class="p">),</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">images</span><span class="p">),</span> <span class="mf">2.3</span><span class="p">),</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"constrained"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">image</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">images</span><span class="p">,</span> <span class="n">titles</span><span class="p">):</span>
+        <span class="n">picture</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">()[:,</span> <span class="n">IMAGE_SHAPE</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">picture</span>
+
+
+<span class="n">GREY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cmap"</span><span class="p">:</span> <span class="s2">"gray"</span><span class="p">,</span> <span class="s2">"vmin"</span><span class="p">:</span> <span class="o">-</span><span class="mf">0.9</span><span class="p">,</span> <span class="s2">"vmax"</span><span class="p">:</span> <span class="mf">1.3</span><span class="p">}</span>
+<span class="n">show</span><span class="p">([</span><span class="n">vessels</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="s2">"noisy"</span><span class="p">],</span> <span class="n">vessels</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="s2">"clean"</span><span class="p">]],</span> <span class="p">[</span><span class="s2">"Noisy (input)"</span><span class="p">,</span> <span class="s2">"Clean (target)"</span><span class="p">],</span> <span class="o">**</span><span class="n">GREY</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/e4386a0f8da9ac28c7b265fdcdf09c4ad965c30447da3d2df13019b180839942.png" src="../../_images/e4386a0f8da9ac28c7b265fdcdf09c4ad965c30447da3d2df13019b180839942.png" />
+</div>
+</div>
+</section>
+<section id="one-scaling-for-input-and-target">
+<h2>3. One scaling for input and target<a class="headerlink" href="#one-scaling-for-input-and-target" title="Link to this heading">#</a></h2>
+<p>Input and target need <strong>the same scaling</strong>. If each image were scaled on its own, the network would also have to guess the brightness of the target.</p>
+<p>One <code class="docutils literal notranslate"><span class="pre">FitZScore</span></code> with both keys computes a single mean and standard deviation over the noisy and clean training images. It can be undone after the prediction.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">seeds</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">vessels</span><span class="p">)</span>
+<span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>
+<span class="n">train_seeds</span><span class="p">,</span> <span class="n">val_seeds</span><span class="p">,</span> <span class="n">test_seeds</span> <span class="o">=</span> <span class="n">seeds</span><span class="p">[:</span><span class="mi">80</span><span class="p">],</span> <span class="n">seeds</span><span class="p">[</span><span class="mi">80</span><span class="p">:</span><span class="mi">100</span><span class="p">],</span> <span class="n">seeds</span><span class="p">[</span><span class="mi">100</span><span class="p">:]</span>
+
+<span class="n">pipeline</span> <span class="o">=</span> <span class="n">Pipeline</span><span class="p">([</span><span class="n">FitZScore</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"noisy"</span><span class="p">,</span> <span class="s2">"clean"</span><span class="p">])])</span>
+<span class="n">pipeline</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">train_seeds</span><span class="p">))</span>
+
+<span class="n">train_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">train_seeds</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">val_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">val_seeds</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">name</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">train_loader</span><span class="p">))</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'noisy': (1, 1, 48, 48, 96), 'clean': (1, 1, 48, 48, 96)}
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="baseline-a-gaussian-filter">
+<h2>4. Baseline: a Gaussian filter<a class="headerlink" href="#baseline-a-gaussian-filter" title="Link to this heading">#</a></h2>
+<p>The filter width with the lowest error on 20 training images is used. There are two measures, in units where the vessel has a brightness of 1:</p>
+<ul class="simple">
+<li><p>the mean absolute error over <strong>all voxels</strong>,</p></li>
+<li><p>the mean absolute error <strong>at the edge</strong>, within two voxels of the vessel boundary.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">edge_of</span><span class="p">(</span><span class="n">mask</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">binary_dilation</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">binary_erosion</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">errors</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">seeds</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Mean error over all voxels, and at the edge of the vessel."""</span>
+    <span class="n">everywhere</span><span class="p">,</span> <span class="n">at_edge</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">image</span><span class="p">,</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">seeds</span><span class="p">):</span>
+        <span class="n">difference</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">image</span> <span class="o">-</span> <span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">][</span><span class="s2">"clean"</span><span class="p">])</span>
+        <span class="n">everywhere</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">difference</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+        <span class="n">at_edge</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">difference</span><span class="p">[</span><span class="n">edge_of</span><span class="p">(</span><span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">][</span><span class="s2">"mask"</span><span class="p">])]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">everywhere</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">at_edge</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smooth</span><span class="p">(</span><span class="n">seeds</span><span class="p">,</span> <span class="n">sigma</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">gaussian_filter</span><span class="p">(</span><span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">][</span><span class="s2">"noisy"</span><span class="p">],</span> <span class="n">sigma</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">]</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"sigma   all voxels   edge"</span><span class="p">)</span>
+<span class="n">widths</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.25</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]</span>
+<span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="n">sigma</span><span class="p">:</span> <span class="n">errors</span><span class="p">(</span><span class="n">smooth</span><span class="p">(</span><span class="n">train_seeds</span><span class="p">[:</span><span class="mi">20</span><span class="p">],</span> <span class="n">sigma</span><span class="p">),</span> <span class="n">train_seeds</span><span class="p">[:</span><span class="mi">20</span><span class="p">])</span> <span class="k">for</span> <span class="n">sigma</span> <span class="ow">in</span> <span class="n">widths</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">sigma</span><span class="p">,</span> <span class="p">(</span><span class="n">everywhere</span><span class="p">,</span> <span class="n">at_edge</span><span class="p">)</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sigma</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}{</span><span class="n">everywhere</span><span class="si">:</span><span class="s2">13.3f</span><span class="si">}{</span><span class="n">at_edge</span><span class="si">:</span><span class="s2">7.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">best_sigma</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">sigma</span><span class="p">:</span> <span class="n">results</span><span class="p">[</span><span class="n">sigma</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">smoothed</span> <span class="o">=</span> <span class="n">smooth</span><span class="p">(</span><span class="n">test_seeds</span><span class="p">,</span> <span class="n">best_sigma</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Best width:"</span><span class="p">,</span> <span class="n">best_sigma</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>sigma   all voxels   edge
+ 0.50        0.251  0.262
+ 0.75        0.122  0.203
+ 1.00        0.088  0.226
+ 1.25        0.073  0.260
+ 1.50        0.068  0.292
+ 2.00        0.071  0.339
+Best width: 1.5
+</pre></div>
+</div>
+</div>
+</div>
+<p>A wider filter removes more noise and blurs the edge more, so no width is good at both.</p>
+</section>
+<section id="model">
+<h2>5. Model<a class="headerlink" href="#model" title="Link to this heading">#</a></h2>
+<p><a class="reference external" href="https://mrphys.github.io/im2sim/dev/api_docs/im2sim/cnn/UNetConfig/"><code class="docutils literal notranslate"><span class="pre">reconstruction_mode()</span></code></a> prepares the config for predicting an image. It removes</p>
+<ul class="simple">
+<li><p>the <strong>output activation</strong>, so that the output can have any value,</p></li>
+<li><p>the <strong>normalisation layers</strong>, which would remove the brightness of the image.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">block</span> <span class="o">=</span> <span class="n">UNet</span><span class="o">.</span><span class="n">BlockConfig</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"ReLU"</span><span class="p">)</span>
+<span class="n">cfg</span> <span class="o">=</span> <span class="n">UNet</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">],</span> <span class="n">encoder_block_cfg</span><span class="o">=</span><span class="n">block</span><span class="p">,</span> <span class="n">decoder_block_cfg</span><span class="o">=</span><span class="n">block</span>
+<span class="p">)</span><span class="o">.</span><span class="n">reconstruction_mode</span><span class="p">()</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">UNet</span><span class="p">(</span><span class="n">in_channels</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">out_channels</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">cfg</span><span class="o">=</span><span class="n">cfg</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Parameters: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Parameters: 88,513
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="loss">
+<h2>6. Loss<a class="headerlink" href="#loss" title="Link to this heading">#</a></h2>
+<p>The loss is the mean absolute error plus 0.1 times <code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code>, which is 0 for identical images. Its main options are</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rank=2</span></code>: compares 2D slices of the 3D image. <code class="docutils literal notranslate"><span class="pre">rank=3</span></code> compares 3D neighbourhoods and is much slower on a CPU.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_val</span></code>: the range of the image values, here <strong>after</strong> the scaling.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">targets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">sample</span><span class="p">[</span><span class="s2">"clean"</span><span class="p">]</span> <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">train_seeds</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">)])</span>
+<span class="n">ssim</span> <span class="o">=</span> <span class="n">SSIMLoss</span><span class="p">(</span><span class="n">rank</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_val</span><span class="o">=</span><span class="p">(</span><span class="n">targets</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">targets</span><span class="o">.</span><span class="n">min</span><span class="p">())</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">criterion</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">prediction</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">target</span> <span class="o">-</span> <span class="n">prediction</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">ssim</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">prediction</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_epoch</span><span class="p">(</span><span class="n">loader</span><span class="p">,</span> <span class="n">optimiser</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scheduler</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One pass over the data. Trains if an optimiser is given. Returns the mean loss."""</span>
+    <span class="n">is_train</span> <span class="o">=</span> <span class="n">optimiser</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="n">is_train</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">set_grad_enabled</span><span class="p">(</span><span class="n">is_train</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+            <span class="n">loss</span> <span class="o">=</span> <span class="n">criterion</span><span class="p">(</span><span class="n">sample</span><span class="p">[</span><span class="s2">"clean"</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">model</span><span class="p">(</span><span class="n">sample</span><span class="p">[</span><span class="s2">"noisy"</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)))</span>
+            <span class="k">if</span> <span class="n">is_train</span><span class="p">:</span>
+                <span class="n">optimiser</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+                <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+                <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="mf">1.0</span><span class="p">)</span>
+                <span class="n">optimiser</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+                <span class="n">scheduler</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+            <span class="n">total</span> <span class="o">+=</span> <span class="n">loss</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">loader</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">total</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">EPOCHS</span> <span class="o">=</span> <span class="mi">10</span>
+
+<span class="n">optimiser</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">Adam</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+<span class="n">scheduler</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">lr_scheduler</span><span class="o">.</span><span class="n">OneCycleLR</span><span class="p">(</span>
+    <span class="n">optimiser</span><span class="p">,</span> <span class="n">max_lr</span><span class="o">=</span><span class="mf">4e-3</span><span class="p">,</span> <span class="n">total_steps</span><span class="o">=</span><span class="n">EPOCHS</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_loader</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">EPOCHS</span><span class="p">):</span>
+    <span class="n">train_loss</span> <span class="o">=</span> <span class="n">run_epoch</span><span class="p">(</span><span class="n">train_loader</span><span class="p">,</span> <span class="n">optimiser</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">)</span>
+    <span class="n">val_loss</span> <span class="o">=</span> <span class="n">run_epoch</span><span class="p">(</span><span class="n">val_loader</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Epoch </span><span class="si">{</span><span class="n">epoch</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">EPOCHS</span><span class="si">}</span><span class="s2">  train loss </span><span class="si">{</span><span class="n">train_loss</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  val loss </span><span class="si">{</span><span class="n">val_loss</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">state_dict</span><span class="p">(),</span> <span class="n">RUN_DIR</span> <span class="o">/</span> <span class="s2">"unet.pth"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Epoch  1/10  train loss 0.467  val loss 0.183
+Epoch  2/10  train loss 0.175  val loss 0.154
+Epoch  3/10  train loss 0.164  val loss 0.179
+Epoch  4/10  train loss 0.138  val loss 0.124
+Epoch  5/10  train loss 0.121  val loss 0.120
+Epoch  6/10  train loss 0.105  val loss 0.098
+Epoch  7/10  train loss 0.096  val loss 0.094
+Epoch  8/10  train loss 0.091  val loss 0.089
+Epoch  9/10  train loss 0.088  val loss 0.088
+Epoch 10/10  train loss 0.087  val loss 0.087
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="results-on-the-test-set">
+<h2>7. Results on the test set<a class="headerlink" href="#results-on-the-test-set" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pipeline.inverse_values(prediction,</span> <span class="pre">key=&quot;clean&quot;)</span></code> returns a prediction to the original brightness. <code class="docutils literal notranslate"><span class="pre">key</span></code> selects the scaling of the entry that the network predicts.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">denoise</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+    <span class="n">sample</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">load_case</span><span class="p">(</span><span class="n">seed</span><span class="p">))</span>
+    <span class="n">prediction</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">sample</span><span class="p">[</span><span class="s2">"noisy"</span><span class="p">][</span><span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">inverse_values</span><span class="p">(</span><span class="n">prediction</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"clean"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+
+
+<span class="n">denoised</span> <span class="o">=</span> <span class="p">[</span><span class="n">denoise</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">test_seeds</span><span class="p">]</span>
+<span class="n">noisy</span> <span class="o">=</span> <span class="p">[</span><span class="n">vessels</span><span class="p">[</span><span class="n">seed</span><span class="p">][</span><span class="s2">"noisy"</span><span class="p">]</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">test_seeds</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'Average error'</span><span class="si">:</span><span class="s2">16s</span><span class="si">}{</span><span class="s1">'all voxels'</span><span class="si">:</span><span class="s2">&gt;11s</span><span class="si">}{</span><span class="s1">'edge'</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">images</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"Noisy image"</span><span class="p">,</span> <span class="n">noisy</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Smoothing"</span><span class="p">,</span> <span class="n">smoothed</span><span class="p">),</span> <span class="p">(</span><span class="s2">"U-Net"</span><span class="p">,</span> <span class="n">denoised</span><span class="p">)]:</span>
+    <span class="n">everywhere</span><span class="p">,</span> <span class="n">at_edge</span> <span class="o">=</span> <span class="n">errors</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">test_seeds</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16s</span><span class="si">}{</span><span class="n">everywhere</span><span class="si">:</span><span class="s2">11.3f</span><span class="si">}{</span><span class="n">at_edge</span><span class="si">:</span><span class="s2">8.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Average error    all voxels    edge
+Noisy image           0.479   0.480
+Smoothing             0.066   0.284
+U-Net                 0.048   0.166
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">edge_errors</span> <span class="o">=</span> <span class="p">[</span><span class="n">errors</span><span class="p">([</span><span class="n">image</span><span class="p">],</span> <span class="p">[</span><span class="n">seed</span><span class="p">])[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">image</span><span class="p">,</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">denoised</span><span class="p">,</span> <span class="n">test_seeds</span><span class="p">)]</span>
+<span class="n">middle</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">edge_errors</span><span class="p">)[</span><span class="nb">len</span><span class="p">(</span><span class="n">edge_errors</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">])</span>  <span class="c1"># a typical test image</span>
+<span class="n">clean</span> <span class="o">=</span> <span class="n">vessels</span><span class="p">[</span><span class="n">test_seeds</span><span class="p">[</span><span class="n">middle</span><span class="p">]][</span><span class="s2">"clean"</span><span class="p">]</span>
+<span class="n">images</span> <span class="o">=</span> <span class="p">[</span><span class="n">noisy</span><span class="p">[</span><span class="n">middle</span><span class="p">],</span> <span class="n">smoothed</span><span class="p">[</span><span class="n">middle</span><span class="p">],</span> <span class="n">denoised</span><span class="p">[</span><span class="n">middle</span><span class="p">],</span> <span class="n">clean</span><span class="p">]</span>
+<span class="n">show</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="p">[</span><span class="s2">"Noisy"</span><span class="p">,</span> <span class="s2">"Smoothing"</span><span class="p">,</span> <span class="s2">"U-Net"</span><span class="p">,</span> <span class="s2">"Clean"</span><span class="p">],</span> <span class="o">**</span><span class="n">GREY</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">differences</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">image</span> <span class="o">-</span> <span class="n">clean</span><span class="p">)</span> <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">images</span><span class="p">]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">picture</span> <span class="o">=</span> <span class="n">show</span><span class="p">(</span>
+    <span class="n">differences</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="s2">"Error, noisy"</span><span class="p">,</span> <span class="s2">"Error, smoothing"</span><span class="p">,</span> <span class="s2">"Error, U-Net"</span><span class="p">],</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"magma"</span><span class="p">,</span> <span class="n">vmin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="mi">1</span>
+<span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">picture</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Error"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/989e44e7e9fea63641c7f24234623776204666984a39d11aaf3a58b0eaf73d4f.png" src="../../_images/989e44e7e9fea63641c7f24234623776204666984a39d11aaf3a58b0eaf73d4f.png" />
+<img alt="../../_images/50b8c085103a596ffa6aa860e790d3ae5cd19c967244852d9f22edd737543cc0.png" src="../../_images/50b8c085103a596ffa6aa860e790d3ae5cd19c967244852d9f22edd737543cc0.png" />
+</div>
+</div>
+<p>Both methods remove most of the noise. The difference is at the edge, where the error of the U-Net was between a third and a half smaller in our runs. The ends of the vessel and the sharpest corners are still slightly blurred.</p>
+</section>
+<section id="limits">
+<h2>8. Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<p>The network restores what is likely, given its training images. It has only seen smooth tubes, so it could remove a small unusual detail as if it were noise. The mean error does not show this. For real images, also test on the details that matter for your application.</p>
+</section>
+<section id="things-to-try">
+<h2>9. Things to try<a class="headerlink" href="#things-to-try" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Test the network with less noise (<code class="docutils literal notranslate"><span class="pre">noise=0.3</span></code>) and more noise (<code class="docutils literal notranslate"><span class="pre">noise=0.9</span></code>).</p></li>
+<li><p>Add new noise to the clean image in <code class="docutils literal notranslate"><span class="pre">load_case</span></code>, so that every epoch has different noise.</p></li>
+<li><p>Remove <code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code>, and compare the errors at the edge.</p></li>
+</ul>
+<p>Next: <a class="reference external" href="https://mrphys.github.io/im2sim/dev/tutorials/change_the_network/"><strong>Testing other CNNs</strong></a>.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../load_and_prepare/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Improving segmentation with transforms</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../change_the_network/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Testing other CNNs</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#imports-and-settings">1. Imports and settings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#paired-images">2. Paired images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-scaling-for-input-and-target">3. One scaling for input and target</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#baseline-a-gaussian-filter">4. Baseline: a Gaussian filter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model">5. Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loss">6. Loss</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-on-the-test-set">7. Results on the test set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">8. Limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#things-to-try">9. Things to try</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By UCL Centre for Translational Cardiac Imaging
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026 University College London.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

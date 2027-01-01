@@ -1,0 +1,987 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>im2sim.mesh_ops &#8212; IM2SIM Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=036672a8" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto|Roboto+Mono" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../../../_static/documentation_options.js?v=2d9aa913"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api_docs/im2sim/mesh_ops';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.15.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mrphys.github.io/im2sim/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner = true;
+        </script>
+    <link rel="canonical" href="https://mrphys.github.io/im2sim/dev/api_docs/im2sim/mesh_ops/" />
+    <link rel="icon" href="../../../_static/im2sim-logo-stacked-for-light.svg"/>
+    <link rel="index" title="Index" href="../../../genindex/" />
+    <link rel="search" title="Search" href="../../../search/" />
+    <link rel="next" title="im2sim.mesh_ops.cluster_pool" href="cluster_pool/" />
+    <link rel="prev" title="im2sim.transforms.RandomCoordNoiseOp" href="../transforms/RandomCoordNoiseOp/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/im2sim-logo-stacked-for-light.svg" class="logo__image only-light" alt="IM2SIM Documentation - Home"/>
+    <script>document.write(`<img src="../../../_static/im2sim-logo-stacked-for-dark.svg" class="logo__image only-dark" alt="IM2SIM Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<script>
+document.write(`
+  <div class="version-switcher__container dropdown">
+    <button id="pst-version-switcher-button-2"
+      type="button"
+      class="version-switcher__button btn btn-sm dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-haspopup="listbox"
+      aria-controls="pst-version-switcher-list-2"
+      aria-label="Version switcher list"
+    >
+      Choose version  <!-- this text may get changed later by javascript -->
+      <span class="caret"></span>
+    </button>
+    <div id="pst-version-switcher-list-2"
+      class="version-switcher__menu dropdown-menu list-group-flush py-0"
+      role="listbox" aria-labelledby="pst-version-switcher-button-2">
+      <!-- dropdown will be populated by javascript on page load -->
+    </div>
+  </div>
+`);
+</script></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/meet_the_vessels/">Meet the vessels</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/image_track/">Image models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/synthetic_1_im2mask/">Simple segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/load_and_prepare/">Improving segmentation with transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/remove_noise/">Image denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/change_the_network/">Testing other CNNs</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/graph_track/">Graph models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/mesh_to_graph/">Preparing mesh data for DL models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/first_graph_network/">Train a simple graph network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/synthetic_3_mesh2fem/">Mesh to FEM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/synthetic_4_mesh2cfd/">Mesh to CFD</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/hybrid_track/">Hybrid models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/synthetic_2_im2mesh/">Image to mesh segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/better_meshes/">Improve mesh quality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/image_to_flow/">Image to simulation results</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/advanced_track/">Advanced</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/custom_hybrid_model/">Build your own hybrid model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/why_does_it_fail/">Test a graph network with im2sim.lab</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Upgrading</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../migration/">Migration guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../">im2sim</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../cnn/">im2sim.cnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/ConditionedSqueezeExcite/">im2sim.cnn.ConditionedSqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/DepthwiseConv/">im2sim.cnn.DepthwiseConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/DepthwiseSeparableConv/">im2sim.cnn.DepthwiseSeparableConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/EfficientChannelAttn/">im2sim.cnn.EfficientChannelAttn</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/GhostConv/">im2sim.cnn.GhostConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/HalfUNet/">im2sim.cnn.HalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/HalfUNetConfig/">im2sim.cnn.HalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/ImageConvBlock/">im2sim.cnn.ImageConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/ImageConvBlockConfig/">im2sim.cnn.ImageConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/LayerConfig/">im2sim.cnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/ReverseHalfUNet/">im2sim.cnn.ReverseHalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/ReverseHalfUNetConfig/">im2sim.cnn.ReverseHalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/SqueezeExcite/">im2sim.cnn.SqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/UNet/">im2sim.cnn.UNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cnn/UNetConfig/">im2sim.cnn.UNetConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../gnn/">im2sim.gnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/ChannelDropout/">im2sim.gnn.ChannelDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/DefaultGraphNorm/">im2sim.gnn.DefaultGraphNorm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/DirectionalBlock/">im2sim.gnn.DirectionalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/DirectionalConv/">im2sim.gnn.DirectionalConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/EdgeDropout/">im2sim.gnn.EdgeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphActivation/">im2sim.gnn.GraphActivation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphContext/">im2sim.gnn.GraphContext</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphConvBlock/">im2sim.gnn.GraphConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphConvBlockConfig/">im2sim.gnn.GraphConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphDropout/">im2sim.gnn.GraphDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphECA/">im2sim.gnn.GraphECA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphPredictor/">im2sim.gnn.GraphPredictor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/GraphSE/">im2sim.gnn.GraphSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/LayerConfig/">im2sim.gnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/LocalBlock/">im2sim.gnn.LocalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/NodeDropout/">im2sim.gnn.NodeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/SimpleGNN/">im2sim.gnn.SimpleGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/SimpleGNNConfig/">im2sim.gnn.SimpleGNNConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/SparseOps/">im2sim.gnn.SparseOps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/StructureVirtualNode/">im2sim.gnn.StructureVirtualNode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/VirtualNodeGNN/">im2sim.gnn.VirtualNodeGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gnn/VirtualNodeGNNConfig/">im2sim.gnn.VirtualNodeGNNConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../hybrid/">im2sim.hybrid</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/FeatureRasterizer/">im2sim.hybrid.FeatureRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/HybridGNet/">im2sim.hybrid.HybridGNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/HybridGNetConfig/">im2sim.hybrid.HybridGNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/HybridModel/">im2sim.hybrid.HybridModel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/Image2Flow/">im2sim.hybrid.Image2Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/Image2FlowConfig/">im2sim.hybrid.Image2FlowConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/MaskRasterizer/">im2sim.hybrid.MaskRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/MeshDeformNet/">im2sim.hybrid.MeshDeformNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/MeshDeformNetConfig/">im2sim.hybrid.MeshDeformNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/TrilinearProjection/">im2sim.hybrid.TrilinearProjection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../hybrid/sample_image/">im2sim.hybrid.sample_image</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../losses/">im2sim.losses</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../losses/segmentation/">Segmentation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../losses/ConfusionLoss/">im2sim.losses.ConfusionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/DiceLoss/">im2sim.losses.DiceLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/FocalTverskyLoss/">im2sim.losses.FocalTverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/IoULoss/">im2sim.losses.IoULoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/TverskyLoss/">im2sim.losses.TverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/dice_score/">im2sim.losses.dice_score</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../losses/reconstruction/">Image reconstruction</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../losses/SSIMLoss/">im2sim.losses.SSIMLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../losses/points_and_fields/">Points and fields on graphs</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../losses/ChamferLoss/">im2sim.losses.ChamferLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/KnnFeatureLoss/">im2sim.losses.KnnFeatureLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../losses/mesh_quality/">Mesh quality</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../losses/AspectRatioLoss/">im2sim.losses.AspectRatioLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/CapAlignmentLoss/">im2sim.losses.CapAlignmentLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/EdgeLengthDeviationLoss/">im2sim.losses.EdgeLengthDeviationLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/InversionLoss/">im2sim.losses.InversionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/PerpendicularCapLoss/">im2sim.losses.PerpendicularCapLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../losses/SmoothDisplacementLoss/">im2sim.losses.SmoothDisplacementLoss</a></li>
+</ul>
+</details></li>
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../data/">im2sim.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../data/Dataset/">im2sim.data.Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/FittableOperation/">im2sim.data.FittableOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/InvertibleOperation/">im2sim.data.InvertibleOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/Operation/">im2sim.data.Operation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/Pipeline/">im2sim.data.Pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/Transform/">im2sim.data.Transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/DataLoader/">im2sim.data.DataLoader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/collate/">im2sim.data.collate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/load_pipeline/">im2sim.data.load_pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/register_op/">im2sim.data.register_op</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data/save_pipeline/">im2sim.data.save_pipeline</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../transforms/">im2sim.transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../transforms/general/">Transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/FitNorm/">im2sim.transforms.FitNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/FitPCA/">im2sim.transforms.FitPCA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/FitRangeNorm/">im2sim.transforms.FitRangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/FitZScore/">im2sim.transforms.FitZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/Norm/">im2sim.transforms.Norm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/PowerScaling/">im2sim.transforms.PowerScaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RangeNorm/">im2sim.transforms.RangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/ZScore/">im2sim.transforms.ZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/explained_variance/">im2sim.transforms.explained_variance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/transform_from_fn/">im2sim.transforms.transform_from_fn</a></li>
+</ul>
+</details></li>
+
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../transforms/augmentations/">Augmentations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomAffine/">im2sim.transforms.RandomAffine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomElastic/">im2sim.transforms.RandomElastic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomFlip/">im2sim.transforms.RandomFlip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomCrop/">im2sim.transforms.RandomCrop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomNoise/">im2sim.transforms.RandomNoise</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomContrast/">im2sim.transforms.RandomContrast</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomGamma/">im2sim.transforms.RandomGamma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomBiasField/">im2sim.transforms.RandomBiasField</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomBlur/">im2sim.transforms.RandomBlur</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomLowResolution/">im2sim.transforms.RandomLowResolution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../transforms/RandomCoordNoise/">im2sim.transforms.RandomCoordNoise</a></li>
+</ul>
+</details></li>
+
+
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">im2sim.mesh_ops</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="cluster_pool/">im2sim.mesh_ops.cluster_pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compute_edge_lengths/">im2sim.mesh_ops.compute_edge_lengths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="count_inverted/">im2sim.mesh_ops.count_inverted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_edges/">im2sim.mesh_ops.get_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_edges_surf/">im2sim.mesh_ops.get_edges_surf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_edges_tet/">im2sim.mesh_ops.get_edges_tet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_node_features/">im2sim.mesh_ops.get_node_features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_structure_cells/">im2sim.mesh_ops.get_structure_cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_structure_edges/">im2sim.mesh_ops.get_structure_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="get_structure_ids/">im2sim.mesh_ops.get_structure_ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="hard_threshold/">im2sim.mesh_ops.hard_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make_padded_batch/">im2sim.mesh_ops.make_padded_batch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mask_to_points/">im2sim.mesh_ops.mask_to_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rasterize/">im2sim.mesh_ops.rasterize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="set_attrs/">im2sim.mesh_ops.set_attrs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="soft_threshold/">im2sim.mesh_ops.soft_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="structure_flags/">im2sim.mesh_ops.structure_flags</a></li>
+<li class="toctree-l2"><a class="reference internal" href="surface_distance/">im2sim.mesh_ops.surface_distance</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../plot/">im2sim.plot</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../plot/ColorScale/">im2sim.plot.ColorScale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Figure/">im2sim.plot.Figure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Graph/">im2sim.plot.Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Layer/">im2sim.plot.Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Mask/">im2sim.plot.Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/MeshMask/">im2sim.plot.MeshMask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/MeshPlot/">im2sim.plot.MeshPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/MeshSequence/">im2sim.plot.MeshSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Panel/">im2sim.plot.Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/PointCloudPlot/">im2sim.plot.PointCloudPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Points/">im2sim.plot.Points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Streamlines/">im2sim.plot.Streamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Surface/">im2sim.plot.Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Trace/">im2sim.plot.Trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/VTUSequence/">im2sim.plot.VTUSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/VolumePlot/">im2sim.plot.VolumePlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/Wireframe/">im2sim.plot.Wireframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/graph_to_mesh/">im2sim.plot.graph_to_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/rasterize_mesh/">im2sim.plot.rasterize_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/rasterize_nodes/">im2sim.plot.rasterize_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/to_pyvista/">im2sim.plot.to_pyvista</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plot/vector_field/">im2sim.plot.vector_field</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../lab/">im2sim.lab</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../lab/AdapterFactory/">im2sim.lab.AdapterFactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/LabResult/">im2sim.lab.LabResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/ModelAdapter/">im2sim.lab.ModelAdapter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/barbell_graph/">im2sim.lab.barbell_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/boundary_layer/">im2sim.lab.boundary_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/copy_task/">im2sim.lab.copy_task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/dummy_image/">im2sim.lab.dummy_image</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/equivariance_error/">im2sim.lab.equivariance_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/from_mesh_graph/">im2sim.lab.from_mesh_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/geometric_targets/">im2sim.lab.geometric_targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/grid_graph/">im2sim.lab.grid_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/harmonic_extension/">im2sim.lab.harmonic_extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/jacobian_reach/">im2sim.lab.jacobian_reach</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/linear_probe/">im2sim.lab.linear_probe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/load_results/">im2sim.lab.load_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/path_graph/">im2sim.lab.path_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/proximity_leakage/">im2sim.lab.proximity_leakage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/resample/">im2sim.lab.resample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/resolution_invariance/">im2sim.lab.resolution_invariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/results_to_frame/">im2sim.lab.results_to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/ring_graph/">im2sim.lab.ring_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/run_suite/">im2sim.lab.run_suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/save_results/">im2sim.lab.save_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/spectral_gain/">im2sim.lab.spectral_gain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/step_sweep/">im2sim.lab.step_sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/tree_graph/">im2sim.lab.tree_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/tube_graph/">im2sim.lab.tube_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../lab/u_tube_graph/">im2sim.lab.u_tube_graph</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../utils/">im2sim.utils</a></li>
+
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/mrphys/im2sim" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../_sources/api_docs/im2sim/mesh_ops.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>im2sim.mesh_ops</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#">im2sim.mesh_ops</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#guide">Guide</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-pyvista-mesh-to-a-graph">From a PyVista mesh to a graph</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preparing-inputs-and-targets">Preparing inputs and targets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measuring-a-predicted-mesh">Measuring a predicted mesh</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#other-utilities">Other utilities</a></li>
+</ul>
+</li>
+</ul>
+
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-im2sim.mesh_ops">
+<span id="im2sim-mesh-ops"></span><h1>im2sim.mesh_ops<a class="headerlink" href="#module-im2sim.mesh_ops" title="Link to this heading">#</a></h1>
+<section id="classes">
+<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
+<tbody>
+</tbody>
+</table>
+</div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="cluster_pool/#im2sim.mesh_ops.cluster_pool" title="im2sim.mesh_ops.cluster_pool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cluster_pool</span></code></a></p></td>
+<td><p>Performs Graclus clustering-based pooling on a mesh graph, coarsening it by merging nodes into clusters weighted by inverse edge length.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="compute_edge_lengths/#im2sim.mesh_ops.compute_edge_lengths" title="im2sim.mesh_ops.compute_edge_lengths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_edge_lengths</span></code></a></p></td>
+<td><p>Computes the Euclidean length of each edge in a mesh.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="count_inverted/#im2sim.mesh_ops.count_inverted" title="im2sim.mesh_ops.count_inverted"><code class="xref py py-obj docutils literal notranslate"><span class="pre">count_inverted</span></code></a></p></td>
+<td><p>Number of tetrahedra that are flat or inside out.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="get_edges/#im2sim.mesh_ops.get_edges" title="im2sim.mesh_ops.get_edges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_edges</span></code></a></p></td>
+<td><p>Extracts edges for a single structure in a pyvista PointGrid object.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="get_edges_surf/#im2sim.mesh_ops.get_edges_surf" title="im2sim.mesh_ops.get_edges_surf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_edges_surf</span></code></a></p></td>
+<td><p>A function to get the edge index for training from a pyvista surface mesh.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="get_edges_tet/#im2sim.mesh_ops.get_edges_tet" title="im2sim.mesh_ops.get_edges_tet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_edges_tet</span></code></a></p></td>
+<td><p>A function to get the edge index for training from a tetrahedral pyvista mesh</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="get_node_features/#im2sim.mesh_ops.get_node_features" title="im2sim.mesh_ops.get_node_features"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_node_features</span></code></a></p></td>
+<td><p>Extracts the node features from a pyvista mesh object based on the feature names provided.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="get_structure_cells/#im2sim.mesh_ops.get_structure_cells" title="im2sim.mesh_ops.get_structure_cells"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_structure_cells</span></code></a></p></td>
+<td><p>Extracts cells for different substructures in a pyvista PointGrid object.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="get_structure_edges/#im2sim.mesh_ops.get_structure_edges" title="im2sim.mesh_ops.get_structure_edges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_structure_edges</span></code></a></p></td>
+<td><p>Extracts edges for different substructures in a pyvista PointGrid object.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="get_structure_ids/#im2sim.mesh_ops.get_structure_ids" title="im2sim.mesh_ops.get_structure_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_structure_ids</span></code></a></p></td>
+<td><p>Extracts node ids for different substructures in a pyvista PointGrid object.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="hard_threshold/#im2sim.mesh_ops.hard_threshold" title="im2sim.mesh_ops.hard_threshold"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hard_threshold</span></code></a></p></td>
+<td><p>Thresholds a Tensor y according to a specified float threshold.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="make_padded_batch/#im2sim.mesh_ops.make_padded_batch" title="im2sim.mesh_ops.make_padded_batch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_padded_batch</span></code></a></p></td>
+<td><p>A helper function to pad a batch of data to the same size.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="mask_to_points/#im2sim.mesh_ops.mask_to_points" title="im2sim.mesh_ops.mask_to_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_to_points</span></code></a></p></td>
+<td><p>Points on the surface of a 3D mask, e.g. as the target of <code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="rasterize/#im2sim.mesh_ops.rasterize" title="im2sim.mesh_ops.rasterize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rasterize</span></code></a></p></td>
+<td><p>Computes the Euclidean distance from each voxel centroid in a 3D grid to the nearest point in a pointcloud.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="set_attrs/#im2sim.mesh_ops.set_attrs" title="im2sim.mesh_ops.set_attrs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_attrs</span></code></a></p></td>
+<td><p>A helper function to set multiple attributes of a PyG Data object with keys and values from a dictionary.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="soft_threshold/#im2sim.mesh_ops.soft_threshold" title="im2sim.mesh_ops.soft_threshold"><code class="xref py py-obj docutils literal notranslate"><span class="pre">soft_threshold</span></code></a></p></td>
+<td><p>Differentiable threshold of a Tensor y, computed as <code class="docutils literal notranslate"><span class="pre">sigmoid(sharpness</span> <span class="pre">*</span> <span class="pre">(threshold</span> <span class="pre">-</span> <span class="pre">y))</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="structure_flags/#im2sim.mesh_ops.structure_flags" title="im2sim.mesh_ops.structure_flags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">structure_flags</span></code></a></p></td>
+<td><p>Marks the structures that each node belongs to, as input features for a network.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="surface_distance/#im2sim.mesh_ops.surface_distance" title="im2sim.mesh_ops.surface_distance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">surface_distance</span></code></a></p></td>
+<td><p>Mean distance from points, such as the surface nodes of a predicted mesh, to a surface.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="guide">
+<h1>Guide<a class="headerlink" href="#guide" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">mesh_ops</span></code> converts PyVista meshes into PyTorch Geometric graphs and provides small mesh
+utilities used by the losses and models.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code class="docutils literal notranslate"><span class="pre">mesh_ops</span></code> needs the optional <code class="docutils literal notranslate"><span class="pre">mesh</span></code> dependencies (see the installation instructions on
+<a class="reference internal" href="../../../"><span class="doc">im2sim</span></a>). It is not imported by <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">im2sim</span></code>, so import it explicitly:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">im2sim.mesh_ops</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">M</span>     <span class="c1"># works</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">im2sim</span>
+<span class="n">im2sim</span><span class="o">.</span><span class="n">mesh_ops</span><span class="o">.</span><span class="n">get_edges_tet</span>   <span class="c1"># AttributeError unless im2sim.mesh_ops was imported</span>
+</pre></div>
+</div>
+</div>
+<section id="from-a-pyvista-mesh-to-a-graph">
+<h2>From a PyVista mesh to a graph<a class="headerlink" href="#from-a-pyvista-mesh-to-a-graph" title="Link to this heading">#</a></h2>
+<figure class="align-default" id="id1">
+<img alt="A mesh of triangles, and the same mesh as a graph of nodes and edges. The nodes at the inlet, wall and outlet have different colours." src="../../../_images/mesh_to_graph.svg" />
+<figcaption>
+<p><span class="caption-text">The corners of the cells become nodes, and their sides become edges. The colours show the structures: inlet (green), wall
+(blue) and outlet (orange).</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Each part of the mesh becomes an attribute of the graph:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 32.0%" />
+<col style="width: 30.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>In the mesh</p></th>
+<th class="head"><p>Function</p></th>
+<th class="head"><p>In the graph</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Points</p></td>
+<td><p>(none needed)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">coords</span></code>: the position of every node</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cells</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get_edges_tet</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">edge_index</span></code>: which nodes are connected</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CellEntityIds</span></code>, a number for each cell that says which structure it is in</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get_structure_ids</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wall_index</span></code>, <code class="docutils literal notranslate"><span class="pre">inlet_index</span></code>, …: the nodes of each structure</p></td>
+</tr>
+<tr class="row-odd"><td><p>The same</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get_structure_cells</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wall_cell_index</span></code>, <code class="docutils literal notranslate"><span class="pre">inlet_cell_index</span></code>, …: the cells of each structure</p></td>
+</tr>
+<tr class="row-even"><td><p>Point data, such as the pressure</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get_node_features</span></code></p></td>
+<td><p>any name you like: the values at every node</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In code, for a mesh saved as <code class="docutils literal notranslate"><span class="pre">.vtu</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pyvista</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch_geometric.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">im2sim.mesh_ops</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">M</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"example_mesh.vtu"</span><span class="p">)</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+<span class="n">data</span><span class="o">.</span><span class="n">coords</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+<span class="n">data</span><span class="o">.</span><span class="n">edge_index</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">get_edges_tet</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+
+<span class="c1"># Map CellEntityIds to structure names.</span>
+<span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"wall"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"inlet"</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s2">"outlet"</span><span class="p">}</span>
+
+<span class="c1"># Node indices per structure: data.wall_index, data.inlet_index, data.outlet_index</span>
+<span class="n">M</span><span class="o">.</span><span class="n">set_attrs</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">M</span><span class="o">.</span><span class="n">get_structure_ids</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">names</span><span class="p">))</span>
+
+<span class="c1"># Cell connectivity per structure, [3, M] for triangles:</span>
+<span class="c1"># data.wall_cell_index, data.inlet_cell_index, data.outlet_cell_index</span>
+<span class="n">M</span><span class="o">.</span><span class="n">set_attrs</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">M</span><span class="o">.</span><span class="n">get_structure_cells</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">names</span><span class="p">))</span>
+
+<span class="c1"># Node features [N, F], one column per scalar point-data array.</span>
+<span class="n">data</span><span class="o">.</span><span class="n">cfd</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">get_node_features</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="p">[</span><span class="s2">"pressure"</span><span class="p">,</span> <span class="s2">"velocity_x"</span><span class="p">,</span> <span class="s2">"velocity_y"</span><span class="p">,</span> <span class="s2">"velocity_z"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Points to watch:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">get_edges_tet</span></code> takes its edges from the cells with <code class="docutils literal notranslate"><span class="pre">CellEntityIds</span> <span class="pre">==</span> <span class="pre">0</span></code>, which is
+where tetrahedral meshers usually put the volume. For surface meshes without entity ids, such
+as <code class="docutils literal notranslate"><span class="pre">.vtk</span></code> surfaces, use <code class="docutils literal notranslate"><span class="pre">get_edges_surf</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_structure_cells</span></code> raises an error if an id in <code class="docutils literal notranslate"><span class="pre">names</span></code> does not occur in the mesh.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_node_features</span></code> expects one <strong>scalar</strong> array per name. Split vector fields into
+components first.</p></li>
+</ul>
+<p>The attributes these functions produce are the inputs used elsewhere in <code class="docutils literal notranslate"><span class="pre">im2sim</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">coords</span></code> is read by <code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code>, <code class="docutils literal notranslate"><span class="pre">MaskRasterizer</span></code> and every graph loss.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">*_index</span></code> attributes can be passed as <code class="docutils literal notranslate"><span class="pre">include_ids</span></code> / <code class="docutils literal notranslate"><span class="pre">exclude_ids</span></code> to the graph decoder
+(see <a class="reference internal" href="../gnn/"><span class="doc">im2sim.gnn</span></a>), or as <code class="docutils literal notranslate"><span class="pre">id_attr</span></code> to <code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">*_cell_index</span></code> attributes can be passed as <code class="docutils literal notranslate"><span class="pre">cell_attr</span></code> / <code class="docutils literal notranslate"><span class="pre">face_attr</span></code> to the mesh quality
+losses (see <a class="reference internal" href="../losses/mesh_quality/"><span class="doc">Mesh quality</span></a>).</p></li>
+</ul>
+</section>
+<section id="preparing-inputs-and-targets">
+<h2>Preparing inputs and targets<a class="headerlink" href="#preparing-inputs-and-targets" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">structure_flags</span></code></dt><dd><p>Tells a network which structure each node belongs to: one column per structure, with 1 inside it and 0 outside.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">mask_to_points</span></code></dt><dd><p>Points on the surface of a segmentation mask, to train a mesh model with <code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code> if you have no true meshes. They
+lie halfway between the voxels inside and outside. The centres of the outer voxels would make every shape half a voxel too
+thin on each side.</p>
+</dd>
+</dl>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ids</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">get_structure_ids</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
+<span class="n">flags</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">structure_flags</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="p">[</span><span class="s2">"wall"</span><span class="p">,</span> <span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">],</span> <span class="n">n_nodes</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">n_points</span><span class="p">)</span>
+<span class="n">data</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">data</span><span class="o">.</span><span class="n">coords</span><span class="p">,</span> <span class="n">flags</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="n">points</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">mask_to_points</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">voxel_size</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>  <span class="c1"># [n_points, 3]</span>
+</pre></div>
+</div>
+</section>
+<section id="measuring-a-predicted-mesh">
+<h2>Measuring a predicted mesh<a class="headerlink" href="#measuring-a-predicted-mesh" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">surface_distance</span></code></dt><dd><p>Mean distance from points, such as the predicted surface nodes, to the surface of the true mesh.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">count_inverted</span></code></dt><dd><p>Number of tetrahedra that are flat or inside out. A simulation needs a mesh without any.</p>
+</dd>
+</dl>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">distance</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">surface_distance</span><span class="p">(</span><span class="n">prediction</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="n">surface_index</span><span class="p">],</span> <span class="n">true_mesh</span><span class="p">)</span>
+<span class="n">n_bad</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">count_inverted</span><span class="p">(</span><span class="n">prediction</span><span class="o">.</span><span class="n">coords</span><span class="p">,</span> <span class="n">template_graph</span><span class="o">.</span><span class="n">volume_cell_index</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="other-utilities">
+<h2>Other utilities<a class="headerlink" href="#other-utilities" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">get_structure_edges</span></code></dt><dd><p>Edge indices per structure, like <code class="docutils literal notranslate"><span class="pre">get_structure_ids</span></code> but returning <code class="docutils literal notranslate"><span class="pre">*_edge_index</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">compute_edge_lengths</span></code></dt><dd><p>Euclidean length of each edge in an <code class="docutils literal notranslate"><span class="pre">edge_index</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">make_padded_batch</span></code></dt><dd><p>Converts concatenated batched nodes into a padded <code class="docutils literal notranslate"><span class="pre">[B,</span> <span class="pre">max_nodes,</span> <span class="pre">C]</span></code> tensor and a mask.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cluster_pool</span></code></dt><dd><p>Coarsens a mesh graph with Graclus clustering, weighted by inverse edge length.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rasterize</span></code></dt><dd><p>Distance from every voxel centre of a grid to the nearest point of a point cloud.
+Voxel <code class="docutils literal notranslate"><span class="pre">i</span></code> is centred at <code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">*</span> <span class="pre">voxel_size</span></code>, as in the rasterizers in <a class="reference internal" href="../hybrid/"><span class="doc">im2sim.hybrid</span></a>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">hard_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">soft_threshold</span></code></dt><dd><p>Turn such a distance map into a mask: a step, or a differentiable sigmoid.</p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../transforms/RandomCoordNoiseOp/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">im2sim.transforms.RandomCoordNoiseOp</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="cluster_pool/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">im2sim.mesh_ops.cluster_pool</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#">im2sim.mesh_ops</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#guide">Guide</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-pyvista-mesh-to-a-graph">From a PyVista mesh to a graph</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preparing-inputs-and-targets">Preparing inputs and targets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measuring-a-predicted-mesh">Measuring a predicted mesh</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#other-utilities">Other utilities</a></li>
+</ul>
+</li>
+</ul>
+
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By UCL Centre for Translational Cardiac Imaging
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026 University College London.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -33,7 +33,7 @@ im2sim
 
 .. div:: landing-lead
 
-   A PyTorch library for building networks that go from medical images to meshes and simulation results.
+   A PyTorch library for building ML pipelines to derive meshes and physics simulation results from medical images.
 
 .. container:: landing-badges
 
@@ -41,19 +41,23 @@ im2sim
       :start-after: start-badges
       :end-before: end-badges
 
-Getting from a scan to a simulation usually takes a segmentation, a mesh and a solver, for every patient. im2sim has the networks
+Getting from a scan to physics simulation results usually takes a segmentation, a mesh and a solver, for every patient. im2sim has the building blocks
 to replace any of these steps, or all of them at once: convolutional networks (CNNs) for images, graph networks (GNNs) for meshes,
-and hybrid models that join the two and are trained as one.
+and hybrid architectures that combine them.
 
-You can use each part without the others. If you only work with images, you need :doc:`im2sim.cnn <api_docs/im2sim/cnn>` and never
-have to deal with a graph. If you already have meshes, start with :doc:`im2sim.gnn <api_docs/im2sim/gnn>`. When you want to go from
-one to the other, :doc:`im2sim.hybrid <api_docs/im2sim/hybrid>` connects them.
+``im2sim`` has got you covered for end-to-end DL model development with tools for:
 
-Every model is described by a config, so you can change its size, layers or attention without rewriting it, and save the settings
-with the weights. You can also replace any part with your own PyTorch module. The rest of a project is covered too:
-:doc:`data loading <api_docs/im2sim/data>`, :doc:`augmentations <api_docs/im2sim/transforms>` that change an image, its mask and its
-mesh together, :doc:`losses <api_docs/im2sim/losses>` for segmentation and mesh quality, and
-:doc:`tools <api_docs/im2sim/mesh_ops>` that turn a mesh into a graph.
+* :doc:`Turning meshes into graphs <api_docs/im2sim/mesh_ops>`: get the nodes, edges and simulation results from a surface or volume
+  mesh, and label its structures, such as the wall and the inlet, so that models and losses can use them by name.
+* :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample. The
+  ``DataLoader`` stacks the images and joins the graphs into one batch.
+* :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set if you
+  like, and undo it on the predictions. Random rotations, crops and elastic deformations change an image, its mask and its mesh
+  together, and there are noise, blur and contrast augmentations for images.
+* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and meshes or the results on them
+  (Chamfer, nearest neighbours). Mesh quality losses help to keep the cells of a predicted mesh well shaped, as a simulation needs.
+* :doc:`Plotting <api_docs/im2sim/plot>`: draw meshes, graphs, point clouds and streamlines side by side, step through a 3D image
+  with its masks on top, and save the result as a picture or an animation.
 
 What you can do
 ---------------

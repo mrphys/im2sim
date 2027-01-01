@@ -31,32 +31,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Core Components
 
-The library is organized around **four main architectural layers**:
+Users import by the kind of model they build, and all losses from `im2sim.losses`. Image users should never meet graph concepts, and vice versa:
 
-1. **Models** (`im2sim/models/`): High-level PyTorch models combining image and graph processing
-   - `unet.py`, `halfunet.py`, `reverse_halfunet.py`: Image encoders/decoders
-   - `graph_decoders.py`: GNN-based graph processors (PyTorch Geometric)
-   - `im2sim_models.py`: Full end-to-end models combining projections, rasterization, and decoders
+- `im2sim.cnn`: `UNet`, `HalfUNet`, `ReverseHalfUNet`, image layers
+- `im2sim.gnn`: `SimpleGNN`, `VirtualNodeGNN`, `GraphPredictor`, graph layers
+- `im2sim.hybrid`: `HybridModel`, published models (`Image2Flow`, `MeshDeformNet`, `HybridGNet`), `sample_image`, `TrilinearProjection`, rasterizers
 
-2. **Layers** (`im2sim/layers/`): Reusable PyTorch modules and building blocks
-   - `image_blocks.py`: Conv blocks (2D/3D), normalization, dropout, attention
-   - `graph_blocks.py`: Graph processing blocks (message passing, aggregation)
-   - `custom_image_layers.py`, `custom_graph_layers.py`: Custom layer implementations
-   - `projections.py`: Feature projection from image to graph space (e.g., TrilinearProjection)
-   - `rasterization.py`: Convert graph outputs back to image space (MaskRasterizer)
+These three only hold an `__init__.py` with imports, `__all__`, a `guide.rst` and diagrams. The code is in:
 
-3. **Data** (`im2sim/data/`): Data pipeline and preprocessing
-   - `core.py`: Core data abstractions (`Operation`, `Transform`, `Pipeline`, `Dataset`, `DataLoader`)
-   - Mesh utilities for VTK/PyVista integration
+1. **Models** (`im2sim/models/`): `unet.py`, `halfunet.py`, `reverse_halfunet.py` (shared padding in `unet_base.py`), `simple_gnn.py`, `virtual_node_gnn.py`, `graph_predictor.py` (writes a prediction into the graph), `hybrid.py`, and the published models `image2flow.py`, `meshdeformnet.py` (both based on `HybridModel`) and `hybridgnet.py`
+2. **Layers** (`im2sim/layers/`): `image_blocks.py`, `graph_blocks.py`, `custom_image_layers.py`, `custom_graph_layers.py`, `virtual_node_layers.py`, `projections.py` (image to graph), `rasterization.py` (graph to image)
+3. **Losses** (`im2sim/losses/`): code and public imports. The docs have one page per type, from `LOSS_PAGES` in `tools/docs/create_documents.py` and `im2sim/losses/guides/`
+4. **Configs** (`im2sim/configs/`): one config class per model or block (`published_hybrids.py` for the published models), attached to it as `Model.Config`
 
-4. **Configs** (`im2sim/configs/`): Configuration classes for reproducibility
-   - Each major component has a corresponding config class (LayerConfig, ModelConfig, etc.)
-   - Enables composition of complex models via nested configs
+Importing a name from `models`, `layers` or `configs` directly (`from im2sim.models import UNet`) raises an error that names the new place.
+
+**Data** (`im2sim/data/core.py`): `Operation`, `Transform`, `Pipeline`, `Dataset`, `DataLoader`
 
 ### Supporting Modules
 
-- **Losses** (`im2sim/losses/`): Custom loss functions (SSIM, feature-based, mesh-based)
-- **Transforms** (`im2sim/transforms/`): Data transformations and augmentations
+- **Transforms** (`im2sim/transforms/`): Data transformations and augmentations. Scaling is in `ops.py` (operations) and `transforms.py` (the functions users call), and both parts of the random transforms are in `augmentations.py`. The docs have a page for each kind, from `TRANSFORM_PAGES` in `tools/docs/create_documents.py` and `im2sim/transforms/guides/`. `tools/docs/draw_augmentations.py` draws the figure of the augmentations, and `tools/docs/draw_guide_diagrams.py` all other pictures of the guides. Keep words out of them, except names from the code
 - **Utils** (`im2sim/utils/`): Helper functions for layer creation, activation selection, etc.
 - **Mesh Ops** (`im2sim/mesh_ops/`): Mesh processing operations (PyVista/VTK)
 - **Plot** (`im2sim/plot/`): Visualization utilities
@@ -64,7 +58,7 @@ The library is organized around **four main architectural layers**:
 
 ### Design Patterns
 
-- **Signature Checking**: Complex models (e.g., in `im2sim_models.py`) validate component interfaces at initialization to catch configuration errors early
+- **Early Errors**: `HybridModel` and `GraphPredictor` check channels and signatures when they are built, with messages that say what to change
 - **Config-Driven Architecture**: Nearly all components accept configuration objects to ensure reproducibility and enable dynamic model composition
 - **Modular Blocks**: Image and graph blocks are designed to be composable into larger models
 
@@ -98,14 +92,26 @@ The library is organized around **four main architectural layers**:
 ### Adding a new layer/block
 1. Create module in `im2sim/layers/`
 2. Add corresponding config in `im2sim/configs/`
-3. Add unit test in `tests/unit/layers/`
-4. Ensure it follows the expected forward signature for composition
+3. Export both from `im2sim.cnn`, `im2sim.gnn` or `im2sim.hybrid`
+4. Add unit test in `tests/unit/layers/`
+5. Ensure it follows the expected forward signature for composition
 
 ### Adding a new model
 1. Create model in `im2sim/models/`
-2. Add config in `im2sim/configs/`
-3. Add integration test in `tests/integration/models/`
-4. Document expected input/output shapes
+2. Add config in `im2sim/configs/`, and attach it as `Config`
+3. Export both, and for `HybridModel` add the model to `IMAGE_MODELS` or `GRAPH_MODELS` in `hybrid.py`
+4. Add integration test in `tests/integration/models/`
+5. Document expected input/output shapes
+
+### Documentation versions
+The website has one folder per release and `dev` for main, with a menu to choose. `tools/docs/docs_versions.py` explains how, and
+`.github/workflows/docs.yml` runs it. Releases are added by `release.yml`. In tutorials, link to files and installs with `main`:
+the build of a release replaces it with the tag.
+
+### Adding a loss
+1. Create it in `im2sim/losses/`, called as `loss(y_true, y_pred)`, and export it from `im2sim.losses`
+2. Add it to `LOSS_PAGES` in `tools/docs/create_documents.py`, and to the guide of that page
+3. Add a unit test in `tests/unit/losses/`
 
 ### Adding tests
 1. Unit tests go in `tests/unit/` mirroring package structure

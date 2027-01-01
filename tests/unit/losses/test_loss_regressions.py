@@ -2,7 +2,7 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.losses import AspectRatioLoss, FaceNormalLoss, FocalTverskyLoss, TverskyLoss
+from im2sim.losses import AspectRatioLoss, CapAlignmentLoss, FocalTverskyLoss, TverskyLoss
 from im2sim.losses.pointcloud import _compute_batch_chamfer
 
 
@@ -22,7 +22,7 @@ def test_tversky_losses_have_finite_gradients_for_a_perfect_prediction(loss_cls)
 def test_tversky_loss_value_unchanged_for_imperfect_prediction():
     y_true = torch.tensor([[[1.0, 1.0, 0.0, 0.0]]])
     y_pred = torch.tensor([[[0.8, 0.6, 0.2, 0.1]]])
-    loss = TverskyLoss(alpha=0.3, beta=0.7, epsilon=1e-5)(y_true, y_pred)
+    loss = TverskyLoss(alpha=0.3, beta=0.7, eps=1e-5)(y_true, y_pred)
 
     tp, fp, fn = 1.4, 0.3, 0.6
     expected = 1 - (tp + 1e-5) / (tp + 0.3 * fp + 0.7 * fn + 1e-5)
@@ -55,7 +55,7 @@ def test_face_normal_consistency_ignores_single_face_graphs():
         face=torch.tensor([[0], [1], [2]]),
         batch=torch.zeros(3, dtype=torch.long),
     )
-    loss = FaceNormalLoss("face", supervised=False)(None, graph)
+    loss = CapAlignmentLoss("face", supervised=False)(None, graph)
 
     # the std of a single normal is undefined (NaN), such graphs must not contribute
     assert loss.item() == 0.0

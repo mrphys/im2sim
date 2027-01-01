@@ -19,8 +19,6 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor, nn
 
-from im2sim.utils import api_util
-
 
 @dataclass
 class ConfusionMatrix:
@@ -202,7 +200,6 @@ class ConfusionLoss(nn.Module):
         raise ValueError(f"Unknown reduction: {self.reduction}")
 
 
-@api_util.export("losses.FocalTverskyLoss")
 class FocalTverskyLoss(ConfusionLoss):
     r"""Focal Tversky loss.
 
@@ -229,7 +226,7 @@ class FocalTverskyLoss(ConfusionLoss):
             Focusing parameter. Default is `0.75`.
             Increasing gamma will focus the loss more on hard-to-classify examples, which can be useful in cases of class imbalance.
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -272,6 +269,13 @@ class FocalTverskyLoss(ConfusionLoss):
             function with improved attention u-net for lesion segmentation. In 2019
             IEEE 16th international symposium on biomedical imaging (ISBI 2019)
             (pp. 683-687). IEEE.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = FocalTverskyLoss(alpha=0.3, beta=0.7, gamma=0.75)
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
@@ -279,7 +283,7 @@ class FocalTverskyLoss(ConfusionLoss):
         alpha: float = 0.3,
         beta: float = 0.7,
         gamma: float = 0.75,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -293,7 +297,7 @@ class FocalTverskyLoss(ConfusionLoss):
         self.alpha = alpha
         self.beta = beta
         self.gamma = gamma
-        self.epsilon = epsilon
+        self.eps = eps
 
     def _forward(
         self,
@@ -308,7 +312,7 @@ class FocalTverskyLoss(ConfusionLoss):
 
         denominator = true_positives + self.alpha * false_positives + self.beta * false_negatives
 
-        tversky_index = (numerator + self.epsilon) / (denominator + self.epsilon)
+        tversky_index = (numerator + self.eps) / (denominator + self.eps)
 
         # d/dx x**gamma is infinite at 0 for gamma < 1, which gives NaN gradients for a perfect
         # prediction (1 - index == 0), so keep the base strictly positive.
@@ -316,7 +320,6 @@ class FocalTverskyLoss(ConfusionLoss):
         return base.pow(self.gamma)
 
 
-@api_util.export("losses.TverskyLoss")
 class TverskyLoss(FocalTverskyLoss):
     r"""Tversky loss.
 
@@ -339,7 +342,7 @@ class TverskyLoss(FocalTverskyLoss):
             Weight given to false negatives. Default is `0.7`.
             Increasing beta will penalize false negatives more heavily, which can be useful in cases where false negatives are more detrimental than false positives.
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -371,13 +374,19 @@ class TverskyLoss(FocalTverskyLoss):
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
 
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = TverskyLoss(alpha=0.3, beta=0.7)
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
         self,
         alpha: float = 0.3,
         beta: float = 0.7,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -386,14 +395,13 @@ class TverskyLoss(FocalTverskyLoss):
             alpha=alpha,
             beta=beta,
             gamma=1.0,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,
         )
 
 
-@api_util.export("losses.DiceLoss")
 class DiceLoss(TverskyLoss):
     r"""Dice loss, also known as F1 loss.
 
@@ -409,7 +417,7 @@ class DiceLoss(TverskyLoss):
 
     Args:
 
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -438,11 +446,18 @@ class DiceLoss(TverskyLoss):
         This loss works for binary, multiclass and multilabel classification and/or
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = DiceLoss(average="macro")
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
         self,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -450,14 +465,13 @@ class DiceLoss(TverskyLoss):
         super().__init__(
             alpha=0.5,
             beta=0.5,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,
         )
 
 
-@api_util.export("losses.IoULoss")
 class IoULoss(TverskyLoss):
     r"""Intersection over Union (IoU) or Jaccard loss.
 
@@ -472,7 +486,7 @@ class IoULoss(TverskyLoss):
         \right)
 
     Args:
-        epsilon (float):
+        eps (float):
             Smoothing factor. Default is `1e-5`.
 
         average (str):
@@ -501,11 +515,18 @@ class IoULoss(TverskyLoss):
         This loss works for binary, multiclass and multilabel classification and/or
         segmentation. In multiclass/multilabel problems, the different classes are
         combined according to the `average` and `class_weights` arguments.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = IoULoss(average="macro")
+            loss = loss_fn(y_true, y_pred)  # [B, C, *spatial], y_pred holds probabilities
     """
 
     def __init__(
         self,
-        epsilon: float = 1e-5,
+        eps: float = 1e-5,
         average: str = "macro",
         class_weights: Tensor | None = None,
         reduction: str = "mean",
@@ -513,7 +534,7 @@ class IoULoss(TverskyLoss):
         super().__init__(
             alpha=1.0,
             beta=1.0,
-            epsilon=epsilon,
+            eps=eps,
             average=average,
             class_weights=class_weights,
             reduction=reduction,

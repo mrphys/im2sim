@@ -2,15 +2,16 @@ import pytest
 import torch
 import torch_geometric as pyg
 
-from im2sim.configs import GraphConvBlockConfig, LayerConfig
-from im2sim.layers import (
+from im2sim.gnn import (
     DirectionalBlock,
     DirectionalConv,
     GraphContext,
     GraphConvBlock,
+    GraphConvBlockConfig,
+    LayerConfig,
     LocalBlock,
     SparseOps,
-    StructVirtualNode,
+    StructureVirtualNode,
 )
 from im2sim.utils.layer_util import PYG_LAYERS
 
@@ -163,13 +164,13 @@ def test_local_block_with_pyg_conv_takes_edge_index():
 
 
 # ---------------------------------------------------------------------------
-# StructVirtualNode
+# StructureVirtualNode
 # ---------------------------------------------------------------------------
 
 
 def test_struct_virtual_node_shape_and_gradients():
     graph = make_graph()
-    layer = StructVirtualNode(8, n_structures=2)
+    layer = StructureVirtualNode(8, n_structures=2)
     h = torch.randn(graph.num_nodes, 8, requires_grad=True)
     out = layer(h, GraphContext(graph, KEYS))
     assert out.shape == h.shape
@@ -180,7 +181,7 @@ def test_struct_virtual_node_shape_and_gradients():
 
 def test_struct_virtual_node_pools_structure_means():
     graph = make_graph()
-    layer = StructVirtualNode(8, n_structures=2)
+    layer = StructureVirtualNode(8, n_structures=2)
     h = torch.randn(graph.num_nodes, 8)
     tokens = layer.pool(h, GraphContext(graph, KEYS))
     v = layer.pool_v(h)
@@ -192,7 +193,7 @@ def test_struct_virtual_node_pools_structure_means():
 def test_struct_virtual_node_couples_every_node():
     """Changing one node changes all nodes: the VN reaches across the graph in one layer."""
     graph = make_graph(n=40)
-    layer = StructVirtualNode(8, n_structures=2).eval()
+    layer = StructureVirtualNode(8, n_structures=2).eval()
     ctx = GraphContext(graph, KEYS)
     h = torch.randn(graph.num_nodes, 8)
     h2 = h.clone()
@@ -204,14 +205,14 @@ def test_struct_virtual_node_couples_every_node():
 def test_struct_virtual_node_empty_structure_is_zero_token():
     graph = make_graph()
     graph.cap_index = torch.zeros(0, dtype=torch.long)
-    layer = StructVirtualNode(8, n_structures=2)
+    layer = StructureVirtualNode(8, n_structures=2)
     tokens = layer.pool(torch.randn(graph.num_nodes, 8), GraphContext(graph, KEYS))
     assert torch.equal(tokens[0, 1], torch.zeros(8))
 
 
 def test_struct_virtual_node_batch_matches_single_graphs():
     graphs = [make_graph(seed=0), make_graph(n=9, seed=1)]
-    layer = StructVirtualNode(8, n_structures=2).eval()
+    layer = StructureVirtualNode(8, n_structures=2).eval()
     hs = [torch.randn(g.num_nodes, 8) for g in graphs]
     batch = pyg.data.Batch.from_data_list(graphs)
     out = layer(torch.cat(hs), GraphContext(batch, KEYS))
@@ -220,6 +221,6 @@ def test_struct_virtual_node_batch_matches_single_graphs():
 
 
 def test_struct_virtual_node_checks_structure_count():
-    layer = StructVirtualNode(8, n_structures=3)
+    layer = StructureVirtualNode(8, n_structures=3)
     with pytest.raises(ValueError, match="3 structures"):
         layer(torch.randn(12, 8), GraphContext(make_graph(), KEYS))

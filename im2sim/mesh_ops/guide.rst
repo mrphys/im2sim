@@ -16,14 +16,39 @@ utilities used by the losses and models.
 From a PyVista mesh to a graph
 ------------------------------
 
-A simulation mesh stored as ``.vtu`` carries node positions, cells, a ``CellEntityIds`` array
-that labels each cell with the structure it belongs to, and point data such as pressure. Each
-``mesh_ops`` function turns one of these into graph attributes:
+.. figure:: mesh_ops/diagrams/mesh_to_graph.svg
+   :alt: A mesh of triangles, and the same mesh as a graph of nodes and edges. The nodes at the inlet, wall and outlet have
+         different colours.
 
-.. figure:: mesh_ops/diagrams/mesh_to_pyg.svg
-   :alt: points become coords, tetrahedral cells become edge_index through get_edges_tet,
-         CellEntityIds become per-structure node and cell indices, and point data becomes a
-         node feature tensor.
+   The corners of the cells become nodes, and their sides become edges. The colours show the structures: inlet (green), wall
+   (blue) and outlet (orange).
+
+Each part of the mesh becomes an attribute of the graph:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 32 30 38
+
+    * - In the mesh
+      - Function
+      - In the graph
+    * - Points
+      - (none needed)
+      - ``coords``: the position of every node
+    * - Cells
+      - ``get_edges_tet``
+      - ``edge_index``: which nodes are connected
+    * - ``CellEntityIds``, a number for each cell that says which structure it is in
+      - ``get_structure_ids``
+      - ``wall_index``, ``inlet_index``, ...: the nodes of each structure
+    * - The same
+      - ``get_structure_cells``
+      - ``wall_cell_index``, ``inlet_cell_index``, ...: the cells of each structure
+    * - Point data, such as the pressure
+      - ``get_node_features``
+      - any name you like: the values at every node
+
+In code, for a mesh saved as ``.vtu``:
 
 .. code-block:: python
 
@@ -65,9 +90,40 @@ The attributes these functions produce are the inputs used elsewhere in ``im2sim
 
 * ``coords`` is read by ``TrilinearProjection``, ``MaskRasterizer`` and every graph loss.
 * ``*_index`` attributes can be passed as ``include_ids`` / ``exclude_ids`` to the graph decoder
-  (see :doc:`models`), or as ``id_key`` to ``ChamferLoss``.
-* ``*_cell_index`` attributes can be passed as ``cell_key`` / ``face_key`` to the mesh quality
-  losses (see :doc:`losses`).
+  (see :doc:`gnn`), or as ``id_attr`` to ``ChamferLoss``.
+* ``*_cell_index`` attributes can be passed as ``cell_attr`` / ``face_attr`` to the mesh quality
+  losses (see :doc:`losses/mesh_quality`).
+
+Preparing inputs and targets
+----------------------------
+
+``structure_flags``
+    Tells a network which structure each node belongs to: one column per structure, with 1 inside it and 0 outside.
+``mask_to_points``
+    Points on the surface of a segmentation mask, to train a mesh model with ``ChamferLoss`` if you have no true meshes. They
+    lie halfway between the voxels inside and outside. The centres of the outer voxels would make every shape half a voxel too
+    thin on each side.
+
+.. code-block:: python
+
+    ids = M.get_structure_ids(mesh, names)
+    flags = M.structure_flags(ids, ["wall", "inlet", "outlet"], n_nodes=mesh.n_points)
+    data.x = torch.cat([data.coords, flags], dim=1)
+
+    points = M.mask_to_points(mask, voxel_size=0.8)  # [n_points, 3]
+
+Measuring a predicted mesh
+--------------------------
+
+``surface_distance``
+    Mean distance from points, such as the predicted surface nodes, to the surface of the true mesh.
+``count_inverted``
+    Number of tetrahedra that are flat or inside out. A simulation needs a mesh without any.
+
+.. code-block:: python
+
+    distance = M.surface_distance(prediction.coords[surface_index], true_mesh)
+    n_bad = M.count_inverted(prediction.coords, template_graph.volume_cell_index)
 
 Other utilities
 ---------------
@@ -82,5 +138,6 @@ Other utilities
     Coarsens a mesh graph with Graclus clustering, weighted by inverse edge length.
 ``rasterize``
     Distance from every voxel centre of a grid to the nearest point of a point cloud.
+    Voxel ``i`` is centred at ``i * voxel_size``, as in the rasterizers in :doc:`hybrid`.
 ``hard_threshold``, ``soft_threshold``
     Turn such a distance map into a mask: a step, or a differentiable sigmoid.

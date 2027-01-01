@@ -23,7 +23,6 @@ ROOT_PATH = os.path.join(DOCS_PATH, '..', '..')
 
 sys.path.insert(0, ROOT_PATH)
 
-from im2sim.utils import api_util
 
 
 CLASS_TEMPLATE = string.Template(
@@ -44,13 +43,15 @@ FUNCTION_TEMPLATE = string.Template(
 .. auto{{ objtype }}:: {{ objname }}
 """)
 
-# NAMESPACES = api_util.get_submodule_names()
 code_path = os.path.join(ROOT_PATH, "im2sim")
 
 NAMESPACES = [
     name
     for name in os.listdir(code_path)
     if os.path.isdir(os.path.join(code_path, name))
+    # These folders only hold code, documented in cnn, gnn and hybrid.
+    and name not in ('models', 'configs', 'layers')
+    and not name.startswith('__')
 ]
 
 TEMPLATE_PATH = os.path.join(

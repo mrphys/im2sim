@@ -51,7 +51,7 @@ def test_default_decoder_configs_are_independent():
 
 def test_encoder_block_config_length_must_match_filters():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of encoder_block_cfg",
     ):
         UNetConfig(
@@ -65,7 +65,7 @@ def test_encoder_block_config_length_must_match_filters():
 
 def test_decoder_block_config_length_must_match_filters():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of decoder_block_cfg",
     ):
         UNetConfig(
@@ -79,7 +79,7 @@ def test_decoder_block_config_length_must_match_filters():
 
 def test_pool_config_length_must_match_levels_minus_one():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of pool_cfg",
     ):
         UNetConfig(
@@ -92,7 +92,7 @@ def test_pool_config_length_must_match_levels_minus_one():
 
 def test_upsample_config_length_must_match_levels_minus_one():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of upsample_cfg",
     ):
         UNetConfig(
@@ -168,7 +168,7 @@ def test_add_input_residual_requires_equal_filters():
     cfg = UNetConfig(filters=[16, 32, 64])
 
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="All filters must be the same",
     ):
         cfg.add_input_residual()

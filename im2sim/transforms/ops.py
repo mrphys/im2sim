@@ -24,44 +24,44 @@ from im2sim.data.core import FittableOperation, InvertibleOperation, Operation, 
 eps = 1e-8
 
 
-def normtorange(x, max=None, min=None, a=0, b=1):
+def normtorange(x, max=None, min=None, low=0, high=1):
     """
-    Normalizes the input tensor `x` to a specified range [a, b].
+    Normalizes the input tensor `x` to a specified range [low, high].
 
     Args:
         x (torch.Tensor) : Input tensor to be normalized.
         max (float, optional): Maximum value for normalization. If None, uses the maximum of `x`.
         min (float, optional): Minimum value for normalization. If None, uses the minimum of `x`.
-        a (float, optional): Lower bound of the target range. Default is 0.
-        b (float, optional): Upper bound of the target range. Default is 1.
+        low (float, optional): Lower bound of the target range. Default is 0.
+        high (float, optional): Upper bound of the target range. Default is 1.
     """
     if min is None:
         min = x.min()
     if max is None:
         max = x.max()
-    return a + ((x - min) * (b - a)) / (max - min + eps)
+    return low + ((x - min) * (high - low)) / (max - min + eps)
 
 
-def inv_normtorange(x, max=None, min=None, a=0, b=1):
+def inv_normtorange(x, max=None, min=None, low=0, high=1):
     """
-    Inverse normalization of the input tensor `x` from a specified range [a, b] back to its original range.
+    Inverse normalization of the input tensor `x` from a specified range [low, high] back to its original range.
 
     Args:
         x (torch.Tensor) : Input tensor to be inverse normalized.
         max (float, optional): Maximum value of the original range. If None, uses the maximum of `x`.
         min (float, optional): Minimum value of the original range. If None, uses the minimum of `x`.
-        a (float, optional): Lower bound of the normalized range. Default is 0.
-        b (float, optional): Upper bound of the normalized range. Default is 1.
+        low (float, optional): Lower bound of the normalized range. Default is 0.
+        high (float, optional): Upper bound of the normalized range. Default is 1.
     """
     if min is None:
         min = x.min()
     if max is None:
         max = x.max()
     # exact inverse of `normtorange`, which divides by (max - min + eps)
-    return min + ((x - a) * (max - min + eps)) / (b - a)
+    return min + ((x - low) * (max - min + eps)) / (high - low)
 
 
-def normalise(x, max=None, min=None):
+def normalize(x, max=None, min=None):
     """
     Normalizes the input tensor `x` to the range [0, 1].
 
@@ -73,7 +73,7 @@ def normalise(x, max=None, min=None):
     return normtorange(x, max, min)
 
 
-def inv_normalise(x, max, min):
+def inv_normalize(x, max, min):
     """
     Inverse normalization of the input tensor `x` from the range [0, 1] back to its original range.
 
@@ -85,7 +85,7 @@ def inv_normalise(x, max, min):
     return inv_normtorange(x, max, min)
 
 
-def standardise(x, mean=None, std=None):
+def standardize(x, mean=None, std=None):
     """
     Standardizes the input tensor `x` to have zero mean and unit variance.
 
@@ -101,7 +101,7 @@ def standardise(x, mean=None, std=None):
     return (x - mean) / (std + eps)
 
 
-def inv_standardise(x, mean=None, std=None):
+def inv_standardize(x, mean=None, std=None):
     """
     Inverse standardization of the input tensor `x` from zero mean and unit variance back to its original distribution.
 
@@ -110,7 +110,7 @@ def inv_standardise(x, mean=None, std=None):
         mean (float): Mean value for inverse standardization.
         std (float): Standard deviation for inverse standardization.
     """
-    # exact inverse of `standardise`, which divides by (std + eps)
+    # exact inverse of `standardize`, which divides by (std + eps)
     return x * (std + eps) + mean
 
 
@@ -126,25 +126,25 @@ class NormOp(Operation):
     """
 
     def forward(self, x):
-        return normalise(x)
+        return normalize(x)
 
 
 @register_op
 class RangeNormOp(Operation):
     """
-    Normalizes the input tensor to a specified range [a, b].
+    Normalizes the input tensor to a specified range [low, high].
 
     Args:
-        a (float): Lower bound of the target range.
-        b (float): Upper bound of the target range.
+        low (float): Lower bound of the target range.
+        high (float): Upper bound of the target range.
     """
 
-    def __init__(self, a, b):
-        self.a = a
-        self.b = b
+    def __init__(self, low, high):
+        self.low = low
+        self.high = high
 
     def forward(self, x):
-        return normtorange(x, a=self.a, b=self.b)
+        return normtorange(x, low=self.low, high=self.high)
 
 
 @register_op
@@ -154,7 +154,7 @@ class ZScoreOp(Operation):
     """
 
     def forward(self, x):
-        return standardise(x)
+        return standardize(x)
 
 
 # ------------------------------------------------------------------------------------
@@ -211,10 +211,10 @@ class FitNormOp(FittableOperation):
         self.min = torch.Tensor([torch.inf])
 
     def forward(self, x):
-        return normalise(x, self.max, self.min)
+        return normalize(x, self.max, self.min)
 
     def inverse(self, x):
-        return inv_normalise(x, self.max, self.min)
+        return inv_normalize(x, self.max, self.min)
 
     def fit_step(self, x):
         self.max = torch.maximum(self.max, x.max())
@@ -227,24 +227,24 @@ class FitNormOp(FittableOperation):
 @register_op
 class FitRangeNormOp(FittableOperation):
     """
-    Normalizes the input tensor to a specified range [a, b] based on the fitted maximum and minimum values.
+    Normalizes the input tensor to a specified range [low, high] based on the fitted maximum and minimum values.
 
     Args:
-        a (float): Lower bound of the target range.
-        b (float): Upper bound of the target range.
+        low (float): Lower bound of the target range.
+        high (float): Upper bound of the target range.
     """
 
-    def __init__(self, a, b):
-        self.a = a
-        self.b = b
+    def __init__(self, low, high):
+        self.low = low
+        self.high = high
         self.max = torch.Tensor([-torch.inf])
         self.min = torch.Tensor([torch.inf])
 
     def forward(self, x):
-        return normtorange(x, self.max, self.min, self.a, self.b)
+        return normtorange(x, self.max, self.min, self.low, self.high)
 
     def inverse(self, x):
-        return inv_normtorange(x, self.max, self.min, self.a, self.b)
+        return inv_normtorange(x, self.max, self.min, self.low, self.high)
 
     def fit_step(self, x):
         self.max = torch.maximum(self.max, x.max())
@@ -268,10 +268,10 @@ class FitZScoreOp(FittableOperation):
         self.m2 = None
 
     def forward(self, data):
-        return standardise(data, self.mean, self.std)
+        return standardize(data, self.mean, self.std)
 
     def inverse(self, data):
-        return inv_standardise(data, self.mean, self.std)
+        return inv_standardize(data, self.mean, self.std)
 
     def fit_step(self, data):
         d = data.detach().double()

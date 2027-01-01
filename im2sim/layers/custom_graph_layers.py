@@ -29,22 +29,29 @@ class GraphActivation(torch.nn.Module):
     A wrapper for activation functions to be used in graph neural networks.
 
     Args:
-        activation_name (str): The name of the activation function to be used. Must be one of the activation functions supported by PyTorch.
+        activation (str | LayerConfig): The name of a PyTorch activation function, or a `LayerConfig` with its name and settings.
+
+    Examples:
+
+        .. code-block:: python
+
+            activation = GraphActivation("ReLU")
+            graph = activation(graph)
     """
 
-    def __init__(self, activation_name: str):
+    def __init__(self, activation):
         super().__init__()
-        self.activation = get_activation(activation_name)
+        self.activation = get_activation(activation)
 
-    def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
+    def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
         Args:
-            in_graph (pyg.data.Data): The input graph with node features `x` of shape (N, C).
+            graph (pyg.data.Data): The input graph with node features `x` of shape (N, C).
 
         Returns:
             pyg.data.Data: A copy of the graph with the activation function applied to `x`.
         """
-        graph = in_graph.clone()
+        graph = graph.clone()
         graph.x = self.activation(graph.x)
         return graph
 
@@ -57,6 +64,13 @@ class DefaultGraphNorm(torch.nn.Module):
 
     Args:
         in_channels (int): The number of input channels. Unused, accepted for compatibility with the graph block interface.
+
+    Examples:
+
+        .. code-block:: python
+
+            norm = DefaultGraphNorm(32)
+            x = norm(graph.x, graph.batch)
     """
 
     def __init__(self, in_channels: int):
@@ -101,6 +115,13 @@ class GraphDropout(torch.nn.Module):
         p_node (float): The probability of dropping a node. `0.0` disables node dropout.
         p_edge (float): The probability of dropping an edge. `0.0` disables edge dropout.
         p_channel (float): The probability of dropping a channel. `0.0` disables channel dropout.
+
+    Examples:
+
+        .. code-block:: python
+
+            dropout = GraphDropout(p_node=0.1, p_edge=0.1, p_channel=0.0)
+            graph = dropout(graph)
     """
 
     def __init__(self, p_node: float, p_edge: float, p_channel: float):
@@ -112,15 +133,15 @@ class GraphDropout(torch.nn.Module):
         self.node_dropout = torch.nn.Dropout1d(p_node) if p_node > 0 else None
         self.channel_dropout = torch.nn.Dropout1d(p_channel) if p_channel > 0 else None
 
-    def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
+    def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
         Args:
-            in_graph (pyg.data.Data): The input graph with node features `x` of shape (N, C) and `edge_index` of shape (2, E).
+            graph (pyg.data.Data): The input graph with node features `x` of shape (N, C) and `edge_index` of shape (2, E).
 
         Returns:
             pyg.data.Data: A copy of the graph with dropout applied to nodes, channels and edges.
         """
-        graph = in_graph.clone()
+        graph = graph.clone()
 
         if self.p_node > 0:
             graph.x = self.node_dropout(graph.x)
@@ -149,6 +170,12 @@ class EdgeDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping an edge. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = EdgeDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -162,6 +189,12 @@ class NodeDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping a node. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = NodeDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -175,6 +208,12 @@ class ChannelDropout(GraphDropout):
 
     Args:
         p (float): The probability of dropping a channel. Default is 0.1.
+
+    Examples:
+
+        .. code-block:: python
+
+            graph = ChannelDropout(p=0.2)(graph)
     """
 
     def __init__(self, p: float = 0.1):
@@ -187,12 +226,19 @@ class GraphECA(torch.nn.Module):
     Efficient Channel Attention (ECA) for graph data.
 
     Args:
-        in_channels (int): The number of input channels.
+        channels (int): The number of channels.
+
+    Examples:
+
+        .. code-block:: python
+
+            attention = GraphECA(channels=32)
+            x = attention(graph.x, graph.batch)
     """
 
-    def __init__(self, in_channels: int):
+    def __init__(self, channels: int):
         super().__init__()
-        self.eca = EfficientChannelAttn(in_channels, rank=1)
+        self.eca = EfficientChannelAttn(channels, rank=1)
 
     def forward(self, x: torch.Tensor, batch: torch.Tensor) -> torch.Tensor:
         """
@@ -223,12 +269,19 @@ class GraphSE(torch.nn.Module):
     Squeeze-and-Excitation (SE) for graph data.
 
     Args:
-        in_channels (int): The number of input channels.
+        channels (int): The number of channels.
+
+    Examples:
+
+        .. code-block:: python
+
+            attention = GraphSE(channels=32)
+            x = attention(graph.x, graph.batch)
     """
 
-    def __init__(self, in_channels: int):
+    def __init__(self, channels: int):
         super().__init__()
-        self.se = SqueezeExcite(in_channels, rank=1)
+        self.se = SqueezeExcite(channels, rank=1)
 
     def forward(self, x: torch.Tensor, batch: torch.Tensor) -> torch.Tensor:
         """

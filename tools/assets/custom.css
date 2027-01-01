@@ -71,3 +71,45 @@ html[data-theme="dark"] .bd-sidebar-primary::-webkit-scrollbar-track {
 html[data-theme="dark"] .bd-sidebar-primary::-webkit-scrollbar-thumb {
     background-color: var(--pst-color-border);
 }
+
+/* Landing page */
+.landing-lead {
+    font-size: 1.3rem;
+    line-height: 1.5;
+    max-width: 40rem;
+    margin-bottom: 1.25rem;
+}
+.landing-buttons,
+.landing-badges p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.landing-buttons p {
+    margin: 0;
+}
+.landing-buttons {
+    margin-bottom: 1.5rem;
+}
+.landing-badges {
+    margin-bottom: 1.5rem;
+}
+/* The landing page has no table of contents on the right, so it can use the space */
+.bd-main .bd-content .bd-article-container:has(.landing-lead) {
+    max-width: 68rem;
+}
+.landing-note {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: var(--pst-color-text-muted);
+}
+/* The theme puts a white box behind images in dark mode. These have a transparent background. */
+html[data-theme="dark"] .bd-content .sd-card img:not(.only-dark, .dark-light) {
+    background-color: transparent;
+}
+html[data-theme="dark"] .sd-tab-set > label {
+    color: var(--pst-color-text-muted);
+}
+html[data-theme="dark"] .sd-tab-set > input:checked + label {
+    color: var(--pst-color-primary);
+}

@@ -17,6 +17,7 @@
 from im2sim.mesh_ops.mesh_utils import (
     cluster_pool,
     compute_edge_lengths,
+    count_inverted,
     get_edges,
     get_edges_surf,
     get_edges_tet,
@@ -26,9 +27,12 @@ from im2sim.mesh_ops.mesh_utils import (
     get_structure_ids,
     hard_threshold,
     make_padded_batch,
+    mask_to_points,
     rasterize,
     set_attrs,
     soft_threshold,
+    structure_flags,
+    surface_distance,
 )
 
 __all__ = [
@@ -46,4 +50,8 @@ __all__ = [
     "hard_threshold",
     "soft_threshold",
     "cluster_pool",
+    "structure_flags",
+    "mask_to_points",
+    "surface_distance",
+    "count_inverted",
 ]

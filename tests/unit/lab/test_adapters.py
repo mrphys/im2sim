@@ -59,8 +59,7 @@ def test_call_and_input_override(model_cls):
 
 
 def test_im2sim_graph_block_returns_x():
-    from im2sim.configs import GraphConvBlockConfig
-    from im2sim.layers import GraphConvBlock
+    from im2sim.gnn import GraphConvBlock, GraphConvBlockConfig
 
     block = GraphConvBlock(1, 3, GraphConvBlockConfig(depth=2))
     a = ModelAdapter(block)

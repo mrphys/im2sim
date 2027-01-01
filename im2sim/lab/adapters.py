@@ -46,9 +46,9 @@ class ModelAdapter:
 
     * `"pyg_xe"`: `model(x, edge_index)` returning a tensor (e.g. `torch_geometric.nn.GCN`).
     * `"pyg_data"`: `model(data)` returning a tensor or a `Data`.
-    * `"graph"`: `model(graph) -> Data` (e.g. `im2sim.models.SimpleGraphDecoder`,
-      `im2sim.layers.GraphConvBlock`).
-    * `"im2sim"`: `model(image, graph) -> Data` (`Im2SimBase` / `Im2SimGen2`).
+    * `"graph"`: `model(graph) -> Data` (e.g. `im2sim.gnn.SimpleGNN`,
+      `im2sim.gnn.GraphConvBlock`).
+    * `"hybrid"`: `model(image, graph) -> Data` (`im2sim.hybrid.HybridModel`).
 
     `kind="auto"` picks one from the model type / `forward` signature.
 
@@ -58,7 +58,7 @@ class ModelAdapter:
         input_key (str): Graph attribute that experiments overwrite with test signals.
         output_key (str | None): Attribute of the returned `Data` holding the prediction.
             Ignored when the model returns a tensor. Default is `"x"`.
-        image (torch.Tensor | Callable | None): Image input for `kind="im2sim"`; a tensor
+        image (torch.Tensor | Callable | None): Image input for `kind="hybrid"`; a tensor
             (expanded to the batch size) or `fn(graph) -> tensor`. `None` lets a
             rasterizer-equipped model build it from the graph.
         call_fn (Callable | None): Custom `fn(model, graph) -> Tensor` overriding the above.
@@ -87,19 +87,11 @@ class ModelAdapter:
 
     @staticmethod
     def _detect(model) -> str:
-        from im2sim.models.im2sim_models import Im2SimBase
-
-        if isinstance(model, Im2SimBase):
-            return "im2sim"
-        try:
-            from im2sim.layers import GraphConvBlock
-            from im2sim.models import SimpleGraphDecoder
-
-            if isinstance(model, GraphConvBlock | SimpleGraphDecoder):
-                return "graph"
-        except ImportError:
-            pass
         params = list(inspect.signature(model.forward).parameters)
+        if params[:2] == ["image", "graph"]:
+            return "hybrid"
+        if params[:1] == ["graph"]:
+            return "graph"
         return "pyg_xe" if params[:2] == ["x", "edge_index"] else "pyg_data"
 
     # ---- graph manipulation -------------------------------------------------------
@@ -135,7 +127,7 @@ class ModelAdapter:
             out = self.model(g[self.input_key], g.edge_index)
         elif self.kind == "pyg_data" or self.kind == "graph":
             out = self.model(g)
-        elif self.kind == "im2sim":
+        elif self.kind == "hybrid":
             image = self.image(g) if callable(self.image) else self.image
             if torch.is_tensor(image) and image.size(0) != int(g.batch.max()) + 1:
                 image = image.expand(int(g.batch.max()) + 1, *image.shape[1:])

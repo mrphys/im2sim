@@ -23,7 +23,10 @@ from im2sim.layers import custom_graph_layers
 from im2sim.utils.layer_util import (
     InvalidBlockConfigError,
     apply_residual_connection,
+    check_combine_type,
+    check_residual_position,
     get_graph_layer,
+    warn_if_relu_before,
 )
 
 
@@ -33,6 +36,11 @@ class GraphConvBlock(torch.nn.Module):
     graph convolutional layers, normalization layers, dropout layers, and attention
     layers. The block supports residual connections and allows for flexible
     configuration of its components.
+
+    Note:
+        `cfg.activation` is applied after every layer, including the last, as in `ImageConvBlock`. For a
+        block that should produce unrestricted values, use `activation=None` and put the nonlinearity
+        in `out_activation` only.
 
     Args:
         in_channels (int):
@@ -46,11 +54,11 @@ class GraphConvBlock(torch.nn.Module):
 
     Examples:
 
-        To create an GraphConvBlock with a depth of 3, ReLU activation, and softmax output activation, you can use the following code:
+        To create a GraphConvBlock with a depth of 3 and LeakyReLU activation, you can use the following code:
 
         .. code-block:: python
 
-            cfg = GraphConvBlockConfig(depth=3, activation="ReLU", out_activation="softmax")
+            cfg = GraphConvBlockConfig(depth=3, activation="LeakyReLU")
             model = GraphConvBlock(
                    in_channels=32,
                    out_channels=32,
@@ -64,8 +72,11 @@ class GraphConvBlock(torch.nn.Module):
             torch.save(model.state_dict(), "model.pth")
             model.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.GraphConvBlockConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.gnn.GraphConvBlockConfig` class:
     """
+
+    Config = GraphConvBlockConfig
+    LayerConfig = LayerConfig
 
     def __init__(self, in_channels: int, out_channels: int, cfg: GraphConvBlockConfig):
         super().__init__()
@@ -81,6 +92,7 @@ class GraphConvBlock(torch.nn.Module):
         self._activation_name = cfg.activation
         self.activation = custom_graph_layers.GraphActivation(cfg.activation)
         self.out_activation = custom_graph_layers.GraphActivation(cfg.out_activation)
+        warn_if_relu_before(cfg)
         self.conv_cfg = cfg.conv_cfg
         self.norm_cfg = cfg.norm_cfg
         self.attn_cfg = cfg.attn_cfg
@@ -93,7 +105,9 @@ class GraphConvBlock(torch.nn.Module):
         self.residual_connections = (
             cfg.residual_connections if cfg.residual_connections is not None else {}
         )
-        self.residual_type = cfg.residual_type
+        self.residual_type = check_combine_type("residual_type", cfg.residual_type)
+
+        self.residual_before_activation = check_residual_position(cfg.residual_position)
 
         self._set_default_configs()
         self._validate_configs()
@@ -134,7 +148,7 @@ class GraphConvBlock(torch.nn.Module):
             if pre_residual or no_residual_final:
                 attn = get_graph_layer(
                     name=self.attn_cfg.name,
-                    kwargs={"in_channels": out_channels_current, **self.attn_cfg.kwargs},
+                    kwargs={"channels": out_channels_current, **self.attn_cfg.kwargs},
                 )
             else:
                 attn = torch.nn.Identity()
@@ -151,8 +165,6 @@ class GraphConvBlock(torch.nn.Module):
             in_channels_current = out_channels_current
 
     def _layer_activation(self, i: int) -> torch.nn.Module:
-        if i >= self.depth - 1:
-            return torch.nn.Identity()
         if i == 0:
             return self.activation
         return custom_graph_layers.GraphActivation(self._activation_name)
@@ -180,25 +192,31 @@ class GraphConvBlock(torch.nn.Module):
                 "Residual connections with 'concat' type cannot be created on the last layer since it would change the output channels."
             )
 
-    def forward(self, in_graph: pyg.data.Data) -> pyg.data.Data:
+    def forward(self, graph: pyg.data.Data) -> pyg.data.Data:
         """
         Args:
-            in_graph (pyg.data.Data): The input graph.
+            graph (pyg.data.Data): The input graph.
 
         Returns:
             pyg.data.Data: A copy of the graph with updated node features `x` and the original `edge_index`.
         """
-        graph = in_graph.clone()
+        graph = graph.clone()
         outputs = [graph.x]
 
         for i, layer in enumerate(self.layers):
-            graph.x = self._check_and_apply_residual(graph.x, i, outputs)
-            graph = layer(graph)
+            if self.residual_before_activation:
+                graph = layer[:-1](graph)
+                graph.x = self._check_and_apply_residual(graph.x, i + 1, outputs)
+                graph = layer[-1](graph)
+            else:
+                graph.x = self._check_and_apply_residual(graph.x, i, outputs)
+                graph = layer(graph)
             outputs.append(graph.x)
 
-        graph.x = self._check_and_apply_residual(graph.x, self.depth, outputs)
+        if not self.residual_before_activation:
+            graph.x = self._check_and_apply_residual(graph.x, self.depth, outputs)
         graph = self.out_activation(graph)
-        graph.edge_index = in_graph.edge_index
+        graph.edge_index = graph.edge_index
         return graph
 
     def _check_and_apply_residual(self, x, i, outputs):
@@ -208,52 +226,3 @@ class GraphConvBlock(torch.nn.Module):
             sources = [outputs[src] for src in reversed(self.residual_connections[i])]
             x = apply_residual_connection(*sources, x, connection_type=self.residual_type)
         return x
-
-
-if __name__ == "__main__":
-    block_cfg = GraphConvBlockConfig(
-        depth=4,
-        hidden_channels=64,
-        activation="LeakyReLU",
-        out_activation="sigmoid",
-        conv_cfg=LayerConfig(name="GATConv", kwargs={}),
-        norm_cfg=LayerConfig(name="DefaultGraphNorm", kwargs={}),
-        dropout_cfg=LayerConfig(name="EdgeDropout", kwargs={"p": 0.5}),
-        attn_cfg=LayerConfig(name="SqueezeExcite", kwargs={}),
-        # dropout_position=[1, 3],
-        residual_connections={3: [1, 2]},
-        residual_type="add",
-    )
-    block = GraphConvBlock(in_channels=16, out_channels=32, cfg=block_cfg)
-    print(block)
-
-    graph = pyg.data.Data(
-        x=torch.randn(10, 16),
-        edge_index=torch.tensor(
-            [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]], dtype=torch.long
-        ),
-    )
-
-    graph.x = graph.x.requires_grad_(True)
-    output_graph = block(graph)
-
-    # Make a scalar loss
-    loss = output_graph.x.sum()
-
-    # Backward pass
-    loss.backward()
-
-    # Check input gradient
-    assert graph.x.grad is not None, "Input gradient is None"
-    assert torch.isfinite(graph.x.grad).all(), "Input gradient contains NaN/Inf"
-
-    # Check parameter gradients
-    for name, param in block.named_parameters():
-        if param.requires_grad:
-            assert param.grad is not None, f"{name} gradient is None"
-            assert torch.isfinite(param.grad).all(), f"{name} gradient contains NaN/Inf"
-            assert param.grad.abs().sum() > 0, f"{name} gradient is zero"
-
-    print(graph.x.shape, graph.edge_index.shape)
-    print(output_graph.x.shape, output_graph.edge_index.shape)
-    print("All checks passed.")

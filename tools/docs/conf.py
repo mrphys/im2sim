@@ -21,6 +21,7 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 from os import path
 import inspect
+import os
 import operator
 import packaging.version
 import re
@@ -71,7 +72,8 @@ extensions = [
   'sphinx.ext.autosectionlabel',
   'myst_nb',
   'sphinx_sitemap',
-  'sphinx_copybutton'
+  'sphinx_copybutton',
+  'sphinx_design'
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -360,6 +362,9 @@ def process_docstring_text(text):
   # Add links to im2sim objects.
   for match in IM2SIM_OBJECTS_PATTERN.finditer(text):
     object_name = match.group('name')
+    page = os.path.join(os.path.dirname(__file__), 'api_docs', *object_name.split('.'))
+    if not os.path.exists(page + '.rst'):
+      continue  # not a page of its own, e.g. a method or an internal module
     url = get_doc_url(object_name)
 
     pattern = rf"``{object_name}``"
@@ -411,6 +416,22 @@ def get_doc_url(name):
   return url
 
 
+# Notebooks link to their diagrams on GitHub, so that they also show in Colab and in downloaded notebooks. The website uses the
+# files of this version instead.
+TUTORIAL_IMAGES_URL = 'https://raw.githubusercontent.com/mrphys/im2sim/main/tools/docs/tutorials/images/'
+
+
+def use_local_images(app, docname, source):
+  if docname.startswith('tutorials/'):
+    source[0] = source[0].replace(TUTORIAL_IMAGES_URL, 'images/')
+
+
 def setup(app):
+  app.connect('source-read', use_local_images)
   app.add_css_file('custom.css')
   app.connect('autodoc-process-docstring', process_docstring)
+
+
+import docs_versions
+
+docs_versions.configure(globals())

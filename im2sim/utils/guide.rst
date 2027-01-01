@@ -4,8 +4,8 @@ level, so import from its submodules. Most users only need it to register custom
 Layer registries (``im2sim.utils.layer_util``)
 ----------------------------------------------
 
-Every ``LayerConfig`` name in :doc:`configs` is resolved through one of these registries. The
-lookup order is shown in :doc:`layers`.
+When you write ``LayerConfig("Conv")``, im2sim looks up the name in a registry: a list of names and the layers they stand for.
+To use your own layer in a config, add it to the registry. There are four:
 
 .. list-table::
     :header-rows: 1
@@ -29,9 +29,11 @@ lookup order is shown in :doc:`layers`.
       - ``torch.nn`` activations (``ReLU``, ``GELU``, ``Softmax``, ...)
       - ``get_activation(name)``, ``register_activation``
 
-``get_image_layer`` returns a **class** and leaves construction to the caller.
-``get_graph_layer`` returns a constructed **module** that maps a graph to a graph. Names are
-matched without regard to case, spaces or underscores.
+* **Image layers** are looked up with the dimension first: ``"Conv"`` with ``rank=3`` finds ``Conv3d``. ``get_image_layer`` returns
+  the class, which you then build yourself.
+* **Graph layers** are looked up in ``GRAPH_LAYERS`` first, and then in ``PYG_LAYERS``. ``get_graph_layer`` returns a finished layer
+  that takes and returns a graph, also for layers from PyTorch Geometric.
+* Capital letters, spaces and underscores in names make no difference.
 
 The ``register_*`` functions are decorators. They take an optional ``name`` and default to the
 class name:
@@ -59,3 +61,4 @@ functions of the same names. PyG runs these through optional compiled packages (
 compiled backend when PyG can find one and otherwise fall back to a pure-PyTorch version with a
 one-time warning. The losses, ``FeatureRasterizer`` and ``mesh_ops`` use these wrappers, so ``im2sim`` runs either way.
 The compiled backends are faster; install them with the ``im2sim-install-pyg-addons`` command.
+They only support CPUs and NVIDIA GPUs. On an Apple GPU (``mps``), ``knn`` uses the PyTorch version and ``graclus`` runs on the CPU.

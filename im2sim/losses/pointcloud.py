@@ -14,66 +14,65 @@
 # limitations under the License.
 # ==============================================================================
 
-import logging
-
 import torch
 
-from im2sim.losses.mesh import MeshLoss, _batch_vector
+from im2sim.losses.mesh import MeshLoss, _batch_vector, mean_per_graph
 from im2sim.utils.pyg_ops import knn
-
-logger = logging.getLogger(__name__)
 
 
 def _compute_batch_chamfer(y1, y2, b1=None, b2=None):
+    """
+    Chamfer distance of each graph in the batch, averaged over the graphs. Graphs that have no points
+    on one of the two sides are left out.
+    """
     if b1 is None:
         b1 = torch.zeros(y1.shape[0], dtype=torch.long, device=y1.device)
     if b2 is None:
         b2 = torch.zeros(y2.shape[0], dtype=torch.long, device=y2.device)
-    logger.debug(
-        "shapes - y1:%s, y2:%s, b1:%s, b2%s",
-        tuple(y1.shape),
-        tuple(y2.shape),
-        tuple(b1.shape),
-        tuple(b2.shape),
-    )
-    nns1 = knn(x=y2, y=y1, batch_x=b2, batch_y=b1, k=1)
-    logger.debug("nn shape: %s", nns1.shape)
-    if nns1.shape[-1] == 0:
+
+    matched = torch.unique(b1)[torch.isin(torch.unique(b1), torch.unique(b2))]
+    if matched.numel() == 0:
         return (y2 * 0).sum()
 
-    d1 = torch.linalg.norm(y1[nns1[0]] - y2[nns1[1]], dim=-1).mean()
-    nns2 = knn(x=y1, y=y2, batch_x=b1, batch_y=b2, k=1)
+    def directed(source, target, batch_source, batch_target):
+        # nearest target of every source point, within the same graph
+        ids, nearest = knn(x=target, y=source, batch_x=batch_target, batch_y=batch_source, k=1)
+        distances = torch.linalg.norm(source[ids] - target[nearest], dim=-1)
+        return mean_per_graph(distances, batch_source[ids], int(matched.max()) + 1)[matched]
 
-    if nns2.shape[-1] == 0:
-        return (y2 * 0).sum()
-    logger.debug("nn shape: %s", nns2.shape)
-    d2 = torch.linalg.norm(y2[nns2[0]] - y1[nns2[1]], dim=-1).mean()
-    return d1 + d2
+    return (directed(y1, y2, b1, b2) + directed(y2, y1, b2, b1)).mean()
 
 
 class ChamferLoss(MeshLoss):
     """
     Computes the Chamfer loss between two point clouds represented as graphs.
+    It is computed for each graph and averaged over the batch, so every graph counts the same.
 
     Args:
-        id_key (str, optional):
+        id_attr (str, optional):
             The key in the graph data that contains ids for points corresponding a specific structure.
             Set this if you want to compute the loss only for the surface or inlet etc.
             If None, the loss will be computed for all points in both graphs. Default is None.
+
+    Examples:
+
+        .. code-block:: python
+
+            loss_fn = ChamferLoss(id_attr="wall_index")  # only the wall nodes
+            loss = loss_fn(true_graph, pred_graph)
     """
 
-    def __init__(self, id_key: str = None):
+    def __init__(self, id_attr: str = None):
         required_attrs = ["coords"]
-        if id_key is not None:
-            required_attrs.append(id_key)
+        if id_attr is not None:
+            required_attrs.append(id_attr)
         super().__init__(required_attrs=required_attrs, supervised=True)
-        self.id_key = id_key
+        self.id_attr = id_attr
 
     def _compute_loss(self, true_graph, pred_graph):
-
-        if self.id_key is not None:
-            true_ids = true_graph[self.id_key]
-            pred_ids = pred_graph[self.id_key]
+        if self.id_attr is not None:
+            true_ids = true_graph[self.id_attr]
+            pred_ids = pred_graph[self.id_attr]
         else:
             true_ids = torch.arange(true_graph.coords.shape[0], device=true_graph.coords.device)
             pred_ids = torch.arange(pred_graph.coords.shape[0], device=pred_graph.coords.device)

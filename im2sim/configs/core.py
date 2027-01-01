@@ -15,13 +15,46 @@
 # ==============================================================================
 
 
+import functools
+import inspect
 import json
+import warnings
+from copy import deepcopy
 from dataclasses import dataclass, field, fields
 from enum import Enum
 from types import UnionType
 from typing import Any, ClassVar, TypeVar, Union, get_args, get_origin, get_type_hints
 
 T = TypeVar("T", bound="Config")
+
+
+def preset(method):
+    """
+    Decorate a config method that applies a common change and returns the config.
+
+    The method is written as if it always changes `self`. The decorator adds the `inplace` argument:
+    with `inplace=False`, the change is made to a copy.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self, *args, inplace: bool = True, **kwargs):
+        return method(self if inplace else deepcopy(self), *args, **kwargs)
+
+    signature = inspect.signature(method)
+    wrapper.__signature__ = signature.replace(
+        parameters=[
+            *signature.parameters.values(),
+            inspect.Parameter(
+                "inplace", inspect.Parameter.KEYWORD_ONLY, default=True, annotation=bool
+            ),
+        ]
+    )
+    wrapper.__doc__ = (
+        f"{inspect.cleandoc(method.__doc__ or '')}\n\n"
+        "Changes this config and returns it. With `inplace=False`, this config stays as it is and a "
+        "changed copy is returned."
+    )
+    return wrapper
 
 
 @dataclass
@@ -47,14 +80,17 @@ class Config:
     # round-trip instead of reversing them again.
     _reversed_fields: ClassVar[tuple[str, ...]] = ()
 
-    def __init_subclass__(cls):
-        """Automatically initialise a preset registry for each subclass."""
-        super().__init_subclass__()
-        cls._presets = {}
+    # Old names of fields, `{old: new}`, so that files saved by earlier versions can be loaded.
+    _renamed_fields: ClassVar[dict[str, str]] = {}
+
+    # Fields that no longer exist, with their old default. They are left out when a file is loaded.
+    _removed_fields: ClassVar[dict[str, Any]] = {}
 
     def mod(self, **kwargs):
         """
         Create a modified copy of the config with updated fields.
+
+        The copy is independent: changing it, or its nested configs, never changes the original.
 
         Args:
             **kwargs: Field names and their new values.
@@ -62,7 +98,7 @@ class Config:
         Returns:
             Config: A new config instance with updated fields.
         """
-        return self.__class__(**{**self.as_kwargs(), **kwargs})
+        return self.__class__(**deepcopy({**self.as_kwargs(), **kwargs}))
 
     def as_kwargs(self):
         """
@@ -101,7 +137,29 @@ class Config:
 
         Returns:
             Reconstructed config object.
+
+        Raises:
+            ValueError: If the dictionary has fields that this config does not have.
         """
+        if not isinstance(data, dict):
+            raise TypeError(f"{cls.__name__} needs a dictionary, got {type(data).__name__}.")
+
+        removed = {k: v for k, v in data.items() if k in cls._removed_fields}
+        used = {k: v for k, v in removed.items() if v != cls._removed_fields[k]}
+        if used:
+            warnings.warn(
+                f"{cls.__name__} no longer has the settings {used}. See the migration guide.",
+                stacklevel=2,
+            )
+
+        data = {
+            cls._renamed_fields.get(k, k): v
+            for k, v in data.items()
+            if k != "__class__" and k not in removed
+        }
+        unknown = sorted(set(data) - {f.name for f in fields(cls)})
+        if unknown:
+            raise ValueError(f"{cls.__name__} has no fields named {unknown}.")
 
         hints = get_type_hints(cls)
 
@@ -153,6 +211,12 @@ class Config:
 
         # Optional[T] / T | None / Union[T, None]
         if origin in (Union, UnionType):
+            if isinstance(value, dict) and "__class__" in value:
+                # a saved config: errors in it must be shown, not skipped
+                for subtype in args:
+                    if isinstance(subtype, type) and subtype.__name__ == value["__class__"]:
+                        return subtype.from_dict(value)
+
             for subtype in args:
                 if subtype is type(None):
                     continue

@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 import torch
 
-from im2sim.configs import GraphConvBlockConfig, ImageConvBlockConfig
-from im2sim.layers import DefaultGraphNorm, DepthwiseConv, GraphConvBlock, ImageConvBlock
+from im2sim.cnn import DepthwiseConv, ImageConvBlock, ImageConvBlockConfig
+from im2sim.gnn import DefaultGraphNorm, GraphConvBlock, GraphConvBlockConfig
 from im2sim.mesh_ops import make_padded_batch
 from im2sim.utils.pyg_ops import knn_interpolate
 
@@ -20,7 +20,7 @@ def test_prelu_slopes_are_not_shared_between_image_block_layers():
 def test_prelu_slopes_are_not_shared_between_graph_block_layers():
     block = GraphConvBlock(2, 2, GraphConvBlockConfig(depth=3, activation="PReLU"))
     prelus = [m for m in block.modules() if isinstance(m, torch.nn.PReLU)]
-    assert len({id(m) for m in prelus}) == 2  # the last layer has no activation
+    assert len({id(m) for m in prelus}) == 3
 
 
 def test_default_graph_norm_handles_single_value_graphs():

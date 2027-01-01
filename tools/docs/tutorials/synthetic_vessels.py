@@ -222,3 +222,25 @@ def make_dataset(folder, n_cases: int) -> list[str]:
         np.save(folder / "masks" / f"{case}.npy", vessel.mask)
         vessel.mesh.save(mesh_file)
     return cases
+
+
+# ----------------------------------------------------------------------------------------
+# Drawing
+# ----------------------------------------------------------------------------------------
+
+
+def render(mesh, zoom: float = 1.0, **options) -> np.ndarray:
+    """
+    Image of a vessel mesh, seen from the side with the inlet on the left. Show it with ``plt.imshow``.
+
+    ``options`` go to ``pyvista.Plotter.add_mesh``, e.g. ``scalars``, ``clim``, ``cmap`` or ``show_edges``.
+    """
+    plotter = pv.Plotter(off_screen=True, window_size=(960, 360))
+    plotter.set_background("white")
+    plotter.add_mesh(mesh, show_scalar_bar=False, **options)
+    plotter.enable_parallel_projection()
+    plotter.camera_position = [(24, 220, 75), (23.5, 23.5, 47.5), (1, 0, 0)]
+    plotter.camera.parallel_scale = 19 / zoom
+    image = plotter.screenshot(return_img=True)
+    plotter.close()
+    return image

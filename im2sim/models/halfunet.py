@@ -14,38 +14,48 @@
 # limitations under the License.
 # ==============================================================================
 
-from dataclasses import fields
-
 import torch
 
 from im2sim.configs.core import LayerConfig
 from im2sim.configs.halfunet import HalfUNetConfig
+from im2sim.configs.image_blocks import ImageConvBlockConfig
 from im2sim.layers.image_blocks import ImageConvBlock
+from im2sim.models.unet_base import UNetBase, resolve_config
 from im2sim.utils.layer_util import (
     apply_residual_connection,
     call_with_supported_kwargs,
+    check_combine_type,
     get_image_layer,
     resize_nearest,
 )
 
 
-class HalfUNet(torch.nn.Module):
+class HalfUNet(UNetBase):
     """
     A flexible HalfUNet [1] implementation for image segmentation and reconstruction tasks.
+
+    It has no decoder levels, so it has no deep supervision. Use `UNet` or `ReverseHalfUNet` for that.
 
     Args:
         in_channels (int):
             Number of input channels.
 
         out_channels (int):
-            Number of output channels.
+            Number of output channels. Can be `None` with `return_levels`, for no output.
 
         rank (int):
             Spatial rank (1D, 2D, 3D). If `cfg.enable_temporal` is True, only ranks `2` and `3` are supported
             and inputs have shape `(N, C, T, *spatial)`.
 
         cfg (HalfUNetConfig):
-            Configuration object for the HalfUNet.
+            Configuration object for the HalfUNet, also available as `HalfUNet.Config`. Default is `HalfUNet.Config()`.
+
+        return_levels (bool | str):
+            Return the encoder features of every level, as a list with the finest level first. `True` and `"encoder"` mean the same.
+            They keep their own resolution. Their channels are in `level_channels`. With `out_channels=None` only the levels are
+            returned, otherwise `(output, levels)`. Default is `False`.
+
+    The image can have any size: it is padded inside the model if needed, and the output is cropped back.
 
     Examples:
 
@@ -113,10 +123,10 @@ class HalfUNet(torch.nn.Module):
 
         .. code-block:: python
 
-            torch.save(model.state_dict(), "model.pth")
-            model.load_state_dict(torch.load("model.pth"))
+            torch.save(model2D.state_dict(), "model.pth")
+            model2D.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.HalfUNetConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.cnn.HalfUNetConfig` class:
 
         .. code-block:: python
 
@@ -137,13 +147,26 @@ class HalfUNet(torch.nn.Module):
 
     """
 
-    def __init__(self, in_channels: int, out_channels: int, rank: int, cfg: HalfUNetConfig):
-        """ """
-        super().__init__()
+    Config = HalfUNetConfig
+    BlockConfig = ImageConvBlockConfig
+    LayerConfig = LayerConfig
+    level_sources = ("encoder",)
 
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.rank = rank
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int | None,
+        rank: int,
+        cfg: HalfUNetConfig | None = None,
+        return_levels: bool | str = False,
+    ):
+        super().__init__()
+        cfg = resolve_config(type(self), cfg)
+        fusion_type = check_combine_type("fusion_type", cfg.fusion_type)
+
+        self._set_outputs(
+            in_channels, out_channels, rank, [cfg.hidden_channels] * cfg.n_levels, return_levels
+        )
         self.n_levels = cfg.n_levels
         self.hidden_channels = cfg.hidden_channels
 
@@ -194,11 +217,15 @@ class HalfUNet(torch.nn.Module):
                 )
                 self.pools.append(pool)
 
+        self.fusion_type = fusion_type
+        if out_channels is None:
+            return
+
         # ---- upsampling ----
         for i in reversed(range(self.n_levels - 1)):
             channels = (
                 self.hidden_channels
-                if cfg.fusion_type == "add"
+                if fusion_type != "concat"
                 else self.hidden_channels * (self.n_levels - i - 1)
             )
             up = call_with_supported_kwargs(
@@ -208,11 +235,9 @@ class HalfUNet(torch.nn.Module):
             self.ups.append(up)
 
         # ---- out_conv ----
-        self.fusion_type = cfg.fusion_type
-
         self.out_block = ImageConvBlock(
             in_channels=self.hidden_channels
-            if self.fusion_type == "add"
+            if fusion_type != "concat"
             else self.hidden_channels * self.n_levels,
             out_channels=out_channels,
             rank=rank,
@@ -220,11 +245,7 @@ class HalfUNet(torch.nn.Module):
             temporal=cfg.enable_temporal,
         )
 
-    def forward(self, x):
-        """
-        Forward pass through the HalfUNet.
-        """
-
+    def _forward_padded(self, x):
         x = self.stem(x)
         enc_outputs = []
         # ---- encoder ----
@@ -233,6 +254,9 @@ class HalfUNet(torch.nn.Module):
             enc_outputs.append(x)
             if i < len(self.pools):
                 x = self.pools[i](x)
+
+        if self.out_channels is None:
+            return None, enc_outputs
 
         # ---- fusion ----
         for up, enc in zip(self.ups, reversed(enc_outputs[:-1]), strict=True):
@@ -245,61 +269,6 @@ class HalfUNet(torch.nn.Module):
             x = apply_residual_connection(x, enc, connection_type=self.fusion_type)
 
         output = self.out_block(x)
+        if self.return_levels:
+            return output, enc_outputs
         return output
-
-
-if __name__ == "__main__":
-
-    def cfg_print(cfg):
-        print("###################")
-        for field in fields(cfg):
-            value = getattr(cfg, field.name)
-            print(f"  {field.name}: {value}")
-
-    cfg = HalfUNetConfig(
-        upsample_cfg=LayerConfig(name="ConvTranspose", kwargs={"kernel_size": 2, "stride": 2}),
-        fusion_type="concat",
-    )
-
-    # cfg = cfg.apply_presets(["single_class_segmentation", "residual", "SE", "ghost_depthwise_separable"])
-    model = HalfUNet(rank=2, in_channels=20, out_channels=1, cfg=cfg)
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Parameters: {total_params:,}")
-
-    print(model)
-
-    x = torch.randn(1, 20, 64, 64)  # Example input for a 3D tensor
-
-    def check_gradients(model, x):
-        model.train()
-
-        # Ensure input tracks gradients if you want to test input gradients
-        x = x.requires_grad_(True)
-
-        print(x.shape)
-        # Forward
-        y = model(x)
-        print(y.shape)
-
-        # Use a scalar loss
-        loss = sum([output.sum() for output in y]) if isinstance(y, list) else y.sum()
-
-        # Backward
-        loss.backward()
-
-        # Check input gradient
-        assert x.grad is not None, "Input gradient is None"
-        assert torch.isfinite(x.grad).all(), "Input gradient contains NaN/Inf"
-
-        # Check parameter gradients
-        for name, param in model.named_parameters():
-            if param.requires_grad:
-                assert param.grad is not None, f"{name} gradient is None"
-                assert torch.isfinite(param.grad).all(), f"{name} gradient contains NaN/Inf"
-                assert param.grad.abs().sum() > 0, f"{name} gradient is zero"
-
-        return True
-
-    # Check gradients
-    if check_gradients(model, x):
-        print("Gradient check passed.")

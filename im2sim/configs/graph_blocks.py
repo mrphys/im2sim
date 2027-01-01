@@ -17,7 +17,7 @@
 
 from dataclasses import dataclass, field
 
-from im2sim.configs.core import Config, LayerConfig, register_config
+from im2sim.configs.core import Config, LayerConfig, preset, register_config
 
 
 @register_config
@@ -26,8 +26,8 @@ class GraphConvBlockConfig(Config):
     """
     Configuration class for defining the parameters of a graph convolutional block.
 
-    The default configuration consists of a single `GCNConv` layer with `im2sim.layers.DefaultGraphNorm` normalization, and no dropout or attention layers.
-    The ReLU activation is applied between layers, so it has no effect at the default depth of `1`.
+    The default configuration consists of a single `GCNConv` layer with `im2sim.gnn.DefaultGraphNorm` normalization, and no dropout or attention layers.
+    The default `ReLU` activation is applied after every layer, including the last, as in `ImageConvBlockConfig`.
 
     Attributes can either be set directly when creating an instance of the class or modified later.
     Configuration presets can be applied to quickly set up common configurations for different use cases.
@@ -43,11 +43,14 @@ class GraphConvBlockConfig(Config):
             The number of channels in the hidden layers.
             Default is `None`, which means that the number of channels will be the same as `in_channels`. The last layer always has `out_channels`.
 
-        activation (str | None):
-            The activation function to use after each convolutional layer except the last. Default is `"ReLU"`.
+        activation (str | LayerConfig | None):
+            The activation function to use after each convolutional layer, including the last. Default is `"ReLU"`.
+            Use a `LayerConfig` for its settings, e.g. `LayerConfig("LeakyReLU", {"negative_slope": 0.3})`.
+            For blocks that must produce unrestricted values, set `activation=None` (or use `to_single_conv()`).
 
         out_activation (str | None):
-            The activation function to use after the final layer. Default is `None`.
+            An additional activation function applied to the block output, after `activation` and any
+            residual connection on the final layer. Default is `None`.
 
         conv_cfg (LayerConfig):
             Configuration for the graph convolutional layers.
@@ -55,7 +58,7 @@ class GraphConvBlockConfig(Config):
 
         norm_cfg (LayerConfig):
             Configuration for the normalization layers.
-            Default is `im2sim.layers.DefaultGraphNorm`.
+            Default is `im2sim.gnn.DefaultGraphNorm`.
 
         dropout_cfg (LayerConfig):
             Configuration for the dropout layers. Default is no dropout.
@@ -76,7 +79,11 @@ class GraphConvBlockConfig(Config):
             Example: `{1: [0]}` means that the input(0) to the block will be added to the output of layer 1.
 
         residual_type (str):
-            The type of residual connection to use (`"add"`, `"concat"`, `"multiply"` or `"average"`). Default is `"average"`.
+            The type of residual connection to use (`"add"`, `"concat"`, `"multiply"` or `"average"`). Default is `"add"`.
+
+        residual_position (str):
+            Whether residual connections are added `"after_activation"` of the target layer or `"before_activation"`, as in
+            most ResNets. Default is `"after_activation"`.
 
     Examples:
 
@@ -144,8 +151,8 @@ class GraphConvBlockConfig(Config):
 
     depth: int = 1
     hidden_channels: int | None = None
-    activation: str | None = "ReLU"
-    out_activation: str | None = None
+    activation: str | LayerConfig | None = "ReLU"
+    out_activation: str | LayerConfig | None = None
     conv_cfg: LayerConfig = field(default_factory=lambda: LayerConfig(name="GCNConv", kwargs={}))
     norm_cfg: LayerConfig = field(
         default_factory=lambda: LayerConfig(name="DefaultGraphNorm", kwargs={})
@@ -154,8 +161,10 @@ class GraphConvBlockConfig(Config):
     attn_cfg: LayerConfig = field(default_factory=lambda: LayerConfig(name=None, kwargs={}))
     dropout_position: int | list[int] = 1
     residual_connections: dict[int, list[int]] = None
-    residual_type: str = "average"
+    residual_type: str = "add"
+    residual_position: str = "after_activation"
 
+    @preset
     def to_single_conv(self):
         """
         Converts the block into a single convolutional layer with no activation, normalization, dropout, attention, or residual connections.
@@ -168,6 +177,7 @@ class GraphConvBlockConfig(Config):
         self.activation = None
         return self
 
+    @preset
     def to_single_block(self):
         """
         Sets the block depth to 1 and removes dropout and residual connections, but keeps normalization and activation.
@@ -177,6 +187,7 @@ class GraphConvBlockConfig(Config):
         self.residual_connections = None
         return self
 
+    @preset
     def add_input_residual(self):
         """
         Configures the block to have a residual connection from the input to the output of the last layer.
@@ -185,15 +196,18 @@ class GraphConvBlockConfig(Config):
         self.residual_type = "add"
         return self
 
+    @preset
     def add_conv1_residual(self):
         """
         Configures the block to have a residual connection from the output of the first layer to the output of the last layer.
         """
-        assert self.depth > 1, "Depth must be greater than 1 for 1-residual connections"
+        if self.depth <= 1:
+            raise ValueError("Depth must be greater than 1 for 1-residual connections")
         self.residual_connections = {self.depth: [1]}
         self.residual_type = "add"
         return self
 
+    @preset
     def add_input_concat_residual(self):
         """
         Configures the block to have a residual connection from the input to the input of the last layer, using concatenation instead of addition.
@@ -204,6 +218,7 @@ class GraphConvBlockConfig(Config):
         self.residual_type = "concat"
         return self
 
+    @preset
     def add_eca(self):
         """
         Configures the block to use Efficient Channel Attention (ECA)
@@ -211,6 +226,7 @@ class GraphConvBlockConfig(Config):
         self.attn_cfg = LayerConfig(name="EfficientChannelAttn", kwargs={})
         return self
 
+    @preset
     def add_se(self):
         """
         Configures the block to use Squeeze-and-Excitation (SE) attention
@@ -218,6 +234,7 @@ class GraphConvBlockConfig(Config):
         self.attn_cfg = LayerConfig(name="SqueezeExcite", kwargs={})
         return self
 
+    @preset
     def nullify(self):
         """
         Configures the block to be a no-op: removes the convolution, activations, normalization, dropout, attention, and residual connections.

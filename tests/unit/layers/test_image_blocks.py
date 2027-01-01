@@ -97,7 +97,7 @@ class TestImageConvBlockConfig:
     def test_add_conv1_residual_requires_depth_greater_than_one(self):
         cfg = ImageConvBlockConfig(depth=1)
 
-        with pytest.raises(AssertionError, match="Depth must be greater than 1"):
+        with pytest.raises(ValueError, match="Depth must be greater than 1"):
             cfg.add_conv1_residual()
 
     def test_add_input_concat_residual(self):
@@ -543,7 +543,7 @@ class TestImageConvBlock:
             )
         )
 
-        with pytest.raises(AssertionError, match="Unsupported norm type"):
+        with pytest.raises(ValueError, match="Unsupported norm type"):
             ImageConvBlock(
                 in_channels=8,
                 out_channels=8,
@@ -559,7 +559,7 @@ class TestImageConvBlock:
             )
         )
 
-        with pytest.raises(AssertionError, match="Unsupported attention type"):
+        with pytest.raises(ValueError, match="Unsupported attention type"):
             ImageConvBlock(
                 in_channels=8,
                 out_channels=8,
@@ -578,7 +578,7 @@ class TestImageConvBlock:
         )
 
         with pytest.raises(
-            AssertionError,
+            ValueError,
             match="Dropout position must be less than depth",
         ):
             ImageConvBlock(

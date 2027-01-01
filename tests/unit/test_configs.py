@@ -1,8 +1,7 @@
 import torch
 
-from im2sim.configs import ImageConvBlockConfig
+from im2sim.cnn import ImageConvBlock, ImageConvBlockConfig
 from im2sim.configs.core import LayerConfig
-from im2sim.layers import ImageConvBlock
 
 
 def test_json_round_trip_keeps_int_dict_keys(tmp_path):

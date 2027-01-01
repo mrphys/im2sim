@@ -50,7 +50,28 @@ def transform_from_fn(
     channel_dim: int = -1,
     name: str = None,
 ) -> Transform:
+    """
+    Factory function to create a transform from any function. It cannot be inverted or saved.
 
+    Args:
+        fn (Callable): Function that takes a tensor and returns a tensor.
+        keys (list): List of keys to which the function will be applied.
+        attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
+        channels (list, optional): List of channels to which the function will be applied. Defaults to None.
+        per_channel (bool, optional): Whether to apply the function per channel. Defaults to False.
+        channel_dim (int, optional): Dimension of the channel axis. Defaults to -1.
+        name (str, optional): Name of the transform. Defaults to None.
+
+    Returns:
+        Transform: An instance of `im2sim.data.Transform` that applies the function.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = transform_from_fn(torch.log1p, keys=["graph"], attr="pressure")
+            sample = transform(sample)
+    """
     return Transform(
         op=FnOp(fn),
         keys=keys,
@@ -88,6 +109,13 @@ def Norm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = Norm(keys=["image"])
+            sample = transform(sample)  # sample["image"] is now in [0, 1]
     """
     return Transform(
         op=NormOp(),
@@ -101,8 +129,8 @@ def Norm(
 
 
 def RangeNorm(
-    llim: float,
-    hlim: float,
+    low: float,
+    high: float,
     keys: list[str],
     attr: str = None,
     channels: list[int] = None,
@@ -114,8 +142,8 @@ def RangeNorm(
     Factory function to create a range normalization transform using `im2sim.transforms.ops.RangeNormOp`.
 
     Args:
-        llim (float): Lower limit of the target range for normalization.
-        hlim (float): Upper limit of the target range for normalization.
+        low (float): Lower limit of the target range for normalization.
+        high (float): Upper limit of the target range for normalization.
         keys (list): List of keys to which the normalization will be applied.
         attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
         channels (list, optional): List of channels to which the normalization will be applied. Defaults to None.
@@ -125,9 +153,16 @@ def RangeNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the RangeNorm operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = RangeNorm(-1, 1, keys=["image"])
+            sample = transform(sample)  # sample["image"] is now in [-1, 1]
     """
     return Transform(
-        op=RangeNormOp(a=llim, b=hlim),
+        op=RangeNormOp(low=low, high=high),
         keys=keys,
         attr=attr,
         channels=channels,
@@ -158,6 +193,13 @@ def ZScore(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the ZScore operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = ZScore(keys=["graph"], attr="x", per_channel=True)
+            sample = transform(sample)
     """
     return Transform(
         op=ZScoreOp(),
@@ -168,11 +210,6 @@ def ZScore(
         channel_dim=channel_dim,
         name=name,
     )
-
-
-# ------------------------------------------------------------------------------------
-# INVERTIBLE TRANSFORM FACTORIES
-# ------------------------------------------------------------------------------------
 
 
 def PowerScaling(
@@ -200,6 +237,14 @@ def PowerScaling(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the PowerScale operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            transform = PowerScaling(0.5, keys=["graph"], attr="pressure")
+            sample = transform(sample)
+            sample = transform.inverse(sample)
     """
     if keys is None:  # it follows an argument with a default, so Python cannot require it
         raise TypeError("PowerScaling() missing required argument: 'keys'")
@@ -241,6 +286,15 @@ def FitNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitNorm(keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitNormOp(),
@@ -254,8 +308,8 @@ def FitNorm(
 
 
 def FitRangeNorm(
-    llim,
-    hlim,
+    low,
+    high,
     keys: list[str],
     attr: str = None,
     channels: list[int] = None,
@@ -267,8 +321,8 @@ def FitRangeNorm(
     Factory function to create a fit range normalization transform using `im2sim.transforms.ops.FitRangeNormOp`.
 
     Args:
-        llim (float): Lower limit of the target range for normalization.
-        hlim (float): Upper limit of the target range for normalization.
+        low (float): Lower limit of the target range for normalization.
+        high (float): Upper limit of the target range for normalization.
         keys (list): List of keys to which the fit range normalization will be applied.
         attr (str, optional): Object attribute to transform. For example in a `pyg.data.Data` object this could be `'x'`. Defaults to None.
         channels (list, optional): List of channels to which the fit range normalization will be applied. Defaults to None.
@@ -278,9 +332,18 @@ def FitRangeNorm(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable range normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitRangeNorm(-1, 1, keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
-        op=FitRangeNormOp(a=llim, b=hlim),
+        op=FitRangeNormOp(low=low, high=high),
         keys=keys,
         attr=attr,
         channels=channels,
@@ -311,6 +374,15 @@ def FitZScore(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable z-score normalization operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitZScore(keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitZScoreOp(),
@@ -345,6 +417,15 @@ def FitPCA(
 
     Returns:
         Transform: An instance of `im2sim.data.Transform` configured with the fittable PCA operation.
+
+    Examples:
+
+        .. code-block:: python
+
+            pipeline = Pipeline([FitPCA(n_components=4, keys=["graph"], attr="x")])
+            pipeline.fit(dataset)
+            sample = pipeline(sample)
+            sample = pipeline.inverse(sample)  # back to the original units
     """
     return Transform(
         op=FitPCAOp(n_components=n_components, channel_dim=channel_dim),
@@ -374,6 +455,13 @@ def explained_variance(
     Returns:
         dict: ``explained_variance``, ``explained_variance_ratio`` and ``cumulative_ratio``,
         each of length C and ordered by decreasing variance.
+
+    Examples:
+
+        .. code-block:: python
+
+            result = explained_variance(dataset, key="graph", attr="x")
+            print(result["cumulative_ratio"])
     """
     sample = dataset[0]
     target = sample[key] if attr is None else getattr(sample[key], attr)

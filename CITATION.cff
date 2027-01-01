@@ -6,14 +6,27 @@ authors:
   - family-names: Raman
     given-names: Anirudh
     affiliation: University College London
-  - family-names: Muthurangu
-    given-names: Vivek
+  - family-names: Hartmann
+    given-names: Luca
+    affiliation: Humanitas University
+  - family-names: Wrobel
+    given-names: Mark
+    affiliation: University College London
+  - family-names: Yao
+    given-names: Tina
     affiliation: University College London
   - family-names: Montalt-Tordera
     given-names: Javier
     affiliation: University College London
-version: 0.1.0
-date-released: "2026-11-04"
+  - family-names: Steeden
+    given-names: Jennifer
+    affiliation: University College London
+  - family-names: Muthurangu
+    given-names: Vivek
+    affiliation: University College London
+
+version: 0.2.0
+date-released: "2027-01-01"
 license: Apache-2.0
 repository-code: "https://github.com/mrphys/im2sim"
 url: "https://mrphys.github.io/im2sim/"

@@ -20,10 +20,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from im2sim.utils import api_util
 
-
-@api_util.export("losses.SSIMLoss")
 class SSIMLoss(nn.Module):
     r"""Structural Similarity Index Measure (SSIM) loss.
 
@@ -91,35 +88,26 @@ class SSIMLoss(nn.Module):
             If `None`, `image_dims` is used.
 
     Examples:
-        Standard 2D SSIM:
 
-        ..  code-block:: python
+        2D images, of shape `(B, C, H, W)`:
 
-            loss = SSIMLoss()
-            y_true.shape == (B, C, H, W)
-            y_pred.shape == (B, C, H, W)
+        .. code-block:: python
 
-        3D SSIM:
+            loss_fn = SSIMLoss(max_val=1.0)
+            loss = loss_fn(torch.rand(2, 1, 32, 32), torch.rand(2, 1, 32, 32))  # y_true, y_pred
 
-        ..  code-block:: python
+        3D images, of shape `(B, C, D, H, W)`:
 
-            loss = SSIMLoss(rank=3)
-            y_true.shape == (B, C, D, H, W)
-            y_pred.shape == (B, C, D, H, W)
+        .. code-block:: python
 
-        2D SSIM applied independently to every slice of a 3D image:
+            y_true, y_pred = torch.rand(2, 1, 16, 32, 32), torch.rand(2, 1, 16, 32, 32)
+            loss = SSIMLoss(max_val=1.0, rank=3)(y_true, y_pred)
 
-        ..  code-block:: python
+        2D SSIM of every slice of a 3D image. `B` and `D` are then batch dimensions:
 
-            loss = SSIMLoss(
-                rank=2,
-                batch_dims=2,
-            )
+        .. code-block:: python
 
-            y_true.shape == (B, C, D, H, W)
-
-            # B and D are treated as batch dimensions.
-            # H and W are used as the SSIM image dimensions.
+            loss = SSIMLoss(max_val=1.0, rank=2, batch_dims=2)(y_true, y_pred)
 
     References:
         .. [1] Zhao, H., Gallo, O., Frosio, I., & Kautz, J. (2016). Loss functions
@@ -178,9 +166,6 @@ class SSIMLoss(nn.Module):
             persistent=False,
         )
 
-        self._kernel_channels: int | None = None
-        self._kernel_rank: int | None = None
-
     @staticmethod
     def _gaussian_1d(
         size: int,
@@ -202,74 +187,16 @@ class SSIMLoss(nn.Module):
 
         return kernel / kernel.sum()
 
-    def _create_kernel(
-        self,
-        rank: int,
-        channels: int,
-        *,
-        dtype: torch.dtype,
-        device: torch.device,
-    ) -> Tensor:
-        """Create a depthwise Gaussian convolution kernel."""
-        kernel_1d = self._gaussian_1d(
-            self.filter_size,
-            self.filter_sigma,
-            dtype=dtype,
-            device=device,
-        )
-
-        if rank == 2:
-            kernel = kernel_1d[:, None] * kernel_1d[None, :]
-
-            kernel = kernel[None, None, :, :]
-            kernel = kernel.expand(
-                channels,
-                1,
-                -1,
-                -1,
-            )
-
-        elif rank == 3:
-            kernel = kernel_1d[:, None, None] * kernel_1d[None, :, None] * kernel_1d[None, None, :]
-
-            kernel = kernel[None, None, :, :, :]
-            kernel = kernel.expand(
-                channels,
-                1,
-                -1,
-                -1,
-                -1,
-            )
-
-        else:
-            raise ValueError("rank must be either 2 or 3.")
-
-        return kernel.contiguous()
-
-    def _get_kernel(
-        self,
-        x: Tensor,
-        rank: int,
-    ) -> Tensor:
-        """Get a Gaussian kernel matching the input."""
-        channels = x.shape[1]
-
+    def _get_kernel(self, x: Tensor) -> Tensor:
+        """Get the 1D Gaussian kernel, with the type and device of the input."""
         if (
             self._kernel.numel() == 0
-            or self._kernel_channels != channels
-            or self._kernel_rank != rank
             or self._kernel.dtype != x.dtype
             or self._kernel.device != x.device
         ):
-            self._kernel = self._create_kernel(
-                rank,
-                channels,
-                dtype=x.dtype,
-                device=x.device,
+            self._kernel = self._gaussian_1d(
+                self.filter_size, self.filter_sigma, dtype=x.dtype, device=x.device
             )
-
-            self._kernel_channels = channels
-            self._kernel_rank = rank
 
         return self._kernel
 
@@ -323,42 +250,33 @@ class SSIMLoss(nn.Module):
 
         return float(torch.iinfo(x.dtype).max)
 
-    def _filter(
-        self,
-        x: Tensor,
-        kernel: Tensor,
-        rank: int,
-    ) -> Tensor:
-        """Apply Gaussian filtering independently per channel."""
-        padding = self.filter_size // 2
-        channels = x.shape[1]
+    def _filter(self, x: Tensor, kernel: Tensor) -> Tensor:
+        """
+        Apply Gaussian filtering independently per channel.
 
-        if rank == 2:
-            return F.conv2d(
-                x,
-                kernel,
-                padding=padding,
-                groups=channels,
-            )
-
-        return F.conv3d(
-            x,
-            kernel,
-            padding=padding,
-            groups=channels,
-        )
+        A Gaussian filter gives the same result one axis at a time, which is much faster, mostly in 3D.
+        """
+        shape = x.shape
+        rank = x.ndim - 2
+        conv = F.conv2d if rank == 2 else F.conv3d
+        x = x.reshape(-1, 1, *shape[2:])  # every channel on its own
+        for axis in range(rank):
+            size, padding = [1] * rank, [0] * rank
+            size[axis], padding[axis] = self.filter_size, self.filter_size // 2
+            x = conv(x, kernel.view(1, 1, *size), padding=padding)
+        return x.reshape(shape)
 
     def forward(
         self,
-        y_pred: Tensor,
         y_true: Tensor,
+        y_pred: Tensor,
     ) -> Tensor:
         """Calculate `1 - SSIM`."""
         if y_pred.shape != y_true.shape:
             raise ValueError(
-                "y_pred and y_true must have identical shapes. "
-                f"Got {tuple(y_pred.shape)} and "
-                f"{tuple(y_true.shape)}."
+                "y_true and y_pred must have identical shapes. "
+                f"Got {tuple(y_true.shape)} and "
+                f"{tuple(y_pred.shape)}."
             )
 
         batch_dims, image_dims = self._resolve_dims(y_true)
@@ -408,22 +326,17 @@ class SSIMLoss(nn.Module):
             *spatial_shape,
         )
 
-        kernel = self._get_kernel(
-            y_true,
-            image_dims,
-        )
+        kernel = self._get_kernel(y_true)
 
         # Local means.
         mu_true = self._filter(
             y_true,
             kernel,
-            image_dims,
         )
 
         mu_pred = self._filter(
             y_pred,
             kernel,
-            image_dims,
         )
 
         # Local variances.
@@ -431,7 +344,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_true * y_true,
                 kernel,
-                image_dims,
             )
             - mu_true.square()
         )
@@ -440,7 +352,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_pred * y_pred,
                 kernel,
-                image_dims,
             )
             - mu_pred.square()
         )
@@ -450,7 +361,6 @@ class SSIMLoss(nn.Module):
             self._filter(
                 y_true * y_pred,
                 kernel,
-                image_dims,
             )
             - mu_true * mu_pred
         )

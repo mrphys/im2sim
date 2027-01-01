@@ -18,8 +18,9 @@ import skfem as fem
 from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse import bmat
 from skfem.helpers import ddot, div, dot, grad, mul, sym_grad, trace
+from synthetic_vessels import LENGTH, STRUCTURES, make_vessel, template_mesh, unit_cylinder
 
-from synthetic_vessels import LENGTH, make_vessel, unit_cylinder
+from im2sim.mesh_ops import get_structure_cells, get_structure_ids
 
 logging.getLogger("skfem").setLevel(logging.ERROR)
 
@@ -32,7 +33,7 @@ YOUNGS_MODULUS = 1000.0  # kPa
 POISSON_RATIO = 0.3
 
 # CFD
-FLOW_RATE = 12.0  # ml/s, the same in every vessel
+FLOW_RATES = (6.0, 18.0)  # ml/s, every vessel gets a random one between these
 DENSITY = 1060.0  # kg/m^3
 VISCOSITY = 0.004  # Pa s
 
@@ -42,13 +43,15 @@ VISCOSITY = 0.004  # Pa s
 # ----------------------------------------------------------------------------------------
 
 
-def run_fem(points: np.ndarray, tets: np.ndarray):
+def run_fem(points: np.ndarray, tets: np.ndarray, inlet=None, outlet=None):
     """
-    Pull the outlet of a vessel along z while the inlet is fixed.
+    Pull the outlet of a vessel while the inlet is fixed.
 
     Args:
-        points: Node coordinates in mm, shape (N, 3). The vessel is along the z axis.
+        points: Node coordinates in mm, shape (N, 3).
         tets: Node ids of the tetrahedra, shape (M, 4).
+        inlet, outlet: Node ids of the two ends. The vessel is pulled along the line between their centres.
+            By default the vessel is along the z axis, and the ends are its lowest and highest nodes.
 
     Returns:
         Displacement in mm, shape (N, 3), and von Mises stress in kPa, shape (N,).
@@ -63,13 +66,18 @@ def run_fem(points: np.ndarray, tets: np.ndarray):
         strain_u, strain_v = sym_grad(u), sym_grad(v)
         return lam * trace(strain_u) * trace(strain_v) + 2 * mu * ddot(strain_u, strain_v)
 
-    # Both ends are prescribed: no movement at the inlet, PULL along z at the outlet
-    z = points[:, 2]
+    # Both ends are prescribed: no movement at the inlet, PULL along the vessel at the outlet
+    if inlet is None or outlet is None:
+        z = points[:, 2]
+        inlet, outlet = np.where(z < z.min() + 1e-6)[0], np.where(z > z.max() - 1e-6)[0]
+        direction = np.array([0.0, 0.0, 1.0])
+    else:
+        direction = points[outlet].mean(axis=0) - points[inlet].mean(axis=0)
+        direction /= np.linalg.norm(direction)
     dofs = basis.nodal_dofs  # (3, N)
-    inlet, outlet = z < z.min() + 1e-6, z > z.max() - 1e-6
     solution = basis.zeros()
-    solution[dofs[2, outlet]] = PULL
-    fixed = dofs[:, inlet | outlet].ravel()
+    solution[dofs[:, outlet]] = PULL * direction[:, None]
+    fixed = dofs[:, np.union1d(inlet, outlet)].ravel()
     solution = fem.solve(*fem.condense(elasticity.assemble(basis), x=solution, D=fixed))
 
     # Stress is constant in each element. Average it to the nodes, weighted by element volume.
@@ -94,7 +102,7 @@ def run_fem(points: np.ndarray, tets: np.ndarray):
 # ----------------------------------------------------------------------------------------
 
 
-def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
+def run_cfd(points: np.ndarray, radius, flow_rate: float, n_radial: int = 10, n_axial: int = 120):
     """
     Steady flow through a vessel, with a parabolic velocity profile at the inlet, no slip at the
     wall and zero stress at the outlet.
@@ -106,13 +114,14 @@ def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
     Args:
         points: Node coordinates in vessel units, shape (N, 3). The vessel is along the z axis.
         radius: Function that returns the radius at z, in vessel units.
+        flow_rate: Flow through the vessel in ml/s.
 
     Returns:
         Velocity in cm/s, shape (N, 3), and pressure in Pa, shape (N,), relative to the outlet.
     """
     # Work in dimensionless form: lengths in vessel units, velocities relative to `speed`
     unit = MM_PER_UNIT / 1000
-    speed = FLOW_RATE * 1e-6 / (np.pi * unit**2)  # mean velocity in the template, m/s
+    speed = flow_rate * 1e-6 / (np.pi * unit**2)  # mean velocity in the template, m/s
     viscosity = VISCOSITY / (DENSITY * speed * unit)
 
     # A rectangle in (r / radius, z), stretched to the shape of the vessel
@@ -189,13 +198,44 @@ def run_cfd(points: np.ndarray, radius, n_radial: int = 10, n_axial: int = 120):
 # ----------------------------------------------------------------------------------------
 
 
-def simulate_vessel(seed: int) -> pv.UnstructuredGrid:
+def inlet_velocity(points: np.ndarray, flow_rate: float) -> np.ndarray:
     """
-    Run both simulations on vessel number ``seed``.
+    Velocity (cm/s) at the inlet nodes of a vessel mesh, and zero at all other nodes, shape (N, 3).
+
+    The profile is a parabola, as in the simulation. *Mesh to CFD* explains this function.
+
+    Args:
+        points: Node coordinates in voxels, shape (N, 3), with the nodes of ``template_mesh()``.
+        flow_rate: Flow through the vessel in ml/s.
+    """
+    template = template_mesh()
+    ids = get_structure_ids(template, STRUCTURES)
+    nodes = ids["inlet_index"].numpy()
+    inlet = points[nodes] * MM_PER_VOXEL / 10  # cm
+
+    is_rim = np.isin(nodes, ids["wall_index"].numpy())
+    centre = inlet[is_rim].mean(axis=0)
+    distance = np.linalg.norm(inlet - centre, axis=1)
+    radius = distance[is_rim].mean()
+
+    a, b, c = points[get_structure_cells(template, STRUCTURES)["inlet_cell_index"].numpy()]
+    outwards = np.cross(b - a, c - a).sum(axis=0)
+    speed = 2 * flow_rate / (np.pi * radius**2) * np.clip(1 - (distance / radius) ** 2, 0, None)
+    speed[is_rim] = 0
+
+    velocity = np.zeros((len(points), 3))
+    velocity[nodes] = -speed[:, None] * outwards / np.linalg.norm(outwards)
+    return velocity
+
+
+def simulate_vessel(seed: int, flow_rate: float | None = None) -> pv.UnstructuredGrid:
+    """
+    Run both simulations on vessel number ``seed``. By default, the vessel gets its own random flow rate.
 
     Returns:
         The mesh from ``make_vessel(seed)`` (in voxel coordinates) with the results as point data:
         ``displacement`` (mm), ``von_mises`` (kPa), ``velocity`` (cm/s) and ``pressure`` (Pa).
+        ``field_data["flow_rate"]`` is the flow rate (ml/s).
     """
     vessel = make_vessel(seed)
 
@@ -203,13 +243,16 @@ def simulate_vessel(seed: int) -> pv.UnstructuredGrid:
     points, tets, *_ = unit_cylinder()
     points[:, :2] *= vessel.radius(points[:, 2])[:, None]
     displacement, von_mises = run_fem(points * MM_PER_UNIT, tets)
-    velocity, pressure = run_cfd(points, vessel.radius)
+    if flow_rate is None:
+        flow_rate = np.random.default_rng([seed, 1]).uniform(*FLOW_RATES)
+    velocity, pressure = run_cfd(points, vessel.radius, flow_rate)
 
     mesh = vessel.mesh
     mesh.point_data["displacement"] = displacement @ vessel.rotation.T
     mesh.point_data["von_mises"] = von_mises
     mesh.point_data["velocity"] = velocity @ vessel.rotation.T
     mesh.point_data["pressure"] = pressure
+    mesh.field_data["flow_rate"] = [flow_rate]
     return mesh
 
 

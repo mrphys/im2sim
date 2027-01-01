@@ -1,0 +1,134 @@
+name: Documentation
+
+# Builds the documentation, and keeps one copy for each version on the website.
+#
+# - Pull request: only builds, to check that it works.
+# - Push to main: replaces the `dev` version.
+# - Release: release.yml starts this workflow with the version. To add or repair one by hand, run it from the Actions tab.
+#
+# The branch gh-pages stores the built versions. See tools/docs/docs_versions.py.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to build, such as 0.1.0, or dev for the main branch"
+        required: true
+        default: dev
+
+permissions:
+  contents: read
+
+env:
+  DOCS_VERSION: ${{ inputs.version || 'dev' }}
+
+jobs:
+
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout the version to build
+      uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.version && inputs.version != 'dev' && format('refs/tags/v{0}', inputs.version) || '' }}
+        path: source
+
+    - name: Checkout the current documentation tools
+      uses: actions/checkout@v5
+      with:
+        path: current
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      working-directory: source
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -e ".[mesh, docs]"
+
+    - name: Build the documentation
+      run: |
+        python current/tools/docs/docs_versions.py prepare source
+        cd source/tools/docs
+        make clean
+        rm -rf _templates api_docs
+        python create_templates.py
+        python create_documents.py
+        make dirhtml
+
+    - name: Keep the built pages
+      uses: actions/upload-artifact@v4
+      with:
+        name: docs-html
+        path: source/tools/docs/_build/dirhtml
+        include-hidden-files: true
+
+
+  store:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout the current documentation tools
+      uses: actions/checkout@v5
+
+    - name: Download the built pages
+      uses: actions/download-artifact@v4
+      with:
+        name: docs-html
+        path: html
+
+    - name: Put the version in the gh-pages branch
+      run: |
+        python -m pip install packaging
+        bash tools/docs/store_version.sh html "${DOCS_VERSION}"
+
+
+  deploy:
+    needs: store
+    runs-on: ubuntu-latest
+
+    # A newer deployment has all versions, so it may replace one that is still waiting
+    concurrency:
+      group: docs-deploy
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+    - name: Checkout all versions
+      uses: actions/checkout@v5
+      with:
+        ref: gh-pages
+        path: site
+
+    - name: Remove the git folder
+      run: rm -rf site/.git
+
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: site
+
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v5

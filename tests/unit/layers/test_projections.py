@@ -32,16 +32,6 @@ def test_matches_linear_function(coord):
     assert torch.allclose(out, torch.tensor([[1.0 + 2.0 * x - 3.0 * y + 0.5 * z]]))
 
 
-@pytest.mark.filterwarnings("ignore:.*image_dim:FutureWarning")
-def test_deprecated_image_dim_keeps_its_behaviour():
-    image = torch.randn(1, 2, 4, 4, 4)
-    coords = torch.tensor([[2.0, 4.0, 6.0]])
-
-    out = TrilinearProjection(image_dim=8)(image, _graph(coords))
-
-    assert torch.allclose(out, image[0, :, 1, 2, 3][None])
-
-
 @pytest.mark.parametrize(
     "batch", [[0, 0, 0, 1, 1, 1, 1], [0, 0, 0, 1, 1, 1], [1, 0, 1, 0, 0, 1, 1]]
 )

@@ -16,9 +16,14 @@ From case to batch
 ------------------
 
 .. figure:: data/diagrams/data_pipeline.svg
-   :alt: Case identifiers go through load_fn to a sample dict, then through each transform in the
-         pipeline (skipping those whose keys are missing), then the DataLoader collates samples
-         into a batch where tensors are stacked and graphs become a PyG Batch.
+   :alt: Files become a sample with an image and a mesh. The sample is scaled, and several samples become a batch.
+
+   From files to a batch. Here, a sample has an image and a mesh.
+
+#. ``load_fn`` is your own function. It reads the files of one case and returns a **sample**: a dictionary with a name for each
+   image and graph.
+#. ``transforms`` change the sample, for example by scaling the image.
+#. ``DataLoader`` joins several samples into a batch.
 
 .. code-block:: python
 
@@ -26,8 +31,8 @@ From case to batch
 
     def load(case):
         return {
-            "image": torch.load(f"images/{case}.pt"),     # Tensor [C, D, H, W]
-            "graph": torch.load(f"templates/{case}.pt"),  # torch_geometric Data
+            "image": torch.load(f"images/{case}.pt"),  # Tensor [C, D, H, W]
+            "graph": torch.load(f"templates/{case}.pt", weights_only=False),  # torch_geometric Data
         }
 
     dataset = Dataset(load_fn=load, cases=["case1", "case2", "case3"], transforms=pipeline)
@@ -36,6 +41,14 @@ From case to batch
     for batch in loader:
         batch["image"]  # Tensor [4, C, D, H, W]
         batch["graph"]  # torch_geometric Batch, with batch["graph"].batch
+
+``torch.load`` needs ``weights_only=False`` to read a graph. Use it only for files you trust, because such a file can run code.
+
+.. note::
+
+    In a notebook, ``num_workers`` above 0 can fail with "DataLoader worker exited unexpectedly" on Python 3.14, and on Windows and
+    Mac. The worker processes cannot see functions written in the notebook. Put ``load_fn`` in a ``.py`` file and import it, or use
+    ``num_workers=0``.
 
 Keep the dataset responsible for finding and reading files, and put all preprocessing in
 transforms. The same ``load_fn`` can then serve training, validation and inference with different
@@ -114,21 +127,29 @@ A transform never changes its input: it works on a deep copy of the sample.
 Pipelines
 ---------
 
-A :class:`Pipeline` runs its transforms in order. A transform whose keys are not all present in a
-sample is skipped for that sample, so one pipeline can serve samples with different contents, for
-example training samples with targets and inference samples without.
+A :class:`Pipeline` is a list of transforms that run in order. It can also run backwards, to undo them:
+
+.. figure:: data/diagrams/pipeline_inverse.svg
+   :alt: Three numbered steps. One arrow goes from the original values to the scaled ones, and one goes back.
+
+   Forwards, the original values (grey) are scaled for the network (blue). Backwards, a prediction gets its original units back.
+
+If a sample does not have all the keys of a
+transform, the pipeline raises a ``KeyError``, so a mistyped key does not go unnoticed. To use one
+pipeline for samples with different contents, for example training samples with targets and inference
+samples without, allow missing keys. Those transforms are then skipped:
+
+.. code-block:: python
+
+    inputs = pipeline(inputs, allow_missing=True)      # for one sample
+    pipeline = Pipeline(transforms, allow_missing=True)  # for every sample
 
 Fitting
 ~~~~~~~
 
-``pipeline.fit(dataset)`` fits every transform built on a ``FittableOperation``, one at a time.
-Each one sees the training samples after all the transforms before it have been applied, so its
-statistics describe exactly the data it will receive.
-
-.. figure:: data/diagrams/pipeline_fit.svg
-   :alt: A grid of four transforms by four phases. In the first fit pass A runs and B is fitted.
-         In the second, A, B and C run and D is fitted. Forward runs A to D. Inverse runs D, C, B
-         in reverse and skips A, which is not invertible.
+Some transforms first need to learn numbers from the training data, such as the mean and standard deviation for ``FitZScore``.
+``pipeline.fit(dataset)`` does this for all of them. It goes through the list in order, and each transform learns from data that
+the earlier ones have already changed. Below, ``FitZScore`` learns the mean of the values *after* ``PowerScaling``:
 
 .. code-block:: python
 
@@ -155,13 +176,21 @@ augmentation is better kept in a separate, training-only pipeline that is not fi
 Inverting
 ~~~~~~~~~
 
-``pipeline.inverse(sample)`` undoes the invertible transforms in reverse order and skips the
-others. Use it to bring model outputs back to physical units:
+``pipeline.inverse(sample)`` undoes the transforms, starting with the last one. Use it to bring the output of a model back to
+physical units. Transforms that cannot be undone are skipped, and so are those for keys that the sample does not have:
 
 .. code-block:: python
 
     prediction = {"graph": model_output_graph}
     prediction = pipeline.inverse(prediction)  # graph.x back in the original units
+
+A prediction is often a tensor and not part of a sample. ``inverse_values`` undoes the transforms for such values. ``key``
+and ``attr`` say what they are a prediction of:
+
+.. code-block:: python
+
+    values = model(graph).x
+    values = pipeline.inverse_values(values, key="graph", attr="x")  # undoes what was done to graph.x
 
 Saving and loading
 ~~~~~~~~~~~~~~~~~~
@@ -171,12 +200,11 @@ channels) together with its fitted state:
 
 .. code-block:: python
 
-    from im2sim.data.core import load_pipeline, save_pipeline
+    from im2sim.data import load_pipeline, save_pipeline
 
     save_pipeline(pipeline, "pipeline.pt")
     pipeline = load_pipeline("pipeline.pt")
 
 Store the fitted pipeline with the model checkpoint, because a model trained on normalised data
-is only usable with the statistics it was trained with. Two limits apply. Operations must be
-registered with ``@register_op``, which rules out transforms made with ``transform_from_fn``.
-And the ``multikey`` setting is not restored on load.
+is only usable with the statistics it was trained with. Operations must be registered with
+``@register_op``, which rules out transforms made with ``transform_from_fn``.

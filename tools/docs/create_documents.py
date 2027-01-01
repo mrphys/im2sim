@@ -97,20 +97,126 @@ ${module_guide_text}
 """)
 
 
+# The losses are split over several pages, by what they are for: file name -> (title, public names).
+# Each page has a guide in im2sim/losses/guides/.
+LOSS_PAGES = {
+    'segmentation': ('Segmentation', [
+        'ConfusionLoss', 'DiceLoss', 'FocalTverskyLoss', 'IoULoss', 'TverskyLoss', 'dice_score']),
+    'reconstruction': ('Image reconstruction', ['SSIMLoss']),
+    'points_and_fields': ('Points and fields on graphs', ['ChamferLoss', 'KnnFeatureLoss']),
+    'mesh_quality': ('Mesh quality', [
+        'AspectRatioLoss', 'CapAlignmentLoss', 'EdgeLengthDeviationLoss', 'InversionLoss',
+        'PerpendicularCapLoss', 'SmoothDisplacementLoss']),
+}
+
+OVERVIEW_DOC_TEMPLATE = string.Template(
+"""im2sim.${module}
+=======${module_underline}
+
+.. automodule:: im2sim.${module}
+
+${guide}
+
+.. toctree::
+    :hidden:
+
+    ${pages}
+""")
+
+LOSS_PAGE_TEMPLATE = string.Template(
+"""${title}
+${underline}
+
+.. currentmodule:: im2sim.losses
+
+.. autosummary::
+    :toctree: .
+    :template: losses/${template}.rst
+    :nosignatures:
+
+    ${classes}
+${functions}
+Guide
+=====
+
+${guide}
+""")
+
+LOSS_FUNCTIONS_TEMPLATE = string.Template(
+"""
+.. autosummary::
+    :toctree: .
+    :template: losses/function.rst
+    :nosignatures:
+
+    ${functions}
+""")
+
+
+# The transforms have two pages, in the same way, with guides in im2sim/transforms/guides/. The operations behind the
+# functions come last on each page, because most users do not need them.
+TRANSFORM_PAGES = {
+    'general': ('Transforms', [
+        'FitNorm', 'FitPCA', 'FitRangeNorm', 'FitZScore', 'Norm', 'PowerScaling', 'RangeNorm', 'ZScore',
+        'explained_variance', 'transform_from_fn',
+        'FitNormOp', 'FitPCAOp', 'FitRangeNormOp', 'FitZScoreOp', 'NormOp', 'PowerScaleOp', 'RangeNormOp', 'ZScoreOp']),
+    'augmentations': ('Augmentations', [
+        'RandomAffine', 'RandomElastic', 'RandomFlip', 'RandomCrop', 'RandomNoise', 'RandomContrast', 'RandomGamma',
+        'RandomBiasField', 'RandomBlur', 'RandomLowResolution', 'RandomCoordNoise',
+        'RandomAffineOp', 'RandomElasticOp', 'RandomFlipOp', 'RandomCropOp', 'RandomNoiseOp', 'RandomContrastOp',
+        'RandomGammaOp', 'RandomBiasFieldOp', 'RandomBlurOp', 'RandomLowResolutionOp', 'RandomCoordNoiseOp']),
+}
+
+TRANSFORM_PAGE_TEMPLATE = string.Template(
+"""${title}
+${underline}
+
+.. currentmodule:: im2sim.transforms
+
+.. autosummary::
+    :toctree: .
+    :template: transforms/function.rst
+    :nosignatures:
+
+    ${functions}
+
+Guide
+=====
+
+${guide}
+
+Operations
+==========
+
+The operations behind these functions. You only need them to build a :class:`~im2sim.data.Transform` yourself.
+
+.. autosummary::
+    :toctree: .
+    :template: transforms/class.rst
+    :nosignatures:
+
+    ${classes}
+""")
+
+
 # One-line description of each module, shown in the table on the im2sim page.
 # Modules are listed in this order; any module missing here is added at the end.
 MODULE_DESCRIPTIONS = {
-    'configs': 'Configuration classes for im2sim `models` and `layers`.',
-    'data': 'Datasets, pipelines and data loading for imaging and simulation tasks.',
-    'lab': 'Controlled experiments for testing what a graph neural network can and cannot do.',
-    'layers': 'Building blocks for constructing image and graph neural networks.',
-    'losses': 'Loss functions for training neural networks.',
+    'cnn': 'Image models, with their configs and layers.',
+    'gnn': 'Graph and mesh models, with their configs and layers.',
+    'hybrid': 'Models that predict on a graph from an image.',
+    'losses': 'All losses, by what they are for: segmentation, images, points and fields, and meshes.',
+    'data': 'Datasets, pipelines and data loading.',
+    'transforms': 'Transforms that prepare the data, and augmentations for training.',
     'mesh_ops': 'Mesh operations for 3D data processing and manipulation.',
-    'models': 'Neural network models for imaging and simulation tasks.',
-    'plot': 'Plotting utilities for visualizing point clouds, meshes, graphs and volumes.',
-    'transforms': 'Data transformations to be used alongside `im2sim.data`.',
+    'plot': 'Plotting utilities for visualising point clouds, meshes, graphs and volumes.',
+    'lab': 'Controlled experiments for testing what a graph neural network can and cannot do.',
     'utils': 'Internal utilities, such as the layer registries.',
 }
+
+
+# These folders only hold code. Their contents are imported from, and documented in, cnn, gnn and hybrid.
+INTERNAL = ('models', 'configs', 'layers')
 
 
 def module_rows(names):
@@ -154,13 +260,49 @@ namespaces = [
     name
     for name in os.listdir(code_path)
     if os.path.isdir(os.path.join(code_path, name)) and not name.startswith("__") and not name.startswith(".")
+    and name not in INTERNAL
 ]
 
+
+# Same order as on the im2sim page.
+namespaces.sort(key=lambda n: (n not in MODULE_DESCRIPTIONS, [*MODULE_DESCRIPTIONS, n].index(n)))
 
 modules = {}
 for namespace in namespaces:
     classes, functions =  get_public_symbols_from_init("im2sim."+namespace)
     modules[namespace] = Module(classes=classes, functions=functions)
+
+
+SPLIT_MODULES = {'losses': LOSS_PAGES, 'transforms': TRANSFORM_PAGES}
+
+
+def write_pages(name, pages, module, guide):
+  """Write the overview of a module that is split over several pages, and its pages."""
+  listed = sorted(symbol for _, symbols in pages.values() for symbol in symbols)
+  public = sorted(importlib.import_module(f'im2sim.{name}').__all__)
+  if listed != public:
+    raise ValueError(f'The pages of im2sim.{name} must list every public name once: {set(listed) ^ set(public)}')
+
+  folder = os.path.join(API_DOCS_PATH, 'im2sim', name)
+  os.makedirs(folder, exist_ok=True)
+  for page, (title, symbols) in pages.items():
+    functions = '\n    '.join(symbol for symbol in symbols if symbol in module.functions)
+    classes = '\n    '.join(symbol for symbol in symbols if symbol not in module.functions)
+    with open(os.path.join(ROOT_PATH, 'im2sim', name, 'guides', f'{page}.rst')) as f:
+      page_guide = f.read()
+    values = {'title': title, 'underline': '=' * len(title), 'classes': classes, 'guide': page_guide}
+    if name == 'losses':
+      functions = LOSS_FUNCTIONS_TEMPLATE.substitute(functions=functions) if functions else ''
+      text = LOSS_PAGE_TEMPLATE.substitute(values, template='class', functions=functions)
+    else:
+      text = TRANSFORM_PAGE_TEMPLATE.substitute(values, functions=functions)
+    with open(os.path.join(folder, f'{page}.rst'), 'w') as f:
+      f.write(text)
+  with open(os.path.join(API_DOCS_PATH, 'im2sim', f'{name}.rst'), 'w') as f:
+    f.write(OVERVIEW_DOC_TEMPLATE.substitute(
+        module=name, module_underline='=' * len(name), guide=guide,
+        pages='\n    '.join(f'{name}/{page}' for page in pages)))
+
 
 # Write namespace templates.
 for name, module in modules.items():
@@ -181,6 +323,10 @@ for name, module in modules.items():
                     os.path.join(API_DOCS_PATH, 'im2sim', name, 'diagrams'),
                     dirs_exist_ok=True)
 
+  if name in SPLIT_MODULES:
+    write_pages(name, SPLIT_MODULES[name], module, module_guide_text)
+    continue
+
   with open(filename, 'w') as f:
     f.write(MODULE_DOC_TEMPLATE.substitute(
         module=name,
@@ -192,7 +338,6 @@ for name, module in modules.items():
 # Write top-level API doc im2sim.rst.
 filename = os.path.join(API_DOCS_PATH, 'im2sim.rst')
 with open(filename, 'w') as f:
-  # namespaces = api_util.get_submodule_names()
   namespaces = list(modules.keys())
   f.write(im2sim_DOC_TEMPLATE.substitute(
       module_rows=module_rows(namespaces)))
@@ -200,8 +345,7 @@ with open(filename, 'w') as f:
 # Write index.rst.
 filename = os.path.join(DOCS_PATH, 'index.rst')
 with open(filename, 'w') as f:
-  # namespaces = api_util.get_submodule_names()
   namespaces = list(modules.keys())
   namespaces = ['api_docs/im2sim/' + namespace for namespace in namespaces]
   f.write(INDEX_TEMPLATE.substitute(
-      namespaces='\n   '.join(sorted(namespaces))))
+      namespaces='\n   '.join(namespaces)))

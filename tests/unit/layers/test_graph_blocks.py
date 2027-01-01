@@ -359,7 +359,7 @@ def test_invalid_attention_raises(attention):
         ),
     )
 
-    with pytest.raises(AssertionError, match="Unsupported attention type"):
+    with pytest.raises(ValueError, match="Unsupported attention type"):
         GraphConvBlock(
             in_channels=16,
             out_channels=32,
@@ -517,7 +517,7 @@ def test_dropout_position_validation():
     )
 
     # Current implementation checks max(position) < depth, so this is invalid.
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         GraphConvBlock(
             in_channels=16,
             out_channels=32,

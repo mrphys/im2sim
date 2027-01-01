@@ -14,6 +14,8 @@
 # limitations under the License.
 # ==============================================================================
 
+"""All losses, and scores to measure a result. The documentation lists them by what they are for."""
+
 from im2sim.losses.confusion_losses import (
     ConfusionLoss,
     DiceLoss,
@@ -24,24 +26,33 @@ from im2sim.losses.confusion_losses import (
 from im2sim.losses.feature import KnnFeatureLoss
 from im2sim.losses.mesh import (
     AspectRatioLoss,
+    CapAlignmentLoss,
     EdgeLengthDeviationLoss,
-    FaceNormalLoss,
     InversionLoss,
+    PerpendicularCapLoss,
+    SmoothDisplacementLoss,
 )
 from im2sim.losses.pointcloud import ChamferLoss
+from im2sim.losses.scores import dice_score
 from im2sim.losses.ssim import SSIMLoss
+from im2sim.utils.moved import moved_names
 
 __all__ = [
+    "AspectRatioLoss",
+    "CapAlignmentLoss",
+    "ChamferLoss",
     "ConfusionLoss",
-    "FocalTverskyLoss",
-    "TverskyLoss",
+    "dice_score",
     "DiceLoss",
+    "EdgeLengthDeviationLoss",
+    "FocalTverskyLoss",
+    "InversionLoss",
     "IoULoss",
     "KnnFeatureLoss",
-    "AspectRatioLoss",
-    "EdgeLengthDeviationLoss",
-    "InversionLoss",
-    "FaceNormalLoss",
-    "ChamferLoss",
+    "PerpendicularCapLoss",
+    "SmoothDisplacementLoss",
     "SSIMLoss",
+    "TverskyLoss",
 ]
+
+__getattr__ = moved_names(__name__, {"FaceNormalLoss": "im2sim.losses as CapAlignmentLoss"})

@@ -8,24 +8,27 @@ Modules
 -------
 
 .. list-table::
-   :header-rows: 1
+    :header-rows: 1
 
     * - Module
       - Description
-    * - :py:mod:`im2sim.configs`
-      - Flexible configurations for im2sim `models` and `layers`.
-    * - :py:mod:`im2sim.models`
-      - Neural network models for imaging and simulation tasks.
-    * - :py:mod:`im2sim.layers`
-      - Building blocks for constructing image and graph neural networks.
+    * - :py:mod:`im2sim.cnn`
+      - Image models, with their configs and layers.
+    * - :py:mod:`im2sim.gnn`
+      - Graph and mesh models, with their configs and layers.
+    * - :py:mod:`im2sim.hybrid`
+      - Models that predict on a graph from an image.
     * - :py:mod:`im2sim.losses`
-      - Loss functions for training neural networks.
-    * - :py:mod:`im2sim.plot`
-      - Plotting utilities for visualizing images, graphs, and training results.
+      - All losses, by what they are for: segmentation, images, points and fields, and meshes.
     * - :py:mod:`im2sim.data`
-      - Data loading and preprocessing utilities for imaging and simulation tasks.
+      - Datasets, pipelines and data loading.
     * - :py:mod:`im2sim.transforms`
-      - Data augmentation and transformation utilities to be used alongside `im2sim.data`.
-    * - :py:mod:`im2sim.transforms.mesh_ops`
+      - Transforms that prepare the data, and augmentations for training.
+    * - :py:mod:`im2sim.mesh_ops`
       - Mesh operations for 3D data processing and manipulation.
-
+    * - :py:mod:`im2sim.plot`
+      - Plotting utilities for visualising point clouds, meshes, graphs and volumes.
+    * - :py:mod:`im2sim.lab`
+      - Controlled experiments for testing what a graph neural network can and cannot do.
+    * - :py:mod:`im2sim.utils`
+      - Internal utilities, such as the layer registries.

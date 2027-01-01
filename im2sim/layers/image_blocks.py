@@ -14,7 +14,6 @@
 # limitations under the License.
 # ==============================================================================
 
-import warnings
 
 import torch
 
@@ -23,8 +22,11 @@ from im2sim.configs.image_blocks import ImageConvBlockConfig
 from im2sim.utils.layer_util import (
     InvalidBlockConfigError,
     apply_residual_connection,
+    check_combine_type,
+    check_residual_position,
     get_activation,
     get_image_layer,
+    warn_if_relu_before,
 )
 
 
@@ -106,8 +108,11 @@ class ImageConvBlock(torch.nn.Module):
             torch.save(model.state_dict(), "model.pth")
             model.load_state_dict(torch.load("model.pth"))
 
-        Configs can also be saved and loaded using the methods provided in the `im2sim.configs.ImageConvBlockConfig` class:
+        Configs can also be saved and loaded using the methods provided in the `im2sim.cnn.ImageConvBlockConfig` class:
     """
+
+    Config = ImageConvBlockConfig
+    LayerConfig = LayerConfig
 
     def __init__(
         self,
@@ -129,19 +134,7 @@ class ImageConvBlock(torch.nn.Module):
         self._activation_name = cfg.activation
         self.activation = get_activation(cfg.activation)
         self.out_activation = get_activation(cfg.out_activation)
-        if (
-            isinstance(cfg.activation, str)
-            and isinstance(cfg.out_activation, str)
-            and cfg.activation.lower() == "relu"
-            and cfg.out_activation.lower() in {"sigmoid", "softmax"}
-        ):
-            warnings.warn(
-                f"activation='{cfg.activation}' is applied before "
-                f"out_activation='{cfg.out_activation}', which then never sees negative values (a "
-                "sigmoid cannot go below 0.5). Set activation=None for an output block.",
-                UserWarning,
-                stacklevel=2,
-            )
+        warn_if_relu_before(cfg)
         self.conv_cfg = cfg.conv_cfg
         self.norm_cfg = cfg.norm_cfg
         self.attn_cfg = cfg.attn_cfg
@@ -154,7 +147,9 @@ class ImageConvBlock(torch.nn.Module):
         self.residual_connections = (
             cfg.residual_connections if cfg.residual_connections is not None else {}
         )
-        self.residual_type = cfg.residual_type
+        self.residual_type = check_combine_type("residual_type", cfg.residual_type)
+
+        self.residual_before_activation = check_residual_position(cfg.residual_position)
 
         self._set_default_configs()
         self._validate_configs()
@@ -234,13 +229,24 @@ class ImageConvBlock(torch.nn.Module):
             )
 
     def forward(self, x):
-        """ """
+        """
+        Args:
+            x (torch.Tensor): The input, of shape `(N, in_channels, *spatial)`.
+
+        Returns:
+            torch.Tensor: The output, with `out_channels` channels.
+        """
         outputs = [x]
         for i, layer in enumerate(self.layers):
-            x = self._check_and_apply_residual(x, i, outputs)
-            x = layer(x)
+            if self.residual_before_activation:
+                x = self._check_and_apply_residual(layer[:-1](x), i + 1, outputs)
+                x = layer[-1](x)
+            else:
+                x = self._check_and_apply_residual(x, i, outputs)
+                x = layer(x)
             outputs.append(x)
-        x = self._check_and_apply_residual(x, self.depth, outputs)
+        if not self.residual_before_activation:
+            x = self._check_and_apply_residual(x, self.depth, outputs)
         x = self.out_activation(x)
         return x
 
@@ -251,32 +257,3 @@ class ImageConvBlock(torch.nn.Module):
             sources = [outputs[src] for src in reversed(self.residual_connections[i])]
             x = apply_residual_connection(*sources, x, connection_type=self.residual_type)
         return x
-
-
-if __name__ == "__main__":
-    block_cfg = ImageConvBlockConfig(
-        depth=4,
-        activation="LeakyReLU",
-        out_activation="sigmoid",
-        conv_cfg=LayerConfig(name="Conv", kwargs={"kernel_size": 5, "padding": "same"}),
-        norm_cfg=LayerConfig(name="BatchNorm", kwargs={"affine": True}),
-        dropout_cfg=LayerConfig(name="Dropout", kwargs={"p": 0.5}),
-        attn_cfg=LayerConfig(name="SqueezeExcite", kwargs={}),
-        dropout_position=[1, 3],
-        residual_connections={3: [0, 1]},
-        residual_type="concat",
-    )
-    mini_block_cfg = block_cfg.mod(depth=2, dropout_position=[1], residual_connections={1: [0]})
-
-    # block_cfg = block_cfg.mod(residual_connections={3: [1, 0]})
-    model = ImageConvBlock(
-        rank=2,
-        in_channels=32,
-        out_channels=32,
-        cfg=mini_block_cfg,
-    )
-
-    print(model)
-    x = torch.randn(1, 32, 64, 64)
-    y = model(x)
-    print(y.shape)

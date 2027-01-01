@@ -17,7 +17,7 @@
 
 from dataclasses import dataclass, field
 
-from im2sim.configs.core import Config, LayerConfig, register_config
+from im2sim.configs.core import Config, LayerConfig, preset, register_config
 
 
 @register_config
@@ -39,8 +39,9 @@ class ImageConvBlockConfig(Config):
         depth (int):
             The number of convolutional layers in the block. Default is `1`.
 
-        activation (str | None):
+        activation (str | LayerConfig | None):
             The activation function to use after each convolutional layer, including the last. Default is `"ReLU"`.
+            Use a `LayerConfig` for its settings, e.g. `LayerConfig("LeakyReLU", {"negative_slope": 0.3})`.
 
             .. note::
                 Because `activation` is also applied to the last layer, `out_activation` receives the
@@ -85,6 +86,10 @@ class ImageConvBlockConfig(Config):
 
         residual_type (str):
             The type of residual connection to use (`"add"`, `"concat"`, `"multiply"` or `"average"`). Default is `"add"`.
+
+        residual_position (str):
+            Whether residual connections are added `"after_activation"` of the target layer or `"before_activation"`, as in
+            most ResNets. Default is `"after_activation"`.
 
     Examples:
 
@@ -151,8 +156,8 @@ class ImageConvBlockConfig(Config):
     """
 
     depth: int = 1
-    activation: str | None = "ReLU"
-    out_activation: str | None = None
+    activation: str | LayerConfig | None = "ReLU"
+    out_activation: str | LayerConfig | None = None
     conv_cfg: LayerConfig = field(
         default_factory=lambda: LayerConfig(
             name="Conv", kwargs={"kernel_size": 3, "padding": "same"}
@@ -166,7 +171,9 @@ class ImageConvBlockConfig(Config):
     dropout_position: int | list[int] = 1
     residual_connections: dict[int, list[int]] = None
     residual_type: str = "add"
+    residual_position: str = "after_activation"
 
+    @preset
     def to_single_conv(self):
         """
         Converts the block into a single convolutional layer with no activation, normalization, dropout, attention, or residual connections.
@@ -179,6 +186,7 @@ class ImageConvBlockConfig(Config):
         self.activation = None
         return self
 
+    @preset
     def to_single_block(self):
         """
         Sets the block depth to 1 and removes dropout and residual connections, but keeps normalization and activation.
@@ -188,6 +196,7 @@ class ImageConvBlockConfig(Config):
         self.residual_connections = None
         return self
 
+    @preset
     def add_input_residual(self):
         """
         Configures the block to have a residual connection from the input to the output of the last layer.
@@ -196,15 +205,18 @@ class ImageConvBlockConfig(Config):
         self.residual_type = "add"
         return self
 
+    @preset
     def add_conv1_residual(self):
         """
         Configures the block to have a residual connection from the output of the first layer to the output of the last layer.
         """
-        assert self.depth > 1, "Depth must be greater than 1 for 1-residual connections"
+        if self.depth <= 1:
+            raise ValueError("Depth must be greater than 1 for 1-residual connections")
         self.residual_connections = {self.depth: [1]}
         self.residual_type = "add"
         return self
 
+    @preset
     def add_input_concat_residual(self):
         """
         Configures the block to have a residual connection from the input to the input of the last layer, using concatenation instead of addition.
@@ -215,6 +227,7 @@ class ImageConvBlockConfig(Config):
         self.residual_type = "concat"
         return self
 
+    @preset
     def reconstruction_mode(self):
         """
         Configures the block for reconstruction tasks by removing normalization and dropout layers.
@@ -223,6 +236,7 @@ class ImageConvBlockConfig(Config):
         self.dropout_cfg = LayerConfig(name=None, kwargs={})
         return self
 
+    @preset
     def segmentation_mode(self):
         """
         Configures the block for segmentation tasks by using InstanceNorm with trainable parameters.
@@ -230,6 +244,7 @@ class ImageConvBlockConfig(Config):
         self.norm_cfg = LayerConfig(name="InstanceNorm", kwargs={"affine": True})
         return self
 
+    @preset
     def dilate_convs(self, dilation: int = 2):
         """
         Configures the block to use dilated convolutions with dilation instead of standard convolutions.
@@ -241,6 +256,7 @@ class ImageConvBlockConfig(Config):
         self.conv_cfg.kwargs["dilation"] = dilation
         return self
 
+    @preset
     def add_eca(self):
         """
         Configures the block to use Efficient Channel Attention (ECA)
@@ -248,6 +264,7 @@ class ImageConvBlockConfig(Config):
         self.attn_cfg = LayerConfig(name="EfficientChannelAttn", kwargs={})
         return self
 
+    @preset
     def add_se(self):
         """
         Configures the block to use Squeeze-and-Excitation (SE) attention
@@ -255,6 +272,7 @@ class ImageConvBlockConfig(Config):
         self.attn_cfg = LayerConfig(name="SqueezeExcite", kwargs={})
         return self
 
+    @preset
     def nullify(self):
         """
         Configures the block to be a no-op: removes the convolution, activations, normalization, dropout, attention, and residual connections.

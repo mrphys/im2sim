@@ -87,7 +87,7 @@ def test_config_creates_single_output_conv():
 
 def test_encoder_config_length_must_match_number_of_levels():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of encoder_block_cfg",
     ):
         HalfUNetConfig(
@@ -101,7 +101,7 @@ def test_encoder_config_length_must_match_number_of_levels():
 
 def test_pool_config_length_must_equal_levels_minus_one():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of pool_cfg",
     ):
         HalfUNetConfig(
@@ -116,7 +116,7 @@ def test_pool_config_length_must_equal_levels_minus_one():
 
 def test_upsample_config_length_must_equal_levels_minus_one():
     with pytest.raises(
-        AssertionError,
+        ValueError,
         match="Length of upsample_cfg",
     ):
         HalfUNetConfig(
@@ -146,7 +146,7 @@ def test_upsample_config_length_must_equal_levels_minus_one():
 def test_add_residual():
     cfg = HalfUNetConfig(n_levels=3)
 
-    result = cfg.add_residual()
+    result = cfg.add_input_residual()
 
     assert result is cfg
 
@@ -159,7 +159,7 @@ def test_add_residual_does_not_modify_first_encoder():
 
     original = cfg.encoder_block_cfg[0].residual_connections
 
-    cfg.add_residual()
+    cfg.add_input_residual()
 
     assert cfg.encoder_block_cfg[0].residual_connections == original
 

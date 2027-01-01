@@ -22,40 +22,44 @@ These losses look at the elements of a mesh, not at where it is. Use them togeth
 :doc:`ChamferLoss <points_and_fields>`.
 
 .. figure:: diagrams/mesh_quality.svg
-   :alt: Four panels with a lower-loss and a higher-loss example each: an even versus uneven
-         triangle strip, an equilateral versus sliver triangle, a flat cap with parallel normals
-         versus a warped cap, and a correctly oriented versus inverted element.
+   :alt: Six losses, each with a good example in blue and a bad one in red: even and uneven triangles, a regular and a flat
+         triangle, a node inside its neighbours and one outside them, a flat and a crumpled end of a vessel, a straight and a
+         slanted end, and nodes that move together and nodes that do not.
+
+   What each loss prefers (blue) and what it penalises (red), drawn in 2D.
 
 .. list-table::
     :header-rows: 1
-    :widths: 26 30 44
+    :widths: 36 38 26
 
     * - Loss
+      - Penalises
       - Needs on the graph
-      - Measures
     * - ``EdgeLengthDeviationLoss``
+      - edges of very different lengths
       - ``coords``, ``edge_index``
-      - std / mean of all edge lengths
     * - ``AspectRatioLoss(cell_attr)``
+      - long or flat tetrahedra
       - ``coords``, tetrahedra ``[4, M]``
-      - mean over tetrahedra of longest edge / mean edge (1 for a regular tetrahedron)
-    * - ``CapAlignmentLoss(face_attr)``
-      - ``coords``, triangles ``[3, M]``
-      - spread of the unit face normals, and their difference from the target
-    * - ``PerpendicularCapLoss(cap_attr, wall_attr, template)``
-      - ``coords``
-      - mean of ``1 - cos²`` of the angle between a cap and the direction of the vessel
     * - ``InversionLoss(cell_attr, template)``
+      - tetrahedra that are inside out, or nearly flat
       - ``coords``
-      - mean of ``max(0, min_fraction - V / V_template)`` over signed tetrahedron volumes ``V``
+    * - ``CapAlignmentLoss(face_attr)``
+      - an inlet or outlet that is not flat, or faces another way than the target
+      - ``coords``, triangles ``[3, M]``
+    * - ``PerpendicularCapLoss(cap_attr, wall_attr, template)``
+      - an inlet or outlet that is not at a right angle to the vessel
+      - ``coords``
     * - ``SmoothDisplacementLoss(template)``
+      - nodes that move differently from their neighbours
       - ``coords``
-      - squared difference between the displacement of a node and the mean of its neighbours
+
+The page of each loss explains how it is calculated.
 
 ``cell_attr``, ``face_attr``, ``cap_attr`` and ``wall_attr`` name the graph attribute that holds the connectivity, such as the
 ``*_cell_index`` attributes created by :doc:`../mesh_ops`.
 
-The last three take a **template**, and compare the prediction with it node by node. The predicted meshes must have the nodes of
+The losses with a ``template`` argument take a **template mesh**, and compare the prediction with it node by node. The predicted meshes must have the nodes of
 the template, in the same order. The cells and edges come from the template, so the predicted graphs only need ``coords``.
 A batch can hold any number of them.
 

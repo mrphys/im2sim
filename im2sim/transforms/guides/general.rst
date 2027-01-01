@@ -4,10 +4,17 @@ random changes in training, see :doc:`augmentations`.
 Choosing what a transform changes
 ---------------------------------
 
+Three arguments say where a transform is applied:
+
 .. figure:: diagrams/transform_targeting.svg
-   :alt: keys selects the "graph" entry of the sample, attr selects graph.x, and channels selects
-         columns 0 to 2. With per_channel=False one operation covers all three columns; with
-         per_channel=True each column gets its own operation and statistics.
+   :alt: A sample with an image and a graph, where the graph is red. Then the attributes of the graph, where x is red. Then the
+         table of x, where the first three of four columns are red.
+
+   The transform changes what is red. Everything else stays as it is.
+
+* ``keys``: which entries of the sample. Here the graph, and not the image.
+* ``attr``: which attribute of the graph. Leave it out for images.
+* ``channels``: which columns of the attribute. Leave it out for all of them.
 
 .. code-block:: python
 
@@ -20,14 +27,12 @@ Choosing what a transform changes
         per_channel=True,    # separate mean and std for each of the three
     )
 
-``channel_dim`` (default ``-1``) says which axis holds the channels. That suits graph features
-``[N, C]``. For channel-first images, count from the end: ``-4`` for ``[C, D, H, W]`` or ``-3``
-for ``[C, H, W]``. A positive index such as ``0`` fails when the transform is fitted, because
-fitting sees the batched ``[1, C, D, H, W]`` tensor.
+**One scale or several?** With ``per_channel=True``, each channel gets its own mean and standard deviation. Use this if the
+channels are different quantities, such as pressure and velocity. With ``per_channel=False``, the chosen channels share one.
 
-Use ``per_channel=True`` when channels hold different quantities, such as pressure and velocity,
-so that each gets its own statistics. With ``per_channel=False``, the selected channels are
-treated as one pool of values.
+**Channels of an image.** In a graph, the channels are the last dimension, which is the default. In an image they come
+first, so set ``channel_dim=-4`` for 3D images ``[C, D, H, W]``, or ``-3`` for 2D images ``[C, H, W]``. Always count from the
+end: ``0`` fails when the transform is fitted.
 
 Available transforms
 --------------------
@@ -76,19 +81,17 @@ Available transforms
 Per-sample or fitted?
 ~~~~~~~~~~~~~~~~~~~~~
 
-The main decision is where the statistics come from. Per-sample transforms (``Norm``,
-``RangeNorm``, ``ZScore``) rescale every sample on its own, so differences in magnitude
-**between** samples disappear. Fitted transforms (``Fit*``) learn one set of statistics from the
-training set and apply it to every sample, so those differences survive.
+Both kinds scale the values. They differ in what they do to the difference **between** samples:
 
 .. figure:: diagrams/sample_vs_dataset.svg
-   :alt: Two samples with maxima 20 and 100. After Norm both span 0 to 1. After FitNorm fitted
-         with maximum 100 they span 0 to 0.2 and 0 to 1.
+   :alt: Two bars, a low and a high one. After Norm both have the same height. After FitNorm one is still lower than the other.
 
-For physical fields such as CFD pressure, where the absolute level matters, use a fitted
-transform. Per-sample transforms suit inputs whose absolute scale is arbitrary, such as MR image
-intensities. Per-sample transforms are also not invertible, because the statistics they used are
-not kept.
+   The highest value in two samples (blue and orange), before and after scaling.
+
+* ``Norm``, ``RangeNorm`` and ``ZScore`` scale every sample **on its own**, so the difference is lost. Use them if the scale has no
+  meaning, as in MR images. They cannot be undone.
+* ``FitNorm``, ``FitRangeNorm`` and ``FitZScore`` scale **all samples in the same way**, with numbers from the training set, so the
+  difference stays. Use them for physical values such as pressure. They can be undone.
 
 Fitted transforms must be fitted before use, through ``Pipeline.fit`` on the training set (see
 :doc:`/api_docs/im2sim/data`). Using one before fitting raises a ``RuntimeError``.

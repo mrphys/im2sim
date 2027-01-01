@@ -50,7 +50,7 @@ Importing a name from `models`, `layers` or `configs` directly (`from im2sim.mod
 
 ### Supporting Modules
 
-- **Transforms** (`im2sim/transforms/`): Data transformations and augmentations. Scaling is in `ops.py` (operations) and `transforms.py` (the functions users call), and both parts of the random transforms are in `augmentations.py`. The docs have a page for each kind, from `TRANSFORM_PAGES` in `tools/docs/create_documents.py` and `im2sim/transforms/guides/`. `tools/docs/draw_augmentations.py` draws the figure of the augmentations
+- **Transforms** (`im2sim/transforms/`): Data transformations and augmentations. Scaling is in `ops.py` (operations) and `transforms.py` (the functions users call), and both parts of the random transforms are in `augmentations.py`. The docs have a page for each kind, from `TRANSFORM_PAGES` in `tools/docs/create_documents.py` and `im2sim/transforms/guides/`. `tools/docs/draw_augmentations.py` draws the figure of the augmentations, and `tools/docs/draw_guide_diagrams.py` all other pictures of the guides. Keep words out of them, except names from the code
 - **Utils** (`im2sim/utils/`): Helper functions for layer creation, activation selection, etc.
 - **Mesh Ops** (`im2sim/mesh_ops/`): Mesh processing operations (PyVista/VTK)
 - **Plot** (`im2sim/plot/`): Visualization utilities

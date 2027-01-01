@@ -61,14 +61,39 @@ utilities used by the losses and models.
 From a PyVista mesh to a graph
 ------------------------------
 
-A simulation mesh stored as ``.vtu`` carries node positions, cells, a ``CellEntityIds`` array
-that labels each cell with the structure it belongs to, and point data such as pressure. Each
-``mesh_ops`` function turns one of these into graph attributes:
+.. figure:: mesh_ops/diagrams/mesh_to_graph.svg
+   :alt: A mesh of triangles, and the same mesh as a graph of nodes and edges. The nodes at the inlet, wall and outlet have
+         different colours.
 
-.. figure:: mesh_ops/diagrams/mesh_to_pyg.svg
-   :alt: points become coords, tetrahedral cells become edge_index through get_edges_tet,
-         CellEntityIds become per-structure node and cell indices, and point data becomes a
-         node feature tensor.
+   The corners of the cells become nodes, and their sides become edges. The colours show the structures: inlet (green), wall
+   (blue) and outlet (orange).
+
+Each part of the mesh becomes an attribute of the graph:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 32 30 38
+
+    * - In the mesh
+      - Function
+      - In the graph
+    * - Points
+      - (none needed)
+      - ``coords``: the position of every node
+    * - Cells
+      - ``get_edges_tet``
+      - ``edge_index``: which nodes are connected
+    * - ``CellEntityIds``, a number for each cell that says which structure it is in
+      - ``get_structure_ids``
+      - ``wall_index``, ``inlet_index``, ...: the nodes of each structure
+    * - The same
+      - ``get_structure_cells``
+      - ``wall_cell_index``, ``inlet_cell_index``, ...: the cells of each structure
+    * - Point data, such as the pressure
+      - ``get_node_features``
+      - any name you like: the values at every node
+
+In code, for a mesh saved as ``.vtu``:
 
 .. code-block:: python
 

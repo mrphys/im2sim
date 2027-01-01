@@ -40,18 +40,17 @@ Functions
 Guide
 =====
 
-Everything for models that map an image to an image, in 2D or 3D: networks, their configs, layers and
-losses.
+Networks that map an image to an image, in 2D or 3D, for tasks such as segmentation and denoising:
 
 .. code-block:: python
 
-    from im2sim import image
+    from im2sim.cnn import UNet
+    from im2sim.losses import DiceLoss
 
-    cfg = image.UNet.Config(filters=[32, 64, 128]).single_class_segmentation_mode()
-    model = image.UNet(in_channels=1, out_channels=1, rank=3, cfg=cfg)
-    loss_fn = image.DiceLoss()
+    cfg = UNet.Config(filters=[32, 64, 128]).single_class_segmentation_mode()
+    model = UNet(in_channels=1, out_channels=1, rank=3, cfg=cfg)
 
-    loss = loss_fn(target, model(x))  # x: [B, 1, D, H, W]
+    loss = DiceLoss()(target, model(x))  # x: [B, 1, D, H, W]
 
 The configs come with the models. ``UNet.Config``, ``UNet.BlockConfig`` and ``UNet.LayerConfig`` are the
 classes ``UNetConfig``, ``ImageConvBlockConfig`` and ``LayerConfig``, so importing ``UNet`` is enough:
@@ -94,15 +93,19 @@ full resolution, and comes last in the list.
 How configs nest
 ----------------
 
-A config describes a network without building it, so it can be changed, copied, saved and reloaded.
-Configs are nested. A model config holds one block config per level, and each block config holds
-:class:`LayerConfig` objects. A ``LayerConfig`` names a single layer and the keyword arguments
-passed to it when the layer is built.
+A config describes a network without building it, so you can change it, copy it and save it. There are three kinds, one
+inside the other:
 
-.. figure:: cnn/diagrams/config_hierarchy.svg
-   :alt: A UNetConfig containing LayerConfigs for pooling and upsampling and a list of
-         ImageConvBlockConfigs, each of which contains LayerConfigs for its convolution,
-         normalisation, dropout and attention. Next to it, the same tree as JSON.
+.. figure:: cnn/diagrams/configs.svg
+   :alt: A U-Net made of blocks. One block is made of two layers, and one layer of a convolution, normalisation and dropout.
+
+   A network is made of blocks (red: one of them), and a block is made of layers.
+
+* ``UNet.Config`` describes the whole network: the number of levels, and how to go from one to the next.
+* ``UNet.BlockConfig`` describes one block: how many layers it has (``depth``), and what is in them.
+* ``UNet.LayerConfig`` describes one part of a layer, such as the convolution: its name and its arguments.
+
+In code, you build them from the inside out:
 
 .. code-block:: python
 
@@ -121,12 +124,11 @@ passed to it when the layer is built.
         block_cfg=block_cfg,
     )
 
-``block_cfg`` is a template: when ``encoder_block_cfg`` and ``decoder_block_cfg`` are not given,
-``UNetConfig`` gives every level its own copy of it. To configure levels individually, pass a list
-with one ``ImageConvBlockConfig`` per level instead.
+Every level gets its own copy of ``block_cfg``. To give the levels different blocks, pass a list with one block config per
+level as ``encoder_block_cfg`` or ``decoder_block_cfg``.
 
-Configs carry no spatial rank. Layer names are resolved when the model is built, so ``"Conv"``
-becomes ``Conv2d`` or ``Conv3d`` depending on the ``rank`` passed to the model, and the same config can build a 2D or a 3D network.
+A config does not say whether the network is 2D or 3D. Write ``"Conv"``, and the ``rank`` of the model makes it ``Conv2d`` or
+``Conv3d``.
 
 Modifying configs
 -----------------
@@ -171,25 +173,24 @@ The U-Net configs fill in one block config per level from ``block_cfg``. ``mod()
 Residual connections
 --------------------
 
-``ImageConvBlockConfig`` describes residual connections with two fields. ``residual_connections`` is a dict ``{target: [sources]}``, and ``residual_type`` sets how
-the tensors are combined: ``"add"``, ``"concat"``, ``"multiply"`` or ``"average"``.
-
-Each index refers to a point between layers. ``0`` is the block input and ``k`` is the output of
-layer ``k``. Each source tensor is merged into the target point before the next layer runs.
+A residual connection takes the values from one point in a block and merges them in again further on. There are three
+presets:
 
 .. figure:: cnn/diagrams/residual_connections.svg
-   :alt: Four copies of a depth-4 block showing where add_input_residual, add_conv1_residual,
-         add_input_concat_residual and a custom two-source concat connection attach.
+   :alt: Three blocks with four layers each. The first connection goes from the input to after layer 4, the second from
+         after layer 1 to after layer 4, and the third from the input to after layer 3.
 
-The three residual presets set both fields for you:
+   The same block of four layers with each preset. The red line shows where the values are taken, and where they come back.
 
-.. code-block:: python
+* ``add_input_residual()`` adds the input of the block to its output.
+* ``add_conv1_residual()`` adds the output of layer 1 to the output of the block. Use it if the input has a different
+  number of channels.
+* ``add_input_concat_residual()`` puts the input next to the output of the second-to-last layer, as extra channels. The last
+  layer then brings them back to ``out_channels``.
 
-    UNet.BlockConfig(depth=4).add_input_residual()         # {4: [0]}, "add"
-    UNet.BlockConfig(depth=4).add_conv1_residual()         # {4: [1]}, "add"
-    UNet.BlockConfig(depth=4).add_input_concat_residual()  # {3: [0]}, "concat"
-
-Connections can also be written directly:
+**Your own connections.** ``residual_connections`` is a dictionary ``{to: [from, ...]}``. The numbers are layers: ``3`` means
+after layer 3, and ``0`` means the input of the block. In a block with four layers, the presets are ``{4: [0]}``, ``{4: [1]}`` and
+``{3: [0]}``. This one brings both the input and the output of layer 1 back after layer 3:
 
 .. code-block:: python
 
@@ -199,10 +200,8 @@ Connections can also be written directly:
         residual_type="concat",
     )
 
-``"add"``, ``"multiply"`` and ``"average"`` need the merged tensors to have the same number of
-channels. ``"concat"`` increases the channel count, which is why ``add_input_concat_residual()``
-targets the input of the last layer rather than its output: the last layer maps the wider tensor
-back to ``out_channels``. The default is ``"add"``.
+``residual_type`` sets how the values are merged: ``"add"`` (the default), ``"multiply"``, ``"average"`` or ``"concat"``. The
+first three need the same number of channels on both sides. ``"concat"`` adds channels, so leave at least one layer after it.
 
 Blocks and layers
 -----------------

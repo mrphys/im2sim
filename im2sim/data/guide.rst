@@ -16,9 +16,14 @@ From case to batch
 ------------------
 
 .. figure:: data/diagrams/data_pipeline.svg
-   :alt: Case identifiers go through load_fn to a sample dict, then through each transform in the
-         pipeline (with allow_missing, skipping those whose keys are missing), then the DataLoader collates samples
-         into a batch where tensors are stacked and graphs become a PyG Batch.
+   :alt: Files become a sample with an image and a mesh. The sample is scaled, and several samples become a batch.
+
+   From files to a batch. Here, a sample has an image and a mesh.
+
+#. ``load_fn`` is your own function. It reads the files of one case and returns a **sample**: a dictionary with a name for each
+   image and graph.
+#. ``transforms`` change the sample, for example by scaling the image.
+#. ``DataLoader`` joins several samples into a batch.
 
 .. code-block:: python
 
@@ -114,7 +119,14 @@ A transform never changes its input: it works on a deep copy of the sample.
 Pipelines
 ---------
 
-A :class:`Pipeline` runs its transforms in order. If a sample does not have all the keys of a
+A :class:`Pipeline` is a list of transforms that run in order. It can also run backwards, to undo them:
+
+.. figure:: data/diagrams/pipeline_inverse.svg
+   :alt: Three numbered steps. One arrow goes from the original values to the scaled ones, and one goes back.
+
+   Forwards, the original values (grey) are scaled for the network (blue). Backwards, a prediction gets its original units back.
+
+If a sample does not have all the keys of a
 transform, the pipeline raises a ``KeyError``, so a mistyped key does not go unnoticed. To use one
 pipeline for samples with different contents, for example training samples with targets and inference
 samples without, allow missing keys. Those transforms are then skipped:
@@ -127,14 +139,9 @@ samples without, allow missing keys. Those transforms are then skipped:
 Fitting
 ~~~~~~~
 
-``pipeline.fit(dataset)`` fits every transform built on a ``FittableOperation``, one at a time.
-Each one sees the training samples after all the transforms before it have been applied, so its
-statistics describe exactly the data it will receive.
-
-.. figure:: data/diagrams/pipeline_fit.svg
-   :alt: A grid of four transforms by four phases. In the first fit pass A runs and B is fitted.
-         In the second, A, B and C run and D is fitted. Forward runs A to D. Inverse runs D, C, B
-         in reverse and skips A, which is not invertible.
+Some transforms first need to learn numbers from the training data, such as the mean and standard deviation for ``FitZScore``.
+``pipeline.fit(dataset)`` does this for all of them. It goes through the list in order, and each transform learns from data that
+the earlier ones have already changed. Below, ``FitZScore`` learns the mean of the values *after* ``PowerScaling``:
 
 .. code-block:: python
 
@@ -161,8 +168,8 @@ augmentation is better kept in a separate, training-only pipeline that is not fi
 Inverting
 ~~~~~~~~~
 
-``pipeline.inverse(sample)`` undoes the invertible transforms in reverse order and skips the
-others, as well as those whose keys are missing. Use it to bring model outputs back to physical units:
+``pipeline.inverse(sample)`` undoes the transforms, starting with the last one. Use it to bring the output of a model back to
+physical units. Transforms that cannot be undone are skipped, and so are those for keys that the sample does not have:
 
 .. code-block:: python
 

@@ -47,7 +47,7 @@ Functions
 Guide
 =====
 
-Everything for models that work on graphs and meshes: networks, their configs, layers and losses. Graphs are
+Networks that work on graphs and meshes, for tasks such as predicting simulation results. Graphs are
 ``torch_geometric.data.Data`` objects with node features in ``graph.x`` and edges in ``graph.edge_index``. Mesh losses
 and :class:`VirtualNodeGNN` also need the position of every node, in ``graph.coords``.
 
@@ -116,28 +116,32 @@ How is it written? (``mode``)
     ``out_channels`` more input channels in the network. Build it with ``in_channels=-1`` to have the size worked
     out, if it is a PyTorch Geometric network.
 
-Where is it written? (``predict_channels``, ``include_ids``, ``exclude_ids``)
-    Only some channels, or only some nodes. ``include_ids`` and ``exclude_ids`` name graph attributes that hold node
-    indices.
+Where is it written? (``include_ids``, ``exclude_ids``, ``predict_channels``)
+    To every node and channel, unless you choose some of them.
+
+For example, this model only changes the x and z velocity, and only at the inlet and outlet:
 
 .. figure:: gnn/diagrams/node_channel_selection.svg
-   :alt: An 8-node by 3-channel velocity feature in which only rows for inlet and outlet nodes
-         and columns 0 and 2 are written from a 2-channel output of the network.
+   :alt: A mesh with the nodes at both ends in red, and a table of velocities with the x and z columns in red for these nodes.
+
+   Left: the chosen nodes. Right: the velocity, with one row per node. Only the red values change.
 
 .. code-block:: python
 
-    # Correct only the x and z velocity of the inlet and outlet nodes.
     model = GraphPredictor(
         graph_model=SimpleGNN(in_channels=32 + 2, out_channels=2),
         in_channels=32,
         out_channels=2,
         predict="velocity",
         mode="add",
-        predict_channels=[0, 2],
         include_ids=["inlet_index", "outlet_index"],
+        predict_channels=[0, 2],
     )
 
-The selection limits only what is written. The network still runs on every node.
+The network has 2 more input channels because ``mode="add"`` also reads the current values.
+
+``include_ids`` names the graph attributes that list the nodes to change. ``exclude_ids`` does the opposite: it lists the nodes
+to leave alone. The network still runs on the whole graph, so the chosen nodes also get information from the others.
 
 **Moving the nodes.** With ``predict="coords"``, the coordinates are an input of the network. They can be much larger
 than the other features, so by default they are divided by the largest absolute coordinate of each graph, and the

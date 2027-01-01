@@ -23,7 +23,7 @@ Modules
     * - :py:mod:`im2sim.data`
       - Datasets, pipelines and data loading.
     * - :py:mod:`im2sim.transforms`
-      - Data transformations to be used alongside `im2sim.data`.
+      - Transforms that prepare the data, and augmentations for training.
     * - :py:mod:`im2sim.mesh_ops`
       - Mesh operations for 3D data processing and manipulation.
     * - :py:mod:`im2sim.plot`

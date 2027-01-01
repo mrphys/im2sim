@@ -4,13 +4,19 @@ these losses: use any PyTorch loss on the attribute.
 Fields
 ------
 
-``KnnFeatureLoss`` compares node features on two graphs whose nodes do not correspond, for
-example a predicted pressure field on a deformed mesh against a simulation on the true mesh.
+``KnnFeatureLoss`` compares values on two meshes with different nodes, for example a predicted pressure on a deformed mesh with
+a simulation on the true mesh.
 
 .. figure:: diagrams/knn_feature_loss.svg
-   :alt: Target and predicted nodes at different positions. For one predicted node, the three
-         nearest target nodes are interpolated with inverse squared distance weights and
-         compared with the predicted value.
+   :alt: Many round nodes in different colours, and a square node that is linked to the three nearest ones.
+
+   One predicted node (the square) and the nodes of the target (circles). The colours show the target values.
+
+For every predicted node, the loss
+
+#. finds the ``k`` nearest nodes of the target (here 3);
+#. averages their values, where closer nodes count more;
+#. compares this average with the predicted value.
 
 .. code-block:: python
 
@@ -19,21 +25,25 @@ example a predicted pressure field on a deformed mesh against a simulation on th
     loss_fn = KnnFeatureLoss(mode="l1", k=3, attr="pressure")
     loss = loss_fn(target_graph, prediction_graph)
 
-Both graphs need ``coords`` and the ``attr`` attribute, in the same coordinate system.
-``channels`` restricts the comparison to some channels. Small ``k`` keeps the
-interpolation local, and larger ``k`` smooths it. With batched graphs, neighbours are searched
-only within the same sample. The loss is the mean over the graphs, so every graph counts the same.
+* Both graphs need ``coords`` and the attribute to compare, in the same units.
+* ``mode`` is ``"l1"`` for the absolute difference, or ``"l2"`` for the squared one.
+* ``channels`` compares only some channels.
+* A larger ``k`` gives a smoother target.
 
 Point positions
 ---------------
 
-``ChamferLoss`` measures how close two point sets are without matching points one-to-one. The
-two sets may have different sizes.
+``ChamferLoss`` measures how close two sets of points are. You don't need to know which point belongs to which, and the sets can
+have different sizes.
 
 .. figure:: diagrams/chamfer.svg
-   :alt: Left: each target point with an arrow to its nearest predicted point. Right: each
-         predicted point with an arrow to its nearest target point. The loss is the sum of the two
-         mean arrow lengths.
+   :alt: Two sets of points on curves. On the left, every target point has an arrow to the nearest predicted point. On the
+         right, every predicted point has an arrow to the nearest target point.
+
+   Target points in green, predicted points in red. The loss is the average length of the green arrows plus that of the red arrows.
+
+* The **green** arrows are long if the prediction misses a part of the target.
+* The **red** arrows are long if predicted points lie away from the target.
 
 .. code-block:: python
 
@@ -43,11 +53,7 @@ two sets may have different sizes.
     wall_fn = ChamferLoss(id_attr="wall_index")    # only the wall nodes on both sides
     loss = loss_fn(target_graph, prediction_graph)
 
-Both directions are needed. The target-to-prediction term alone is low when every target point
-has a nearby prediction, even if extra predicted points are scattered elsewhere. The other term
-alone is low when predictions sit on the target but leave parts of it uncovered. In a batch, the loss is
-computed for each graph and averaged, so every graph counts the same.
+In a batch, points are only compared within the same graph, and every graph counts the same.
 
-Chamfer says nothing about the elements between the nodes. A mesh can match the target surface
-closely and still contain slivers or inverted tetrahedra. For mesh models, pair it with quality
-losses.
+``ChamferLoss`` does not look at the elements between the nodes. A mesh can fit the target well and still have flat or inverted
+elements, so combine it with the :doc:`losses for mesh quality <mesh_quality>`.

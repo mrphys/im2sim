@@ -60,10 +60,16 @@ example to fit a template mesh to a scan, or to predict the pressure on a mesh f
 ``input_image_channels`` and ``input_graph_channels`` describe your data: the channels of the image and of ``graph.x``.
 The channels between the two models are worked out for you.
 
-.. figure:: hybrid/diagrams/hybrid_forward.svg
-   :alt: The image is encoded, the features are read at graph.coords, joined to graph.x, and the graph
-         model updates the graph. The updated graph feeds the next step. If a rasterizer is given, the
-         drawn graph is added to the image, which is encoded again.
+.. figure:: hybrid/diagrams/hybrid_model.svg
+   :alt: An image becomes a feature map. A tube-shaped mesh is placed on it, and its nodes then move to fit the vessel.
+
+   A template mesh is fitted to the vessel in an image.
+
+The model works in three steps:
+
+#. The **image encoder** turns the image into features.
+#. Every node of the graph **reads the features** at its own position.
+#. The **graph model** uses them, together with ``graph.x``, to predict a value for every node. Here this is how far to move.
 
 What the graph needs
 --------------------
@@ -222,8 +228,16 @@ their new positions. The hidden node features are carried from one step to the n
 Drawing the graph in the image
 ------------------------------
 
-With a rasterizer, the image model also sees where the graph is. The graph is drawn as extra image channels before
-every step, and the image is encoded again. Do not count these channels in ``input_image_channels``:
+Normally, only the graph model knows where the nodes are. A rasterizer shows them to the image model too, by drawing the graph
+as an extra channel of the image:
+
+.. figure:: hybrid/diagrams/rasterizer.svg
+   :alt: A mesh, and a black image in which the voxels around its nodes are white.
+
+   ``MaskRasterizer`` marks the voxels around every node.
+
+This is most useful with ``n_iters``. The graph is drawn again before every step, and the image is encoded again. Do not
+count the extra channels in ``input_image_channels``:
 
 .. code-block:: python
 
@@ -280,10 +294,10 @@ When ``HybridModel`` does not fit, write a PyTorch module. :doc:`/tutorials/cust
 :func:`sample_image` reads image features at the nodes. It takes
 one feature map or a list, of any resolution:
 
-.. figure:: hybrid/diagrams/image_graph_bridge.svg
-   :alt: Left: three nodes on an image feature grid, each interpolated from its surrounding
-         voxels into an N by C feature matrix. Right: nodes on a voxel grid, the voxels that
-         contain them, and a dilated mask.
+.. figure:: hybrid/diagrams/sample_image.svg
+   :alt: A mesh on top of a coloured feature map. Next to it, the same mesh, with every node in the colour of the map below it.
+
+   Each node takes the value of the feature map at its position. Between voxels, the value is interpolated.
 
 .. code-block:: python
 

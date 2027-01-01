@@ -85,3 +85,17 @@ def test_a_release_links_to_its_own_files(monkeypatch):
         "https://mrphys.github.io/im2sim/0.1.0/tutorials/ https://mrphys.github.io/im2sim/"
     )
     assert "im2sim@main" in docs_versions.use_version(text, "dev")
+
+
+@pytest.mark.parametrize(
+    "page, address",
+    [
+        ("index", "."),  # the browser reads `dev/./` as `dev/`
+        ("tutorials/index", "tutorials"),
+        ("tutorials/image_track", "tutorials/image_track"),
+        ("genindex", "genindex"),
+    ],
+)
+def test_the_menu_gets_addresses_that_exist(page, address):
+    script = "<script>DOCUMENTATION_OPTIONS.pagename = '{}';</script>"
+    assert docs_versions.fix_menu_address(script.format(page)) == script.format(address)

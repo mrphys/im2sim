@@ -81,6 +81,15 @@ def use_version(text, version):
     return text
 
 
+def fix_menu_address(html):
+    """Correct the address of an index page, which the menu and the warning banner of the theme add to that of a version.
+
+    The theme makes `dev//` and `dev/tutorials/index/` of it, instead of `dev/` and `dev/tutorials/`.
+    """
+    html = html.replace("DOCUMENTATION_OPTIONS.pagename = 'index'", "DOCUMENTATION_OPTIONS.pagename = '.'")
+    return re.sub(r"(DOCUMENTATION_OPTIONS\.pagename = '[^']+)/index'", r"\1'", html)
+
+
 # ---- building one version ----
 
 
@@ -119,8 +128,10 @@ def configure(conf):
         if exception is None and app.builder.format == "html":
             for path in Path(app.outdir).rglob("*"):
                 if path.suffix in (".html", ".ipynb"):
-                    text = path.read_text(encoding="utf-8")
-                    path.write_text(use_version(text, version), encoding="utf-8")
+                    text = use_version(path.read_text(encoding="utf-8"), version)
+                    if path.suffix == ".html" and app.builder.name == "dirhtml":
+                        text = fix_menu_address(text)
+                    path.write_text(text, encoding="utf-8")
 
     original_setup = conf.get("setup")
 

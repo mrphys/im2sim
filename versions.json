@@ -5,9 +5,14 @@
     "url": "https://mrphys.github.io/im2sim/dev/"
   },
   {
-    "name": "0.1.0 (newest release)",
-    "version": "0.1.0",
-    "url": "https://mrphys.github.io/im2sim/0.1.0/",
+    "name": "0.2.0 (newest release)",
+    "version": "0.2.0",
+    "url": "https://mrphys.github.io/im2sim/0.2.0/",
     "preferred": true
+  },
+  {
+    "name": "0.1.0",
+    "version": "0.1.0",
+    "url": "https://mrphys.github.io/im2sim/0.1.0/"
   }
 ]

@@ -1,0 +1,1226 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Migration guide &#8212; IM2SIM Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=036672a8" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto|Roboto+Mono" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../_static/documentation_options.js?v=4a1764ba"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'migration';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.15.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mrphys.github.io/im2sim/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.2.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner = true;
+        </script>
+    <link rel="canonical" href="https://mrphys.github.io/im2sim/0.2.0/migration/" />
+    <link rel="icon" href="../_static/im2sim-logo-stacked-for-light.svg"/>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="im2sim" href="../api_docs/im2sim/" />
+    <link rel="prev" title="Test a graph network with im2sim.lab" href="../tutorials/why_does_it_fail/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/im2sim-logo-stacked-for-light.svg" class="logo__image only-light" alt="IM2SIM Documentation - Home"/>
+    <script>document.write(`<img src="../_static/im2sim-logo-stacked-for-dark.svg" class="logo__image only-dark" alt="IM2SIM Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<script>
+document.write(`
+  <div class="version-switcher__container dropdown">
+    <button id="pst-version-switcher-button-2"
+      type="button"
+      class="version-switcher__button btn btn-sm dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-haspopup="listbox"
+      aria-controls="pst-version-switcher-list-2"
+      aria-label="Version switcher list"
+    >
+      Choose version  <!-- this text may get changed later by javascript -->
+      <span class="caret"></span>
+    </button>
+    <div id="pst-version-switcher-list-2"
+      class="version-switcher__menu dropdown-menu list-group-flush py-0"
+      role="listbox" aria-labelledby="pst-version-switcher-button-2">
+      <!-- dropdown will be populated by javascript on page load -->
+    </div>
+  </div>
+`);
+</script></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/meet_the_vessels/">Meet the vessels</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/image_track/">Image models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/synthetic_1_im2mask/">Simple segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/load_and_prepare/">Improving segmentation with transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/remove_noise/">Image denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/change_the_network/">Testing other CNNs</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/graph_track/">Graph models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/mesh_to_graph/">Preparing mesh data for DL models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/first_graph_network/">Train a simple graph network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/synthetic_3_mesh2fem/">Mesh to FEM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/synthetic_4_mesh2cfd/">Mesh to CFD</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/hybrid_track/">Hybrid models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/synthetic_2_im2mesh/">Image to mesh segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/better_meshes/">Improve mesh quality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/image_to_flow/">Image to simulation results</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/advanced_track/">Advanced</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/custom_hybrid_model/">Build your own hybrid model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/why_does_it_fail/">Test a graph network with im2sim.lab</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Upgrading</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Migration guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../api_docs/im2sim/">im2sim</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/cnn/">im2sim.cnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/ConditionedSqueezeExcite/">im2sim.cnn.ConditionedSqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/DepthwiseConv/">im2sim.cnn.DepthwiseConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/DepthwiseSeparableConv/">im2sim.cnn.DepthwiseSeparableConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/EfficientChannelAttn/">im2sim.cnn.EfficientChannelAttn</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/GhostConv/">im2sim.cnn.GhostConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/HalfUNet/">im2sim.cnn.HalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/HalfUNetConfig/">im2sim.cnn.HalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/ImageConvBlock/">im2sim.cnn.ImageConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/ImageConvBlockConfig/">im2sim.cnn.ImageConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/LayerConfig/">im2sim.cnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/ReverseHalfUNet/">im2sim.cnn.ReverseHalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/ReverseHalfUNetConfig/">im2sim.cnn.ReverseHalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/SqueezeExcite/">im2sim.cnn.SqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/UNet/">im2sim.cnn.UNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/cnn/UNetConfig/">im2sim.cnn.UNetConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/gnn/">im2sim.gnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/ChannelDropout/">im2sim.gnn.ChannelDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/DefaultGraphNorm/">im2sim.gnn.DefaultGraphNorm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/DirectionalBlock/">im2sim.gnn.DirectionalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/DirectionalConv/">im2sim.gnn.DirectionalConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/EdgeDropout/">im2sim.gnn.EdgeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphActivation/">im2sim.gnn.GraphActivation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphContext/">im2sim.gnn.GraphContext</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphConvBlock/">im2sim.gnn.GraphConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphConvBlockConfig/">im2sim.gnn.GraphConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphDropout/">im2sim.gnn.GraphDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphECA/">im2sim.gnn.GraphECA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphPredictor/">im2sim.gnn.GraphPredictor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/GraphSE/">im2sim.gnn.GraphSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/LayerConfig/">im2sim.gnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/LocalBlock/">im2sim.gnn.LocalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/NodeDropout/">im2sim.gnn.NodeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/SimpleGNN/">im2sim.gnn.SimpleGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/SimpleGNNConfig/">im2sim.gnn.SimpleGNNConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/SparseOps/">im2sim.gnn.SparseOps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/StructureVirtualNode/">im2sim.gnn.StructureVirtualNode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/VirtualNodeGNN/">im2sim.gnn.VirtualNodeGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/gnn/VirtualNodeGNNConfig/">im2sim.gnn.VirtualNodeGNNConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/hybrid/">im2sim.hybrid</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/FeatureRasterizer/">im2sim.hybrid.FeatureRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/HybridGNet/">im2sim.hybrid.HybridGNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/HybridGNetConfig/">im2sim.hybrid.HybridGNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/HybridModel/">im2sim.hybrid.HybridModel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/Image2Flow/">im2sim.hybrid.Image2Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/Image2FlowConfig/">im2sim.hybrid.Image2FlowConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/MaskRasterizer/">im2sim.hybrid.MaskRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/MeshDeformNet/">im2sim.hybrid.MeshDeformNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/MeshDeformNetConfig/">im2sim.hybrid.MeshDeformNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/TrilinearProjection/">im2sim.hybrid.TrilinearProjection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/hybrid/sample_image/">im2sim.hybrid.sample_image</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/losses/">im2sim.losses</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/losses/segmentation/">Segmentation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/ConfusionLoss/">im2sim.losses.ConfusionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/DiceLoss/">im2sim.losses.DiceLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/FocalTverskyLoss/">im2sim.losses.FocalTverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/IoULoss/">im2sim.losses.IoULoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/TverskyLoss/">im2sim.losses.TverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/dice_score/">im2sim.losses.dice_score</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/losses/reconstruction/">Image reconstruction</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/SSIMLoss/">im2sim.losses.SSIMLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/losses/points_and_fields/">Points and fields on graphs</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/ChamferLoss/">im2sim.losses.ChamferLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/KnnFeatureLoss/">im2sim.losses.KnnFeatureLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/losses/mesh_quality/">Mesh quality</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/AspectRatioLoss/">im2sim.losses.AspectRatioLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/CapAlignmentLoss/">im2sim.losses.CapAlignmentLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/EdgeLengthDeviationLoss/">im2sim.losses.EdgeLengthDeviationLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/InversionLoss/">im2sim.losses.InversionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/PerpendicularCapLoss/">im2sim.losses.PerpendicularCapLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/losses/SmoothDisplacementLoss/">im2sim.losses.SmoothDisplacementLoss</a></li>
+</ul>
+</details></li>
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/data/">im2sim.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/Dataset/">im2sim.data.Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/FittableOperation/">im2sim.data.FittableOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/InvertibleOperation/">im2sim.data.InvertibleOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/Operation/">im2sim.data.Operation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/Pipeline/">im2sim.data.Pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/Transform/">im2sim.data.Transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/DataLoader/">im2sim.data.DataLoader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/collate/">im2sim.data.collate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/load_pipeline/">im2sim.data.load_pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/register_op/">im2sim.data.register_op</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/data/save_pipeline/">im2sim.data.save_pipeline</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/transforms/">im2sim.transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/transforms/general/">Transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/FitNorm/">im2sim.transforms.FitNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/FitPCA/">im2sim.transforms.FitPCA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/FitRangeNorm/">im2sim.transforms.FitRangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/FitZScore/">im2sim.transforms.FitZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/Norm/">im2sim.transforms.Norm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/PowerScaling/">im2sim.transforms.PowerScaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RangeNorm/">im2sim.transforms.RangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/ZScore/">im2sim.transforms.ZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/explained_variance/">im2sim.transforms.explained_variance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/transform_from_fn/">im2sim.transforms.transform_from_fn</a></li>
+</ul>
+</details></li>
+
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api_docs/im2sim/transforms/augmentations/">Augmentations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomAffine/">im2sim.transforms.RandomAffine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomElastic/">im2sim.transforms.RandomElastic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomFlip/">im2sim.transforms.RandomFlip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomCrop/">im2sim.transforms.RandomCrop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomNoise/">im2sim.transforms.RandomNoise</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomContrast/">im2sim.transforms.RandomContrast</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomGamma/">im2sim.transforms.RandomGamma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomBiasField/">im2sim.transforms.RandomBiasField</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomBlur/">im2sim.transforms.RandomBlur</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomLowResolution/">im2sim.transforms.RandomLowResolution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_docs/im2sim/transforms/RandomCoordNoise/">im2sim.transforms.RandomCoordNoise</a></li>
+</ul>
+</details></li>
+
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/">im2sim.mesh_ops</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/cluster_pool/">im2sim.mesh_ops.cluster_pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/compute_edge_lengths/">im2sim.mesh_ops.compute_edge_lengths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/count_inverted/">im2sim.mesh_ops.count_inverted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_edges/">im2sim.mesh_ops.get_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_edges_surf/">im2sim.mesh_ops.get_edges_surf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_edges_tet/">im2sim.mesh_ops.get_edges_tet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_node_features/">im2sim.mesh_ops.get_node_features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_structure_cells/">im2sim.mesh_ops.get_structure_cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_structure_edges/">im2sim.mesh_ops.get_structure_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/get_structure_ids/">im2sim.mesh_ops.get_structure_ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/hard_threshold/">im2sim.mesh_ops.hard_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/make_padded_batch/">im2sim.mesh_ops.make_padded_batch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/mask_to_points/">im2sim.mesh_ops.mask_to_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/rasterize/">im2sim.mesh_ops.rasterize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/set_attrs/">im2sim.mesh_ops.set_attrs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/soft_threshold/">im2sim.mesh_ops.soft_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/structure_flags/">im2sim.mesh_ops.structure_flags</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/mesh_ops/surface_distance/">im2sim.mesh_ops.surface_distance</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/plot/">im2sim.plot</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/ColorScale/">im2sim.plot.ColorScale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Figure/">im2sim.plot.Figure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Graph/">im2sim.plot.Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Layer/">im2sim.plot.Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Mask/">im2sim.plot.Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/MeshMask/">im2sim.plot.MeshMask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/MeshPlot/">im2sim.plot.MeshPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/MeshSequence/">im2sim.plot.MeshSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Panel/">im2sim.plot.Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/PointCloudPlot/">im2sim.plot.PointCloudPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Points/">im2sim.plot.Points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Streamlines/">im2sim.plot.Streamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Surface/">im2sim.plot.Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Trace/">im2sim.plot.Trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/VTUSequence/">im2sim.plot.VTUSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/VolumePlot/">im2sim.plot.VolumePlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/Wireframe/">im2sim.plot.Wireframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/graph_to_mesh/">im2sim.plot.graph_to_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/rasterize_mesh/">im2sim.plot.rasterize_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/rasterize_nodes/">im2sim.plot.rasterize_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/to_pyvista/">im2sim.plot.to_pyvista</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/plot/vector_field/">im2sim.plot.vector_field</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api_docs/im2sim/lab/">im2sim.lab</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/AdapterFactory/">im2sim.lab.AdapterFactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/LabResult/">im2sim.lab.LabResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/ModelAdapter/">im2sim.lab.ModelAdapter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/barbell_graph/">im2sim.lab.barbell_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/boundary_layer/">im2sim.lab.boundary_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/copy_task/">im2sim.lab.copy_task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/dummy_image/">im2sim.lab.dummy_image</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/equivariance_error/">im2sim.lab.equivariance_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/from_mesh_graph/">im2sim.lab.from_mesh_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/geometric_targets/">im2sim.lab.geometric_targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/grid_graph/">im2sim.lab.grid_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/harmonic_extension/">im2sim.lab.harmonic_extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/jacobian_reach/">im2sim.lab.jacobian_reach</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/linear_probe/">im2sim.lab.linear_probe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/load_results/">im2sim.lab.load_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/path_graph/">im2sim.lab.path_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/proximity_leakage/">im2sim.lab.proximity_leakage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/resample/">im2sim.lab.resample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/resolution_invariance/">im2sim.lab.resolution_invariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/results_to_frame/">im2sim.lab.results_to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/ring_graph/">im2sim.lab.ring_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/run_suite/">im2sim.lab.run_suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/save_results/">im2sim.lab.save_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/spectral_gain/">im2sim.lab.spectral_gain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/step_sweep/">im2sim.lab.step_sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/tree_graph/">im2sim.lab.tree_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/tube_graph/">im2sim.lab.tube_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_docs/im2sim/lab/u_tube_graph/">im2sim.lab.u_tube_graph</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../api_docs/im2sim/utils/">im2sim.utils</a></li>
+
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/mrphys/im2sim" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/migration.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Migration guide</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-0-1-0-to-0-2-0">From 0.1.0 to 0.2.0</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#models-trained-with-0-1-0">Models trained with 0.1.0</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#import-by-the-kind-of-model">Import by the kind of model</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hybrid-models">Hybrid models</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-that-raise-no-error">Changes that raise no error</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#graph-blocks-apply-the-activation-after-every-layer">Graph blocks apply the activation after every layer</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#new-defaults">New defaults</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#u-nets-return-the-size-of-the-input">U-Nets return the size of the input</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#point-and-feature-losses-are-averaged-over-graphs">Point and feature losses are averaged over graphs</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#the-output-activation-is-always-used">The output activation is always used</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rasterizers-draw-points-half-a-voxel-differently">Rasterizers draw points half a voxel differently</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#mesh-losses-are-averaged-over-graphs">Mesh losses are averaged over graphs</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-that-raise-an-error-or-a-warning">Changes that raise an error or a warning</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#renamed-arguments-and-functions">Renamed arguments and functions</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#structvn-is-now-virtualnodegnn-with-the-structures-in-its-config"><code class="docutils literal notranslate"><span class="pre">StructVN</span></code> is now <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, with the structures in its config</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#ssimloss-takes-the-target-first"><code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code> takes the target first</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#pipelines-report-missing-keys">Pipelines report missing keys</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#configs-are-checked-when-they-are-built">Configs are checked when they are built</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rasterizers-return-only-their-own-channels">Rasterizers return only their own channels</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#inversionloss-needs-a-template"><code class="docutils literal notranslate"><span class="pre">InversionLoss</span></code> needs a template</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#trilinearprojection-takes-image-shape"><code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code> takes <code class="docutils literal notranslate"><span class="pre">image_shape</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#import-im2sim-lab-explicitly">Import <code class="docutils literal notranslate"><span class="pre">im2sim.lab</span></code> explicitly</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#removed-modules">Removed modules</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#new-checks">New checks</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="migration-guide">
+<h1>Migration guide<a class="headerlink" href="#migration-guide" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">im2sim</span></code> changes names and behaviour outright, without keeping the old versions as aliases. This guide
+lists every change that can break or alter existing code, and how to update it.</p>
+<section id="from-0-1-0-to-0-2-0">
+<h2>From 0.1.0 to 0.2.0<a class="headerlink" href="#from-0-1-0-to-0-2-0" title="Link to this heading">#</a></h2>
+<section id="models-trained-with-0-1-0">
+<h3>Models trained with 0.1.0<a class="headerlink" href="#models-trained-with-0-1-0" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Model</p></th>
+<th class="head"><p>Weights from 0.1.0</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UNet</span></code>, <code class="docutils literal notranslate"><span class="pre">HalfUNet</span></code>, <code class="docutils literal notranslate"><span class="pre">ReverseHalfUNet</span></code></p></td>
+<td><p>Give the same results</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">StructVN</span></code>, now <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code></p></td>
+<td><p>Give the same results</p></td>
+</tr>
+<tr class="row-even"><td><p>Your own models with <code class="docutils literal notranslate"><span class="pre">GraphConvBlock</span></code></p></td>
+<td><p><strong>Load without an error but give different results.</strong> Retrain them, or keep using 0.1.0 for them</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleGraphDecoder</span></code>, <code class="docutils literal notranslate"><span class="pre">StructVNDecoder</span></code>, <code class="docutils literal notranslate"><span class="pre">Im2SimBase</span></code>, <code class="docutils literal notranslate"><span class="pre">Im2SimGen2</span></code></p></td>
+<td><p>Cannot be used: these classes are replaced. Retrain the new models, or keep using 0.1.0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="import-by-the-kind-of-model">
+<h3>Import by the kind of model<a class="headerlink" href="#import-by-the-kind-of-model" title="Link to this heading">#</a></h3>
+<p>Models, configs and layers are now imported together, from <code class="docutils literal notranslate"><span class="pre">im2sim.cnn</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.gnn</span></code> or <code class="docutils literal notranslate"><span class="pre">im2sim.hybrid</span></code>. An old import raises
+an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> that names the new place. All losses are still imported from <code class="docutils literal notranslate"><span class="pre">im2sim.losses</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.configs</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageConvBlockConfig</span><span class="p">,</span> <span class="n">UNetConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.losses</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiceLoss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNet</span>
+
+<span class="c1"># Now</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.cnn</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNet</span>  <span class="c1"># UNet.Config and UNet.BlockConfig come with it</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.losses</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiceLoss</span>
+</pre></div>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>0.1.0</p></th>
+<th class="head"><p>Now</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>U-Nets, <code class="docutils literal notranslate"><span class="pre">ImageConvBlock</span></code>, image layers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">im2sim.cnn</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">StructVN</span></code> (now <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>), <code class="docutils literal notranslate"><span class="pre">GraphConvBlock</span></code>, graph layers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">im2sim.gnn</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code>, rasterizers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">im2sim.hybrid</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>The config of a model or block</p></td>
+<td><p>The same place as the model, or <code class="docutils literal notranslate"><span class="pre">Model.Config</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">im2sim.losses</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.data</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.transforms</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.plot</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.mesh_ops</span></code>, <code class="docutils literal notranslate"><span class="pre">im2sim.lab</span></code></p></td>
+<td><p>Unchanged</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="hybrid-models">
+<h3>Hybrid models<a class="headerlink" href="#hybrid-models" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">HybridModel</span></code> replaces <code class="docutils literal notranslate"><span class="pre">Im2SimGen2</span></code> and <code class="docutils literal notranslate"><span class="pre">Im2SimBase</span></code>. It takes the two configs and works out the channels between them:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Im2SimGen2</span><span class="p">(</span>
+    <span class="n">image_shape</span><span class="o">=</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span>
+    <span class="n">image_channels</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>  <span class="c1"># image + mask</span>
+    <span class="n">projection_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+    <span class="n">graph_channels</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">encoder_cfg</span><span class="o">=</span><span class="n">HalfUNetConfig</span><span class="p">(</span><span class="n">hidden_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">),</span>
+    <span class="n">decoder_cfg</span><span class="o">=</span><span class="n">SimpleGraphDecoderConfig</span><span class="p">(</span>
+        <span class="n">n_blocks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">block_cfg</span><span class="o">=</span><span class="n">block_cfg</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="s2">"update"</span><span class="p">,</span> <span class="n">pred_feature_key</span><span class="o">=</span><span class="s2">"coords"</span>
+    <span class="p">),</span>
+    <span class="n">projection</span><span class="o">=</span><span class="n">TrilinearProjection</span><span class="p">(</span><span class="mi">128</span><span class="p">),</span>
+    <span class="n">rasterizer</span><span class="o">=</span><span class="n">MaskRasterizer</span><span class="p">(</span><span class="n">voxel_sizes</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)),</span>
+<span class="p">)</span>
+<span class="n">out_graph</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">image</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">image</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">graph</span><span class="p">)</span>
+
+<span class="c1"># Now</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">HybridModel</span><span class="p">(</span>
+    <span class="n">image_encoder</span><span class="o">=</span><span class="n">HalfUNet</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span><span class="n">hidden_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">),</span>
+    <span class="n">graph_model</span><span class="o">=</span><span class="n">SimpleGNN</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span><span class="n">n_blocks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">block_cfg</span><span class="o">=</span><span class="n">block_cfg</span><span class="p">),</span>
+    <span class="n">image_shape</span><span class="o">=</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span>
+    <span class="n">input_image_channels</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>  <span class="c1"># only the image</span>
+    <span class="n">input_graph_channels</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">predict</span><span class="o">=</span><span class="s2">"coords"</span><span class="p">,</span>
+    <span class="n">mode</span><span class="o">=</span><span class="s2">"add"</span><span class="p">,</span>
+    <span class="n">rasterizer</span><span class="o">=</span><span class="n">MaskRasterizer</span><span class="p">(),</span>
+<span class="p">)</span>
+<span class="n">out_graph</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">graph</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>0.1.0</p></th>
+<th class="head"><p>Now</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Im2SimGen2</span></code>, <code class="docutils literal notranslate"><span class="pre">Im2SimBase</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">HybridModel</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleGraphDecoder</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SimpleGNN</span></code>, inside a <code class="docutils literal notranslate"><span class="pre">GraphPredictor</span></code> to predict something other than <code class="docutils literal notranslate"><span class="pre">graph.x</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">StructVN</span></code>, <code class="docutils literal notranslate"><span class="pre">StructVNConfig</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN.Config</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">StructVNDecoder</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, inside a <code class="docutils literal notranslate"><span class="pre">GraphPredictor</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleGraphDecoderConfig</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SimpleGNN.Config</span></code>, for <code class="docutils literal notranslate"><span class="pre">n_blocks</span></code> and <code class="docutils literal notranslate"><span class="pre">block_cfg</span></code> only</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pred_feature_key</span></code>, <code class="docutils literal notranslate"><span class="pre">pred_feature_channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">predict</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_channels</span></code> of <code class="docutils literal notranslate"><span class="pre">HybridModel</span></code> and <code class="docutils literal notranslate"><span class="pre">GraphPredictor</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">protocol=&quot;predict&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">protocol=&quot;update&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mode=&quot;replace&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">mode=&quot;add&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">include_ids</span></code>, <code class="docutils literal notranslate"><span class="pre">exclude_ids</span></code> in the config</p></td>
+<td><p>The same names, on <code class="docutils literal notranslate"><span class="pre">HybridModel</span></code> and <code class="docutils literal notranslate"><span class="pre">GraphPredictor</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">image_channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">input_image_channels</span></code>, without the rasterizer</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">graph_channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">input_graph_channels</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">projection_channels</span></code></p></td>
+<td><p>Not needed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">projection</span></code>, <code class="docutils literal notranslate"><span class="pre">projections</span></code></p></td>
+<td><p>Not needed, or <code class="docutils literal notranslate"><span class="pre">projection</span></code> for your own. Use <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code> for other units, <code class="docutils literal notranslate"><span class="pre">image_levels</span></code> for several levels</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Check these differences:</p>
+<ul class="simple">
+<li><p>The default is to replace values, <code class="docutils literal notranslate"><span class="pre">mode=&quot;replace&quot;</span></code>. Mesh deformation needs <code class="docutils literal notranslate"><span class="pre">mode=&quot;add&quot;</span></code>.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">mode=&quot;replace&quot;</span></code>, the network no longer gets the values that the graph already holds in the predicted attribute.
+In 0.1.0 it did. If a training graph held its target there, <strong>the network was given the answer</strong>, and its results
+were too good. Coordinates are still an input, because they are where the nodes start.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">graph.x</span></code> of the returned graph is the original, unless you predict it.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">mode=&quot;add&quot;</span></code>, a new model returns its input graph, so that training starts at the template. Use <code class="docutils literal notranslate"><span class="pre">zero_init=False</span></code> for random
+output layers.</p></li>
+<li><p>Coordinates are divided by the largest absolute coordinate of each graph before they enter the network, and the
+prediction is scaled back. Use <code class="docutils literal notranslate"><span class="pre">coord_scale=None</span></code> for raw coordinates.</p></li>
+<li><p>Your own graph model takes <code class="docutils literal notranslate"><span class="pre">(graph)</span></code> or <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">edge_index,</span> <span class="pre">...)</span></code>. The image features are already in <code class="docutils literal notranslate"><span class="pre">graph.x</span></code>, so there is no
+<code class="docutils literal notranslate"><span class="pre">projected_features</span></code> argument.</p></li>
+</ul>
+</section>
+<section id="changes-that-raise-no-error">
+<h3>Changes that raise no error<a class="headerlink" href="#changes-that-raise-no-error" title="Link to this heading">#</a></h3>
+<p>Check these first. Your code still runs, but gives different results.</p>
+<section id="graph-blocks-apply-the-activation-after-every-layer">
+<h4>Graph blocks apply the activation after every layer<a class="headerlink" href="#graph-blocks-apply-the-activation-after-every-layer" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">GraphConvBlock</span></code> used to skip <code class="docutils literal notranslate"><span class="pre">activation</span></code> on its last layer. It now applies it after every layer, as
+<code class="docutils literal notranslate"><span class="pre">ImageConvBlock</span></code> always did. There is no setting for the old behaviour. If you use a <code class="docutils literal notranslate"><span class="pre">GraphConvBlock</span></code> as the
+output of your own model, switch the activation off, or its output cannot be negative with a ReLU:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">out_block</span> <span class="o">=</span> <span class="n">GraphConvBlock</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">GraphConvBlockConfig</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+
+<span class="c1"># Now</span>
+<span class="n">out_block</span> <span class="o">=</span> <span class="n">GraphConvBlock</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">GraphConvBlockConfig</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span>
+</pre></div>
+</div>
+</section>
+<section id="new-defaults">
+<h4>New defaults<a class="headerlink" href="#new-defaults" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>0.1.0</p></th>
+<th class="head"><p>Now</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GraphConvBlockConfig(residual_type=...)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;average&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;add&quot;</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If you relied on the old default, set it yourself.</p>
+</section>
+<section id="u-nets-return-the-size-of-the-input">
+<h4>U-Nets return the size of the input<a class="headerlink" href="#u-nets-return-the-size-of-the-input" title="Link to this heading">#</a></h4>
+<p>An image whose size does not divide by the pooling used to give a smaller output, for example 24 for an input of 30. It is now
+padded inside the model and the output is cropped back. Remove your own padding or cropping if it is no longer
+needed. Sizes that already fitted give the same results.</p>
+</section>
+<section id="point-and-feature-losses-are-averaged-over-graphs">
+<h4>Point and feature losses are averaged over graphs<a class="headerlink" href="#point-and-feature-losses-are-averaged-over-graphs" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code> and <code class="docutils literal notranslate"><span class="pre">KnnFeatureLoss</span></code> are computed for each graph and then averaged. With a batch size of 1
+nothing changes. With larger batches, large graphs no longer count more than small ones.</p>
+</section>
+<section id="the-output-activation-is-always-used">
+<h4>The output activation is always used<a class="headerlink" href="#the-output-activation-is-always-used" title="Link to this heading">#</a></h4>
+<p>In 0.1.0, <code class="docutils literal notranslate"><span class="pre">out_activation</span></code> was ignored when you also gave an <code class="docutils literal notranslate"><span class="pre">out_block_cfg</span></code>, and by <code class="docutils literal notranslate"><span class="pre">mod(out_activation=...)</span></code>.
+It now always reaches the output block. If the two disagree, you get an error.</p>
+</section>
+<section id="rasterizers-draw-points-half-a-voxel-differently">
+<h4>Rasterizers draw points half a voxel differently<a class="headerlink" href="#rasterizers-draw-points-half-a-voxel-differently" title="Link to this heading">#</a></h4>
+<p>Voxel <code class="docutils literal notranslate"><span class="pre">i</span></code> is now centred at <code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">*</span> <span class="pre">voxel_size</span></code>, as in <code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code>. Before, it covered <code class="docutils literal notranslate"><span class="pre">i</span></code> to
+<code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">+</span> <span class="pre">1</span></code> voxels. Models trained with a rasterizer should be retrained.</p>
+<p><code class="docutils literal notranslate"><span class="pre">mesh_ops.rasterize</span></code> changes in the same way: it measures distances from <code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">*</span> <span class="pre">voxel_size</span></code>, not from
+<code class="docutils literal notranslate"><span class="pre">(i</span> <span class="pre">+</span> <span class="pre">0.5)</span> <span class="pre">*</span> <span class="pre">voxel_size</span></code>. For the old result, shift the points: <code class="docutils literal notranslate"><span class="pre">rasterize(points</span> <span class="pre">-</span> <span class="pre">voxel_size</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">...)</span></code>.</p>
+</section>
+<section id="mesh-losses-are-averaged-over-graphs">
+<h4>Mesh losses are averaged over graphs<a class="headerlink" href="#mesh-losses-are-averaged-over-graphs" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">EdgeLengthDeviationLoss</span></code>, <code class="docutils literal notranslate"><span class="pre">AspectRatioLoss</span></code> and <code class="docutils literal notranslate"><span class="pre">CapAlignmentLoss</span></code> are computed for each graph and then
+averaged. With a batch size of 1 nothing changes. With larger batches the values differ, so check the
+weights you give these losses. <code class="docutils literal notranslate"><span class="pre">CapAlignmentLoss</span></code>, for example, is now divided by the number of graphs.</p>
+</section>
+</section>
+<section id="changes-that-raise-an-error-or-a-warning">
+<h3>Changes that raise an error or a warning<a class="headerlink" href="#changes-that-raise-an-error-or-a-warning" title="Link to this heading">#</a></h3>
+<section id="renamed-arguments-and-functions">
+<h4>Renamed arguments and functions<a class="headerlink" href="#renamed-arguments-and-functions" title="Link to this heading">#</a></h4>
+<p>The old names raise a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> or <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>. Config and pipeline files saved with 0.1.0 still load.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>0.1.0</p></th>
+<th class="head"><p>Now</p></th>
+<th class="head"><p>Used in</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">feature_key</span></code>, <code class="docutils literal notranslate"><span class="pre">feature_channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">attr</span></code>, <code class="docutils literal notranslate"><span class="pre">channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">KnnFeatureLoss</span></code>, <code class="docutils literal notranslate"><span class="pre">FeatureRasterizer</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">id_key</span></code>, <code class="docutils literal notranslate"><span class="pre">cell_key</span></code>, <code class="docutils literal notranslate"><span class="pre">face_key</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">id_attr</span></code>, <code class="docutils literal notranslate"><span class="pre">cell_attr</span></code>, <code class="docutils literal notranslate"><span class="pre">face_attr</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code> and the mesh losses</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">structure_keys</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">structure_attrs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GraphContext</span></code>, and <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code> (see below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">in_graph</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">graph</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">forward</span></code> of graph layers and models</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">FaceNormalLoss</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapAlignmentLoss</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">im2sim.losses</span></code>. Only the name changed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">StructVirtualNode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StructureVirtualNode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">im2sim.gnn</span></code>. Only the name changed</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epsilon</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">eps</span></code></p></td>
+<td><p>overlap losses</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">voxel_sizes</span></code>, <code class="docutils literal notranslate"><span class="pre">vox_sizes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">voxel_size</span></code></p></td>
+<td><p>rasterizers, <code class="docutils literal notranslate"><span class="pre">mesh_ops.rasterize</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">im_shape</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">image_shape</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mesh_ops.rasterize</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">llim</span></code>, <code class="docutils literal notranslate"><span class="pre">hlim</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RangeNorm</span></code>, <code class="docutils literal notranslate"><span class="pre">FitRangeNorm</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normtorange</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_normtorange</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">in_channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channels</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GraphECA</span></code>, <code class="docutils literal notranslate"><span class="pre">GraphSE</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">activation_name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">activation</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GraphActivation</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">add_residual()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">add_input_residual()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">HalfUNetConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">ReverseHalfUNetConfig</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rasterise_mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">rasterise_nodes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rasterize_mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">rasterize_nodes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normalise</span></code>, <code class="docutils literal notranslate"><span class="pre">standardise</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_normalise</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_standardise</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normalize</span></code>, <code class="docutils literal notranslate"><span class="pre">standardize</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_normalize</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_standardize</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">transforms.ops</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="structvn-is-now-virtualnodegnn-with-the-structures-in-its-config">
+<h4><code class="docutils literal notranslate"><span class="pre">StructVN</span></code> is now <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, with the structures in its config<a class="headerlink" href="#structvn-is-now-virtualnodegnn-with-the-structures-in-its-config" title="Link to this heading">#</a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">StructVN</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">StructVNConfig</span><span class="p">(</span><span class="n">hidden_channels</span><span class="o">=</span><span class="mi">32</span><span class="p">),</span> <span class="n">structure_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"wall_index"</span><span class="p">,</span> <span class="s2">"inlet_index"</span><span class="p">])</span>
+
+<span class="c1"># Now</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">VirtualNodeGNN</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">VirtualNodeGNN</span><span class="o">.</span><span class="n">Config</span><span class="p">([</span><span class="s2">"wall_index"</span><span class="p">,</span> <span class="s2">"inlet_index"</span><span class="p">],</span> <span class="n">hidden_channels</span><span class="o">=</span><span class="mi">32</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>A config file saved with 0.1.0 still loads. Add the structures with <code class="docutils literal notranslate"><span class="pre">cfg.mod(structure_attrs=[...])</span></code>. Settings for the
+prediction, such as <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, are dropped with a warning, because they moved to <code class="docutils literal notranslate"><span class="pre">GraphPredictor</span></code>.</p>
+</section>
+<section id="ssimloss-takes-the-target-first">
+<h4><code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code> takes the target first<a class="headerlink" href="#ssimloss-takes-the-target-first" title="Link to this heading">#</a></h4>
+<p>All losses are now called as <code class="docutils literal notranslate"><span class="pre">loss(y_true,</span> <span class="pre">y_pred)</span></code>. SSIM is symmetric, so the old order gives the same
+value. Only keyword arguments and consistency are affected.</p>
+</section>
+<section id="pipelines-report-missing-keys">
+<h4>Pipelines report missing keys<a class="headerlink" href="#pipelines-report-missing-keys" title="Link to this heading">#</a></h4>
+<p>A <code class="docutils literal notranslate"><span class="pre">Pipeline</span></code> used to skip transforms whose keys were not in the sample, which also hid mistyped keys. It now
+raises a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>. To skip them on purpose:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">inputs</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">allow_missing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Pipeline(transforms,</span> <span class="pre">allow_missing=True)</span></code> does this for every sample. <code class="docutils literal notranslate"><span class="pre">inverse()</span></code> still skips them, and
+pipelines saved with 0.1.0 load with <code class="docutils literal notranslate"><span class="pre">allow_missing=True</span></code>.</p>
+</section>
+<section id="configs-are-checked-when-they-are-built">
+<h4>Configs are checked when they are built<a class="headerlink" href="#configs-are-checked-when-they-are-built" title="Link to this heading">#</a></h4>
+<ul class="simple">
+<li><p>Invalid settings raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Some raised an <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code> before.</p></li>
+<li><p>Loading a config file with an unknown field raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> that names the field.</p></li>
+<li><p>Setting <code class="docutils literal notranslate"><span class="pre">cfg.block_cfg</span></code> on an existing U-Net config had no effect. It now raises an <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>.
+Use <code class="docutils literal notranslate"><span class="pre">cfg.mod(block_cfg=...)</span></code>.</p></li>
+</ul>
+</section>
+<section id="rasterizers-return-only-their-own-channels">
+<h4>Rasterizers return only their own channels<a class="headerlink" href="#rasterizers-return-only-their-own-channels" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">MaskRasterizer</span></code> and <code class="docutils literal notranslate"><span class="pre">FeatureRasterizer</span></code> used to return the image with its last channels replaced.
+Custom rasterizers must also return only the channels they draw.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">rasterizer</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
+
+<span class="c1"># Now, if you call the rasterizer yourself</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">image</span><span class="p">,</span> <span class="n">rasterizer</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">image</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="inversionloss-needs-a-template">
+<h4><code class="docutils literal notranslate"><span class="pre">InversionLoss</span></code> needs a template<a class="headerlink" href="#inversionloss-needs-a-template" title="Link to this heading">#</a></h4>
+<p>It compares each element with the same element of a template mesh, instead of with a fixed volume.
+<code class="docutils literal notranslate"><span class="pre">min_fraction</span></code> is a fraction of the template volume, so an old <code class="docutils literal notranslate"><span class="pre">min_vol</span></code> cannot be reused.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">loss_fn</span> <span class="o">=</span> <span class="n">InversionLoss</span><span class="p">(</span><span class="s2">"volume_cell_index"</span><span class="p">,</span> <span class="n">min_vol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+
+<span class="c1"># Now</span>
+<span class="n">loss_fn</span> <span class="o">=</span> <span class="n">InversionLoss</span><span class="p">(</span><span class="s2">"volume_cell_index"</span><span class="p">,</span> <span class="n">template</span><span class="o">=</span><span class="n">template_graph</span><span class="p">,</span> <span class="n">min_fraction</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The elements are taken from the template. The predicted graph only needs <code class="docutils literal notranslate"><span class="pre">coords</span></code>, with the nodes in the order of the template.</p>
+</section>
+<section id="trilinearprojection-takes-image-shape">
+<h4><code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code> takes <code class="docutils literal notranslate"><span class="pre">image_shape</span></code><a class="headerlink" href="#trilinearprojection-takes-image-shape" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">image_dim</span></code> is removed. Give the shape of the full resolution image. On full resolution feature maps the
+results are the same. On pooled feature maps 0.1.0 sampled the wrong place, so retrain those models.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="n">projection</span> <span class="o">=</span> <span class="n">TrilinearProjection</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span>
+
+<span class="c1"># Now</span>
+<span class="n">projection</span> <span class="o">=</span> <span class="n">TrilinearProjection</span><span class="p">(</span><span class="n">image_shape</span><span class="o">=</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">))</span>
+</pre></div>
+</div>
+</section>
+<section id="import-im2sim-lab-explicitly">
+<h4>Import <code class="docutils literal notranslate"><span class="pre">im2sim.lab</span></code> explicitly<a class="headerlink" href="#import-im2sim-lab-explicitly" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">im2sim</span></code> no longer loads it. Install its dependencies with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;im2sim[lab]&quot;</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 0.1.0</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">im2sim</span>
+<span class="n">im2sim</span><span class="o">.</span><span class="n">lab</span>
+
+<span class="c1"># Now</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">im2sim.lab</span>
+</pre></div>
+</div>
+</section>
+<section id="removed-modules">
+<h4>Removed modules<a class="headerlink" href="#removed-modules" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Removed</p></th>
+<th class="head"><p>Use instead</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">im2sim.utils.api_util</span></code></p></td>
+<td><p>Nothing. It was an internal tool</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">im2sim.data.pca</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FitPCA</span></code> from <code class="docutils literal notranslate"><span class="pre">im2sim.transforms</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">im2sim.data.scaling</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FitZScore</span></code> and <code class="docutils literal notranslate"><span class="pre">FitNorm</span></code> from <code class="docutils literal notranslate"><span class="pre">im2sim.transforms</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">im2sim.models.image_to_graph</span></code></p></td>
+<td><p>It only contained commented-out code</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="new-checks">
+<h4>New checks<a class="headerlink" href="#new-checks" title="Link to this heading">#</a></h4>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DiceLoss</span></code>, <code class="docutils literal notranslate"><span class="pre">IoULoss</span></code>, <code class="docutils literal notranslate"><span class="pre">TverskyLoss</span></code> and <code class="docutils literal notranslate"><span class="pre">FocalTverskyLoss</span></code> raise an error if <code class="docutils literal notranslate"><span class="pre">y_true</span></code> requires a
+gradient, which means that the arguments were swapped. The order is
+<code class="docutils literal notranslate"><span class="pre">loss(y_true,</span> <span class="pre">y_pred)</span></code>.</p></li>
+<li><p>Saving a pipeline that has not been fitted raises an error. Call <code class="docutils literal notranslate"><span class="pre">pipeline.fit(dataset)</span></code> first.</p></li>
+</ul>
+</section>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../tutorials/why_does_it_fail/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Test a graph network with im2sim.lab</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../api_docs/im2sim/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">im2sim</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-0-1-0-to-0-2-0">From 0.1.0 to 0.2.0</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#models-trained-with-0-1-0">Models trained with 0.1.0</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#import-by-the-kind-of-model">Import by the kind of model</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hybrid-models">Hybrid models</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-that-raise-no-error">Changes that raise no error</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#graph-blocks-apply-the-activation-after-every-layer">Graph blocks apply the activation after every layer</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#new-defaults">New defaults</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#u-nets-return-the-size-of-the-input">U-Nets return the size of the input</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#point-and-feature-losses-are-averaged-over-graphs">Point and feature losses are averaged over graphs</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#the-output-activation-is-always-used">The output activation is always used</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rasterizers-draw-points-half-a-voxel-differently">Rasterizers draw points half a voxel differently</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#mesh-losses-are-averaged-over-graphs">Mesh losses are averaged over graphs</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-that-raise-an-error-or-a-warning">Changes that raise an error or a warning</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#renamed-arguments-and-functions">Renamed arguments and functions</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#structvn-is-now-virtualnodegnn-with-the-structures-in-its-config"><code class="docutils literal notranslate"><span class="pre">StructVN</span></code> is now <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, with the structures in its config</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#ssimloss-takes-the-target-first"><code class="docutils literal notranslate"><span class="pre">SSIMLoss</span></code> takes the target first</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#pipelines-report-missing-keys">Pipelines report missing keys</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#configs-are-checked-when-they-are-built">Configs are checked when they are built</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rasterizers-return-only-their-own-channels">Rasterizers return only their own channels</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#inversionloss-needs-a-template"><code class="docutils literal notranslate"><span class="pre">InversionLoss</span></code> needs a template</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#trilinearprojection-takes-image-shape"><code class="docutils literal notranslate"><span class="pre">TrilinearProjection</span></code> takes <code class="docutils literal notranslate"><span class="pre">image_shape</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#import-im2sim-lab-explicitly">Import <code class="docutils literal notranslate"><span class="pre">im2sim.lab</span></code> explicitly</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#removed-modules">Removed modules</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#new-checks">New checks</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By UCL Centre for Translational Cardiac Imaging
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026 University College London.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,758 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>im2sim.losses.ChamferLoss &#8212; IM2SIM Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../../../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/custom.css?v=036672a8" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto|Roboto+Mono" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../../../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../../../../_static/documentation_options.js?v=4a1764ba"></script>
+    <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api_docs/im2sim/losses/ChamferLoss';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.15.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mrphys.github.io/im2sim/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.2.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner = true;
+        </script>
+    <link rel="canonical" href="https://mrphys.github.io/im2sim/0.2.0/api_docs/im2sim/losses/ChamferLoss/" />
+    <link rel="icon" href="../../../../_static/im2sim-logo-stacked-for-light.svg"/>
+    <link rel="index" title="Index" href="../../../../genindex/" />
+    <link rel="search" title="Search" href="../../../../search/" />
+    <link rel="next" title="im2sim.losses.KnnFeatureLoss" href="../KnnFeatureLoss/" />
+    <link rel="prev" title="Points and fields on graphs" href="../points_and_fields/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../../../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../_static/im2sim-logo-stacked-for-light.svg" class="logo__image only-light" alt="IM2SIM Documentation - Home"/>
+    <script>document.write(`<img src="../../../../_static/im2sim-logo-stacked-for-dark.svg" class="logo__image only-dark" alt="IM2SIM Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<script>
+document.write(`
+  <div class="version-switcher__container dropdown">
+    <button id="pst-version-switcher-button-2"
+      type="button"
+      class="version-switcher__button btn btn-sm dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-haspopup="listbox"
+      aria-controls="pst-version-switcher-list-2"
+      aria-label="Version switcher list"
+    >
+      Choose version  <!-- this text may get changed later by javascript -->
+      <span class="caret"></span>
+    </button>
+    <div id="pst-version-switcher-list-2"
+      class="version-switcher__menu dropdown-menu list-group-flush py-0"
+      role="listbox" aria-labelledby="pst-version-switcher-button-2">
+      <!-- dropdown will be populated by javascript on page load -->
+    </div>
+  </div>
+`);
+</script></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/meet_the_vessels/">Meet the vessels</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../tutorials/image_track/">Image models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/synthetic_1_im2mask/">Simple segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/load_and_prepare/">Improving segmentation with transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/remove_noise/">Image denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/change_the_network/">Testing other CNNs</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../tutorials/graph_track/">Graph models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/mesh_to_graph/">Preparing mesh data for DL models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/first_graph_network/">Train a simple graph network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/synthetic_3_mesh2fem/">Mesh to FEM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/synthetic_4_mesh2cfd/">Mesh to CFD</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../tutorials/hybrid_track/">Hybrid models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/synthetic_2_im2mesh/">Image to mesh segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/better_meshes/">Improve mesh quality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/image_to_flow/">Image to simulation results</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../tutorials/advanced_track/">Advanced</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/custom_hybrid_model/">Build your own hybrid model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../tutorials/why_does_it_fail/">Test a graph network with im2sim.lab</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Upgrading</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../../migration/">Migration guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../">im2sim</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../cnn/">im2sim.cnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/ConditionedSqueezeExcite/">im2sim.cnn.ConditionedSqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/DepthwiseConv/">im2sim.cnn.DepthwiseConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/DepthwiseSeparableConv/">im2sim.cnn.DepthwiseSeparableConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/EfficientChannelAttn/">im2sim.cnn.EfficientChannelAttn</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/GhostConv/">im2sim.cnn.GhostConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/HalfUNet/">im2sim.cnn.HalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/HalfUNetConfig/">im2sim.cnn.HalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/ImageConvBlock/">im2sim.cnn.ImageConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/ImageConvBlockConfig/">im2sim.cnn.ImageConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/LayerConfig/">im2sim.cnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/ReverseHalfUNet/">im2sim.cnn.ReverseHalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/ReverseHalfUNetConfig/">im2sim.cnn.ReverseHalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/SqueezeExcite/">im2sim.cnn.SqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/UNet/">im2sim.cnn.UNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cnn/UNetConfig/">im2sim.cnn.UNetConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../gnn/">im2sim.gnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/ChannelDropout/">im2sim.gnn.ChannelDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/DefaultGraphNorm/">im2sim.gnn.DefaultGraphNorm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/DirectionalBlock/">im2sim.gnn.DirectionalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/DirectionalConv/">im2sim.gnn.DirectionalConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/EdgeDropout/">im2sim.gnn.EdgeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphActivation/">im2sim.gnn.GraphActivation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphContext/">im2sim.gnn.GraphContext</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphConvBlock/">im2sim.gnn.GraphConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphConvBlockConfig/">im2sim.gnn.GraphConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphDropout/">im2sim.gnn.GraphDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphECA/">im2sim.gnn.GraphECA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphPredictor/">im2sim.gnn.GraphPredictor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/GraphSE/">im2sim.gnn.GraphSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/LayerConfig/">im2sim.gnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/LocalBlock/">im2sim.gnn.LocalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/NodeDropout/">im2sim.gnn.NodeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/SimpleGNN/">im2sim.gnn.SimpleGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/SimpleGNNConfig/">im2sim.gnn.SimpleGNNConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/SparseOps/">im2sim.gnn.SparseOps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/StructureVirtualNode/">im2sim.gnn.StructureVirtualNode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/VirtualNodeGNN/">im2sim.gnn.VirtualNodeGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../gnn/VirtualNodeGNNConfig/">im2sim.gnn.VirtualNodeGNNConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../hybrid/">im2sim.hybrid</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/FeatureRasterizer/">im2sim.hybrid.FeatureRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/HybridGNet/">im2sim.hybrid.HybridGNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/HybridGNetConfig/">im2sim.hybrid.HybridGNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/HybridModel/">im2sim.hybrid.HybridModel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/Image2Flow/">im2sim.hybrid.Image2Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/Image2FlowConfig/">im2sim.hybrid.Image2FlowConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/MaskRasterizer/">im2sim.hybrid.MaskRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/MeshDeformNet/">im2sim.hybrid.MeshDeformNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/MeshDeformNetConfig/">im2sim.hybrid.MeshDeformNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/TrilinearProjection/">im2sim.hybrid.TrilinearProjection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid/sample_image/">im2sim.hybrid.sample_image</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../">im2sim.losses</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 has-children"><a class="reference internal" href="../segmentation/">Segmentation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../ConfusionLoss/">im2sim.losses.ConfusionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../DiceLoss/">im2sim.losses.DiceLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../FocalTverskyLoss/">im2sim.losses.FocalTverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../IoULoss/">im2sim.losses.IoULoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TverskyLoss/">im2sim.losses.TverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dice_score/">im2sim.losses.dice_score</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../reconstruction/">Image reconstruction</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../SSIMLoss/">im2sim.losses.SSIMLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../points_and_fields/">Points and fields on graphs</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">im2sim.losses.ChamferLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../KnnFeatureLoss/">im2sim.losses.KnnFeatureLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../mesh_quality/">Mesh quality</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../AspectRatioLoss/">im2sim.losses.AspectRatioLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../CapAlignmentLoss/">im2sim.losses.CapAlignmentLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../EdgeLengthDeviationLoss/">im2sim.losses.EdgeLengthDeviationLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../InversionLoss/">im2sim.losses.InversionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PerpendicularCapLoss/">im2sim.losses.PerpendicularCapLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../SmoothDisplacementLoss/">im2sim.losses.SmoothDisplacementLoss</a></li>
+</ul>
+</details></li>
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../data/">im2sim.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../data/Dataset/">im2sim.data.Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/FittableOperation/">im2sim.data.FittableOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/InvertibleOperation/">im2sim.data.InvertibleOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/Operation/">im2sim.data.Operation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/Pipeline/">im2sim.data.Pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/Transform/">im2sim.data.Transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/DataLoader/">im2sim.data.DataLoader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/collate/">im2sim.data.collate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/load_pipeline/">im2sim.data.load_pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/register_op/">im2sim.data.register_op</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../data/save_pipeline/">im2sim.data.save_pipeline</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../transforms/">im2sim.transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../transforms/general/">Transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/FitNorm/">im2sim.transforms.FitNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/FitPCA/">im2sim.transforms.FitPCA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/FitRangeNorm/">im2sim.transforms.FitRangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/FitZScore/">im2sim.transforms.FitZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/Norm/">im2sim.transforms.Norm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/PowerScaling/">im2sim.transforms.PowerScaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RangeNorm/">im2sim.transforms.RangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/ZScore/">im2sim.transforms.ZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/explained_variance/">im2sim.transforms.explained_variance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/transform_from_fn/">im2sim.transforms.transform_from_fn</a></li>
+</ul>
+</details></li>
+
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../transforms/augmentations/">Augmentations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomAffine/">im2sim.transforms.RandomAffine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomElastic/">im2sim.transforms.RandomElastic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomFlip/">im2sim.transforms.RandomFlip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomCrop/">im2sim.transforms.RandomCrop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomNoise/">im2sim.transforms.RandomNoise</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomContrast/">im2sim.transforms.RandomContrast</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomGamma/">im2sim.transforms.RandomGamma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomBiasField/">im2sim.transforms.RandomBiasField</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomBlur/">im2sim.transforms.RandomBlur</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomLowResolution/">im2sim.transforms.RandomLowResolution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../transforms/RandomCoordNoise/">im2sim.transforms.RandomCoordNoise</a></li>
+</ul>
+</details></li>
+
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../mesh_ops/">im2sim.mesh_ops</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/cluster_pool/">im2sim.mesh_ops.cluster_pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/compute_edge_lengths/">im2sim.mesh_ops.compute_edge_lengths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/count_inverted/">im2sim.mesh_ops.count_inverted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_edges/">im2sim.mesh_ops.get_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_edges_surf/">im2sim.mesh_ops.get_edges_surf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_edges_tet/">im2sim.mesh_ops.get_edges_tet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_node_features/">im2sim.mesh_ops.get_node_features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_structure_cells/">im2sim.mesh_ops.get_structure_cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_structure_edges/">im2sim.mesh_ops.get_structure_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/get_structure_ids/">im2sim.mesh_ops.get_structure_ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/hard_threshold/">im2sim.mesh_ops.hard_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/make_padded_batch/">im2sim.mesh_ops.make_padded_batch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/mask_to_points/">im2sim.mesh_ops.mask_to_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/rasterize/">im2sim.mesh_ops.rasterize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/set_attrs/">im2sim.mesh_ops.set_attrs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/soft_threshold/">im2sim.mesh_ops.soft_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/structure_flags/">im2sim.mesh_ops.structure_flags</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_ops/surface_distance/">im2sim.mesh_ops.surface_distance</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../plot/">im2sim.plot</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/ColorScale/">im2sim.plot.ColorScale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Figure/">im2sim.plot.Figure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Graph/">im2sim.plot.Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Layer/">im2sim.plot.Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Mask/">im2sim.plot.Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/MeshMask/">im2sim.plot.MeshMask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/MeshPlot/">im2sim.plot.MeshPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/MeshSequence/">im2sim.plot.MeshSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Panel/">im2sim.plot.Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/PointCloudPlot/">im2sim.plot.PointCloudPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Points/">im2sim.plot.Points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Streamlines/">im2sim.plot.Streamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Surface/">im2sim.plot.Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Trace/">im2sim.plot.Trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/VTUSequence/">im2sim.plot.VTUSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/VolumePlot/">im2sim.plot.VolumePlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/Wireframe/">im2sim.plot.Wireframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/graph_to_mesh/">im2sim.plot.graph_to_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/rasterize_mesh/">im2sim.plot.rasterize_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/rasterize_nodes/">im2sim.plot.rasterize_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/to_pyvista/">im2sim.plot.to_pyvista</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plot/vector_field/">im2sim.plot.vector_field</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../lab/">im2sim.lab</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/AdapterFactory/">im2sim.lab.AdapterFactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/LabResult/">im2sim.lab.LabResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/ModelAdapter/">im2sim.lab.ModelAdapter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/barbell_graph/">im2sim.lab.barbell_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/boundary_layer/">im2sim.lab.boundary_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/copy_task/">im2sim.lab.copy_task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/dummy_image/">im2sim.lab.dummy_image</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/equivariance_error/">im2sim.lab.equivariance_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/from_mesh_graph/">im2sim.lab.from_mesh_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/geometric_targets/">im2sim.lab.geometric_targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/grid_graph/">im2sim.lab.grid_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/harmonic_extension/">im2sim.lab.harmonic_extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/jacobian_reach/">im2sim.lab.jacobian_reach</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/linear_probe/">im2sim.lab.linear_probe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/load_results/">im2sim.lab.load_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/path_graph/">im2sim.lab.path_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/proximity_leakage/">im2sim.lab.proximity_leakage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/resample/">im2sim.lab.resample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/resolution_invariance/">im2sim.lab.resolution_invariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/results_to_frame/">im2sim.lab.results_to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/ring_graph/">im2sim.lab.ring_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/run_suite/">im2sim.lab.run_suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/save_results/">im2sim.lab.save_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/spectral_gain/">im2sim.lab.spectral_gain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/step_sweep/">im2sim.lab.step_sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/tree_graph/">im2sim.lab.tree_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/tube_graph/">im2sim.lab.tube_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../lab/u_tube_graph/">im2sim.lab.u_tube_graph</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../../utils/">im2sim.utils</a></li>
+
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/mrphys/im2sim" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../../_sources/api_docs/im2sim/losses/ChamferLoss.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>im2sim.losses.ChamferLoss</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#im2sim.losses.ChamferLoss"><code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code></a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="im2sim-losses-chamferloss">
+<h1>im2sim.losses.ChamferLoss<a class="headerlink" href="#im2sim-losses-chamferloss" title="Link to this heading">#</a></h1>
+<dl class="py class">
+<dt class="sig sig-object py" id="im2sim.losses.ChamferLoss">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ChamferLoss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id_attr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/mrphys/im2sim/blob/v0.2.0//im2sim/losses/pointcloud.py#L46-L85"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#im2sim.losses.ChamferLoss" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">MeshLoss</span></code></p>
+<p>Computes the Chamfer loss between two point clouds represented as graphs.
+It is computed for each graph and averaged over the batch, so every graph counts the same.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>id_attr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The key in the graph data that contains ids for points corresponding a specific structure.
+Set this if you want to compute the loss only for the surface or inlet etc.
+If None, the loss will be computed for all points in both graphs. Default is None.</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">loss_fn</span> <span class="o">=</span> <span class="n">ChamferLoss</span><span class="p">(</span><span class="n">id_attr</span><span class="o">=</span><span class="s2">"wall_index"</span><span class="p">)</span>  <span class="c1"># only the wall nodes</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">true_graph</span><span class="p">,</span> <span class="n">pred_graph</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Initialize internal Module state, shared by both nn.Module and ScriptModule.</p>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../points_and_fields/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Points and fields on graphs</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../KnnFeatureLoss/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">im2sim.losses.KnnFeatureLoss</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#im2sim.losses.ChamferLoss"><code class="docutils literal notranslate"><span class="pre">ChamferLoss</span></code></a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By UCL Centre for Translational Cardiac Imaging
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026 University College London.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

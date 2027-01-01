@@ -1,0 +1,1322 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Mesh to flow simulation &#8212; IM2SIM Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=036672a8" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto|Roboto+Mono" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../../_static/documentation_options.js?v=4a1764ba"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/synthetic_4_mesh2cfd';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.15.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mrphys.github.io/im2sim/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.2.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner = true;
+        </script>
+    <link rel="canonical" href="https://mrphys.github.io/im2sim/0.2.0/tutorials/synthetic_4_mesh2cfd/" />
+    <link rel="icon" href="../../_static/im2sim-logo-stacked-for-light.svg"/>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Hybrid models" href="../hybrid_track/" />
+    <link rel="prev" title="Mesh to finite element simulation" href="../synthetic_3_mesh2fem/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/im2sim-logo-stacked-for-light.svg" class="logo__image only-light" alt="IM2SIM Documentation - Home"/>
+    <script>document.write(`<img src="../../_static/im2sim-logo-stacked-for-dark.svg" class="logo__image only-dark" alt="IM2SIM Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<script>
+document.write(`
+  <div class="version-switcher__container dropdown">
+    <button id="pst-version-switcher-button-2"
+      type="button"
+      class="version-switcher__button btn btn-sm dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-haspopup="listbox"
+      aria-controls="pst-version-switcher-list-2"
+      aria-label="Version switcher list"
+    >
+      Choose version  <!-- this text may get changed later by javascript -->
+      <span class="caret"></span>
+    </button>
+    <div id="pst-version-switcher-list-2"
+      class="version-switcher__menu dropdown-menu list-group-flush py-0"
+      role="listbox" aria-labelledby="pst-version-switcher-button-2">
+      <!-- dropdown will be populated by javascript on page load -->
+    </div>
+  </div>
+`);
+</script></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../meet_the_vessels/">Meet the vessels</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../image_track/">Image models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_1_im2mask/">Simple segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../load_and_prepare/">Improving segmentation with transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../remove_noise/">Image denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../change_the_network/">Testing other CNNs</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../graph_track/">Graph models</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../mesh_to_graph/">Preparing mesh data for DL models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../first_graph_network/">Train a simple graph network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_3_mesh2fem/">Mesh to FEM</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Mesh to CFD</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../hybrid_track/">Hybrid models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../synthetic_2_im2mesh/">Image to mesh segmentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../better_meshes/">Improve mesh quality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../image_to_flow/">Image to simulation results</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_track/">Advanced</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../custom_hybrid_model/">Build your own hybrid model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../why_does_it_fail/">Test a graph network with im2sim.lab</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Upgrading</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../migration/">Migration guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../api_docs/im2sim/">im2sim</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/cnn/">im2sim.cnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ConditionedSqueezeExcite/">im2sim.cnn.ConditionedSqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/DepthwiseConv/">im2sim.cnn.DepthwiseConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/DepthwiseSeparableConv/">im2sim.cnn.DepthwiseSeparableConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/EfficientChannelAttn/">im2sim.cnn.EfficientChannelAttn</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/GhostConv/">im2sim.cnn.GhostConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/HalfUNet/">im2sim.cnn.HalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/HalfUNetConfig/">im2sim.cnn.HalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ImageConvBlock/">im2sim.cnn.ImageConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ImageConvBlockConfig/">im2sim.cnn.ImageConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/LayerConfig/">im2sim.cnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ReverseHalfUNet/">im2sim.cnn.ReverseHalfUNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/ReverseHalfUNetConfig/">im2sim.cnn.ReverseHalfUNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/SqueezeExcite/">im2sim.cnn.SqueezeExcite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/UNet/">im2sim.cnn.UNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/cnn/UNetConfig/">im2sim.cnn.UNetConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/gnn/">im2sim.gnn</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/ChannelDropout/">im2sim.gnn.ChannelDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DefaultGraphNorm/">im2sim.gnn.DefaultGraphNorm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DirectionalBlock/">im2sim.gnn.DirectionalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/DirectionalConv/">im2sim.gnn.DirectionalConv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/EdgeDropout/">im2sim.gnn.EdgeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphActivation/">im2sim.gnn.GraphActivation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphContext/">im2sim.gnn.GraphContext</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphConvBlock/">im2sim.gnn.GraphConvBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphConvBlockConfig/">im2sim.gnn.GraphConvBlockConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphDropout/">im2sim.gnn.GraphDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphECA/">im2sim.gnn.GraphECA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphPredictor/">im2sim.gnn.GraphPredictor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/GraphSE/">im2sim.gnn.GraphSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/LayerConfig/">im2sim.gnn.LayerConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/LocalBlock/">im2sim.gnn.LocalBlock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/NodeDropout/">im2sim.gnn.NodeDropout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SimpleGNN/">im2sim.gnn.SimpleGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SimpleGNNConfig/">im2sim.gnn.SimpleGNNConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/SparseOps/">im2sim.gnn.SparseOps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/StructureVirtualNode/">im2sim.gnn.StructureVirtualNode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/VirtualNodeGNN/">im2sim.gnn.VirtualNodeGNN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/gnn/VirtualNodeGNNConfig/">im2sim.gnn.VirtualNodeGNNConfig</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/hybrid/">im2sim.hybrid</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/FeatureRasterizer/">im2sim.hybrid.FeatureRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridGNet/">im2sim.hybrid.HybridGNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridGNetConfig/">im2sim.hybrid.HybridGNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/HybridModel/">im2sim.hybrid.HybridModel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/Image2Flow/">im2sim.hybrid.Image2Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/Image2FlowConfig/">im2sim.hybrid.Image2FlowConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MaskRasterizer/">im2sim.hybrid.MaskRasterizer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MeshDeformNet/">im2sim.hybrid.MeshDeformNet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/MeshDeformNetConfig/">im2sim.hybrid.MeshDeformNetConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/TrilinearProjection/">im2sim.hybrid.TrilinearProjection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/hybrid/sample_image/">im2sim.hybrid.sample_image</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/">im2sim.losses</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/segmentation/">Segmentation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/ConfusionLoss/">im2sim.losses.ConfusionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/DiceLoss/">im2sim.losses.DiceLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/FocalTverskyLoss/">im2sim.losses.FocalTverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/IoULoss/">im2sim.losses.IoULoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/TverskyLoss/">im2sim.losses.TverskyLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/dice_score/">im2sim.losses.dice_score</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/reconstruction/">Image reconstruction</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/SSIMLoss/">im2sim.losses.SSIMLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/points_and_fields/">Points and fields on graphs</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/ChamferLoss/">im2sim.losses.ChamferLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/KnnFeatureLoss/">im2sim.losses.KnnFeatureLoss</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/losses/mesh_quality/">Mesh quality</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/AspectRatioLoss/">im2sim.losses.AspectRatioLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/CapAlignmentLoss/">im2sim.losses.CapAlignmentLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/EdgeLengthDeviationLoss/">im2sim.losses.EdgeLengthDeviationLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/InversionLoss/">im2sim.losses.InversionLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/PerpendicularCapLoss/">im2sim.losses.PerpendicularCapLoss</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/losses/SmoothDisplacementLoss/">im2sim.losses.SmoothDisplacementLoss</a></li>
+</ul>
+</details></li>
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/data/">im2sim.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Dataset/">im2sim.data.Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/FittableOperation/">im2sim.data.FittableOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/InvertibleOperation/">im2sim.data.InvertibleOperation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Operation/">im2sim.data.Operation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Pipeline/">im2sim.data.Pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/Transform/">im2sim.data.Transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/DataLoader/">im2sim.data.DataLoader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/collate/">im2sim.data.collate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/load_pipeline/">im2sim.data.load_pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/register_op/">im2sim.data.register_op</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/data/save_pipeline/">im2sim.data.save_pipeline</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/">im2sim.transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/general/">Transforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitNorm/">im2sim.transforms.FitNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitPCA/">im2sim.transforms.FitPCA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitRangeNorm/">im2sim.transforms.FitRangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/FitZScore/">im2sim.transforms.FitZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/Norm/">im2sim.transforms.Norm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/PowerScaling/">im2sim.transforms.PowerScaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RangeNorm/">im2sim.transforms.RangeNorm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/ZScore/">im2sim.transforms.ZScore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/explained_variance/">im2sim.transforms.explained_variance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/transform_from_fn/">im2sim.transforms.transform_from_fn</a></li>
+</ul>
+</details></li>
+
+
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api_docs/im2sim/transforms/augmentations/">Augmentations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomAffine/">im2sim.transforms.RandomAffine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomElastic/">im2sim.transforms.RandomElastic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomFlip/">im2sim.transforms.RandomFlip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomCrop/">im2sim.transforms.RandomCrop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomNoise/">im2sim.transforms.RandomNoise</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomContrast/">im2sim.transforms.RandomContrast</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomGamma/">im2sim.transforms.RandomGamma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomBiasField/">im2sim.transforms.RandomBiasField</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomBlur/">im2sim.transforms.RandomBlur</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomLowResolution/">im2sim.transforms.RandomLowResolution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api_docs/im2sim/transforms/RandomCoordNoise/">im2sim.transforms.RandomCoordNoise</a></li>
+</ul>
+</details></li>
+
+
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/">im2sim.mesh_ops</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/cluster_pool/">im2sim.mesh_ops.cluster_pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/compute_edge_lengths/">im2sim.mesh_ops.compute_edge_lengths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/count_inverted/">im2sim.mesh_ops.count_inverted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges/">im2sim.mesh_ops.get_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges_surf/">im2sim.mesh_ops.get_edges_surf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_edges_tet/">im2sim.mesh_ops.get_edges_tet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_node_features/">im2sim.mesh_ops.get_node_features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_cells/">im2sim.mesh_ops.get_structure_cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_edges/">im2sim.mesh_ops.get_structure_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/get_structure_ids/">im2sim.mesh_ops.get_structure_ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/hard_threshold/">im2sim.mesh_ops.hard_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/make_padded_batch/">im2sim.mesh_ops.make_padded_batch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/mask_to_points/">im2sim.mesh_ops.mask_to_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/rasterize/">im2sim.mesh_ops.rasterize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/set_attrs/">im2sim.mesh_ops.set_attrs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/soft_threshold/">im2sim.mesh_ops.soft_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/structure_flags/">im2sim.mesh_ops.structure_flags</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/mesh_ops/surface_distance/">im2sim.mesh_ops.surface_distance</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/plot/">im2sim.plot</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/ColorScale/">im2sim.plot.ColorScale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Figure/">im2sim.plot.Figure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Graph/">im2sim.plot.Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Layer/">im2sim.plot.Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Mask/">im2sim.plot.Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshMask/">im2sim.plot.MeshMask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshPlot/">im2sim.plot.MeshPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/MeshSequence/">im2sim.plot.MeshSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Panel/">im2sim.plot.Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/PointCloudPlot/">im2sim.plot.PointCloudPlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Points/">im2sim.plot.Points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Streamlines/">im2sim.plot.Streamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Surface/">im2sim.plot.Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Trace/">im2sim.plot.Trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/VTUSequence/">im2sim.plot.VTUSequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/VolumePlot/">im2sim.plot.VolumePlot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/Wireframe/">im2sim.plot.Wireframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/graph_to_mesh/">im2sim.plot.graph_to_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/rasterize_mesh/">im2sim.plot.rasterize_mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/rasterize_nodes/">im2sim.plot.rasterize_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/to_pyvista/">im2sim.plot.to_pyvista</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/plot/vector_field/">im2sim.plot.vector_field</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api_docs/im2sim/lab/">im2sim.lab</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/AdapterFactory/">im2sim.lab.AdapterFactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/LabResult/">im2sim.lab.LabResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/ModelAdapter/">im2sim.lab.ModelAdapter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/barbell_graph/">im2sim.lab.barbell_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/boundary_layer/">im2sim.lab.boundary_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/copy_task/">im2sim.lab.copy_task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/dummy_image/">im2sim.lab.dummy_image</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/equivariance_error/">im2sim.lab.equivariance_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/from_mesh_graph/">im2sim.lab.from_mesh_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/geometric_targets/">im2sim.lab.geometric_targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/grid_graph/">im2sim.lab.grid_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/harmonic_extension/">im2sim.lab.harmonic_extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/jacobian_reach/">im2sim.lab.jacobian_reach</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/linear_probe/">im2sim.lab.linear_probe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/load_results/">im2sim.lab.load_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/path_graph/">im2sim.lab.path_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/proximity_leakage/">im2sim.lab.proximity_leakage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/resample/">im2sim.lab.resample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/resolution_invariance/">im2sim.lab.resolution_invariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/results_to_frame/">im2sim.lab.results_to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/ring_graph/">im2sim.lab.ring_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/run_suite/">im2sim.lab.run_suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/save_results/">im2sim.lab.save_results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/spectral_gain/">im2sim.lab.spectral_gain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/step_sweep/">im2sim.lab.step_sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/tree_graph/">im2sim.lab.tree_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/tube_graph/">im2sim.lab.tube_graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api_docs/im2sim/lab/u_tube_graph/">im2sim.lab.u_tube_graph</a></li>
+</ul>
+</details></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../../api_docs/im2sim/utils/">im2sim.utils</a></li>
+
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-launch-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Launch interactive content">
+    <i class="fas fa-rocket"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://colab.research.google.com/github/mrphys/im2sim/blob/gh-pages/0.2.0/_sources/tutorials/synthetic_4_mesh2cfd.ipynb" target="_blank"
+   class="btn btn-sm dropdown-item"
+   title="Launch on Colab"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  
+    <img alt="Colab logo" src="../../_static/images/logo_colab.png">
+  </span>
+<span class="btn__text-container">Colab</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+<a href="https://github.com/mrphys/im2sim" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/tutorials/synthetic_4_mesh2cfd.ipynb" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.ipynb</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Mesh to flow simulation</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#imports-and-settings">1. Imports and settings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-the-simulations">2. Run the simulations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#structures-and-node-inputs">3. Structures and node inputs</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-inlet-velocity">The inlet velocity</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#datasets-and-data-loaders">4. Datasets and data loaders</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model">5. Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training">6. Training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-on-the-test-set">7. Results on the test set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vary-the-flow-rate">8. Vary the flow rate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations-and-things-to-try">9. Limitations and things to try</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="mesh-to-flow-simulation">
+<h1>Mesh to flow simulation<a class="headerlink" href="#mesh-to-flow-simulation" title="Link to this heading">#</a></h1>
+<p>This tutorial trains the <a class="reference external" href="https://mrphys.github.io/im2sim/0.2.0/api_docs/im2sim/gnn/VirtualNodeGNN/"><code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code></a> of <a class="reference external" href="https://mrphys.github.io/im2sim/0.2.0/tutorials/synthetic_3_mesh2fem/"><strong>Mesh to finite element simulation</strong></a> to predict computational fluid dynamics (CFD) results on a mesh. The new part is a <strong>boundary condition as an input</strong>: the inlet velocity, which differs between vessels.</p>
+<p>The flow is steady and laminar, with a prescribed inlet velocity, no slip at the wall and a free outlet. The targets at every node are</p>
+<ul class="simple">
+<li><p>the <strong>velocity</strong> in x, y and z, in cm/s,</p></li>
+<li><p>the <strong>pressure</strong> in Pa, relative to the outlet.</p></li>
+</ul>
+<p>There are 200 training vessels instead of 80, because the flow varies more between vessels than the stretch test does.</p>
+<blockquote>
+<div><p>Small models on synthetic data, to show how im2sim is used. Not for research conclusions or clinical use. See the <a class="reference external" href="https://mrphys.github.io/im2sim/0.2.0/tutorials/graph_track/#time-and-resources">time and resources</a> and <a class="reference external" href="https://mrphys.github.io/im2sim/0.2.0/tutorials/">how to run the notebooks</a>.</p>
+</div></blockquote>
+<section id="imports-and-settings">
+<h2>1. Imports and settings<a class="headerlink" href="#imports-and-settings" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">synthetic_vessels.py</span></code> and <code class="docutils literal notranslate"><span class="pre">synthetic_simulations.py</span></code> must be in the same folder as this notebook. The simulations also need <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">scikit-fem</span></code>. In Google Colab, the next cell installs im2sim and downloads the files. Anywhere else, it does nothing.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="n">BASE</span> <span class="o">=</span> <span class="s2">"https://raw.githubusercontent.com/mrphys/im2sim/v0.2.0/tools/docs/tutorials"</span>
+    <span class="o">!</span>pip<span class="w"> </span>install<span class="w"> </span>-q<span class="w"> </span><span class="s2">"im2sim[mesh] @ git+https://github.com/mrphys/im2sim@v0.2.0"</span><span class="w"> </span>scikit-fem
+    <span class="o">!</span>wget<span class="w"> </span>-q<span class="w"> </span>-nc<span class="w"> </span><span class="o">{</span>BASE<span class="o">}</span>/synthetic_vessels.py<span class="w"> </span><span class="o">{</span>BASE<span class="o">}</span>/synthetic_simulations.py
+    <span class="o">!</span>apt-get<span class="w"> </span>install<span class="w"> </span>-qq<span class="w"> </span>libosmesa6<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w">  </span>#<span class="w"> </span>draws<span class="w"> </span>the<span class="w"> </span>3D<span class="w"> </span>meshes<span class="w"> </span>without<span class="w"> </span>a<span class="w"> </span>display
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyvista</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch_geometric.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataLoader</span><span class="p">,</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">Pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.gnn</span><span class="w"> </span><span class="kn">import</span> <span class="n">VirtualNodeGNN</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.mesh_ops</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_edges</span><span class="p">,</span> <span class="n">get_structure_cells</span><span class="p">,</span> <span class="n">get_structure_ids</span><span class="p">,</span> <span class="n">structure_flags</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">im2sim.transforms</span><span class="w"> </span><span class="kn">import</span> <span class="n">FitZScore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">synthetic_simulations</span><span class="w"> </span><span class="kn">import</span> <span class="n">MM_PER_VOXEL</span><span class="p">,</span> <span class="n">make_simulations</span><span class="p">,</span> <span class="n">simulate_vessel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">synthetic_vessels</span><span class="w"> </span><span class="kn">import</span> <span class="n">STRUCTURES</span><span class="p">,</span> <span class="n">render</span><span class="p">,</span> <span class="n">template_mesh</span>
+
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+
+<span class="n">DATA_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"synthetic_vessels_data"</span><span class="p">)</span>
+<span class="n">RUN_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"runs/mesh2cfd"</span><span class="p">)</span>
+<span class="n">RUN_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="run-the-simulations">
+<h2>2. Run the simulations<a class="headerlink" href="#run-the-simulations" title="Link to this heading">#</a></h2>
+<p>Each vessel has its own flow rate between 6 and 18 ml/s, stored with the results. With the density and viscosity of blood, the Reynolds number is about 100 to 300 in the template. Speeds and pressures are lower than in a real artery, where the flow is pulsatile.</p>
+<p>Simulations from another tutorial are reused.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">cases</span> <span class="o">=</span> <span class="n">make_simulations</span><span class="p">(</span><span class="n">DATA_DIR</span><span class="p">,</span> <span class="n">n_cases</span><span class="o">=</span><span class="mi">240</span><span class="p">)</span>
+<span class="n">example</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"simulations"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">cases</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2">.vtu"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">example</span><span class="o">.</span><span class="n">point_data</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Flow rate: </span><span class="si">{</span><span class="n">example</span><span class="o">.</span><span class="n">field_data</span><span class="p">[</span><span class="s1">'flow_rate'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ml/s"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>['displacement', 'von_mises', 'velocity', 'pressure']
+Flow rate: 9.0 ml/s
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">cut_open</span><span class="p">(</span><span class="n">mesh</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Half of the vessel, so that we can see inside."""</span>
+    <span class="n">volume</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">extract_cells</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mesh</span><span class="p">[</span><span class="s2">"CellEntityIds"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">volume</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">normal</span><span class="o">=</span><span class="s2">"y"</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+
+
+<span class="n">example</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">example</span><span class="p">[</span><span class="s2">"velocity"</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">cmap</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+    <span class="n">axes</span><span class="p">,</span> <span class="p">[(</span><span class="s2">"Speed (cm/s)"</span><span class="p">,</span> <span class="s2">"speed"</span><span class="p">,</span> <span class="s2">"magma"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Pressure (Pa)"</span><span class="p">,</span> <span class="s2">"pressure"</span><span class="p">,</span> <span class="s2">"cividis"</span><span class="p">)]</span>
+<span class="p">):</span>
+    <span class="n">clim</span> <span class="o">=</span> <span class="p">(</span><span class="n">example</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">example</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">render</span><span class="p">(</span><span class="n">cut_open</span><span class="p">(</span><span class="n">example</span><span class="p">),</span> <span class="n">scalars</span><span class="o">=</span><span class="n">field</span><span class="p">,</span> <span class="n">clim</span><span class="o">=</span><span class="n">clim</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span> <span class="n">lighting</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">plt</span><span class="o">.</span><span class="n">cm</span><span class="o">.</span><span class="n">ScalarMappable</span><span class="p">(</span><span class="n">plt</span><span class="o">.</span><span class="n">Normalize</span><span class="p">(</span><span class="o">*</span><span class="n">clim</span><span class="p">),</span> <span class="n">cmap</span><span class="p">),</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/e0ae76ede928c8f1b07f37d4e48b17a40c978baf43b2f6896fca15ae90c9e7fa.png" src="../../_images/e0ae76ede928c8f1b07f37d4e48b17a40c978baf43b2f6896fca15ae90c9e7fa.png" />
+</div>
+</div>
+<p>The simulations resolve the jet in a narrowing, and the partial pressure recovery behind it.</p>
+</section>
+<section id="structures-and-node-inputs">
+<h2>3. Structures and node inputs<a class="headerlink" href="#structures-and-node-inputs" title="Link to this heading">#</a></h2>
+<p>The structures are the same as in the FEM tutorial: the inlet, the outlet and 8 wall segments, each with its own virtual node. The scaled coordinates and structure flags are the first six inputs.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">N_SEGMENTS</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">SCALE</span> <span class="o">=</span> <span class="mf">25.0</span>  <span class="c1"># mm, so that the coordinates are a few units at most</span>
+
+<span class="n">template</span> <span class="o">=</span> <span class="n">template_mesh</span><span class="p">()</span>
+<span class="n">template_points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">points</span><span class="p">)</span>
+<span class="n">structure_ids</span> <span class="o">=</span> <span class="n">get_structure_ids</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">STRUCTURES</span><span class="p">)</span>
+<span class="n">structure_cells</span> <span class="o">=</span> <span class="n">get_structure_cells</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">STRUCTURES</span><span class="p">)</span>
+<span class="n">edge_index</span> <span class="o">=</span> <span class="n">get_edges</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># edges of the tetrahedra (CellEntityIds 1)</span>
+
+<span class="c1"># Split the wall nodes by their position along the template</span>
+<span class="n">wall</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"wall_index"</span><span class="p">]</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">template_points</span><span class="p">[</span><span class="n">wall</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+<span class="n">segment</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">((</span><span class="n">z</span> <span class="o">-</span> <span class="n">z</span><span class="o">.</span><span class="n">min</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="n">z</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">z</span><span class="o">.</span><span class="n">min</span><span class="p">())</span> <span class="o">*</span> <span class="n">N_SEGMENTS</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">N_SEGMENTS</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">structures</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"wall_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">_index"</span><span class="p">:</span> <span class="n">wall</span><span class="p">[</span><span class="n">segment</span> <span class="o">==</span> <span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_SEGMENTS</span><span class="p">)}</span>
+
+<span class="c1"># A node in several structures belongs to the last one, so the rims count as inlet and outlet</span>
+<span class="n">structures</span><span class="p">[</span><span class="s2">"inlet_index"</span><span class="p">]</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"inlet_index"</span><span class="p">]</span>
+<span class="n">structures</span><span class="p">[</span><span class="s2">"outlet_index"</span><span class="p">]</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"outlet_index"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_inputs</span><span class="p">(</span><span class="n">points</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Centred coordinates in mm, and flags for the inlet, outlet and wall."""</span>
+    <span class="n">coords</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">((</span><span class="n">points</span> <span class="o">-</span> <span class="n">template_points</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">*</span> <span class="n">MM_PER_VOXEL</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">flags</span> <span class="o">=</span> <span class="n">structure_flags</span><span class="p">(</span><span class="n">structure_ids</span><span class="p">,</span> <span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">,</span> <span class="s2">"wall"</span><span class="p">],</span> <span class="n">n_nodes</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">coords</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">coords</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">coords</span> <span class="o">/</span> <span class="n">SCALE</span><span class="p">,</span> <span class="n">flags</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="the-inlet-velocity">
+<h3>The inlet velocity<a class="headerlink" href="#the-inlet-velocity" title="Link to this heading">#</a></h3>
+<p>The mesh does not show the flow rate, so it has to be an input. We add three channels to <code class="docutils literal notranslate"><span class="pre">x</span></code>: the velocity vector at the inlet nodes, and zero at all other nodes. The virtual node of the inlet passes it on to the whole mesh.</p>
+<p><img alt="The inlet velocity is an input, and the virtual nodes spread it" src="../../_images/boundary_condition.svg" /></p>
+<p><em>Left: the input is a velocity at the inlet nodes, and zero elsewhere. Right: after one block of <code class="docutils literal notranslate"><span class="pre">VirtualNodeGNN</span></code>, it can affect every node.</em></p>
+<p><code class="docutils literal notranslate"><span class="pre">inlet_velocity</span></code> computes a parabolic profile from the flow rate and the inlet of the mesh, as the simulation does. The network can therefore also be used on meshes without a simulation.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">VELOCITY_SCALE</span> <span class="o">=</span> <span class="mf">10.0</span>  <span class="c1"># cm/s</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">inlet_velocity</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">flow_rate</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Parabolic velocity (cm/s) at the inlet nodes and zero elsewhere, shape (N, 3)."""</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"inlet_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="n">inlet</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">*</span> <span class="n">MM_PER_VOXEL</span> <span class="o">/</span> <span class="mi">10</span>  <span class="c1"># cm</span>
+
+    <span class="c1"># The outer ring of the inlet touches the wall</span>
+    <span class="n">is_rim</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"wall_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">())</span>
+    <span class="n">centre</span> <span class="o">=</span> <span class="n">inlet</span><span class="p">[</span><span class="n">is_rim</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">inlet</span> <span class="o">-</span> <span class="n">centre</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="n">distance</span><span class="p">[</span><span class="n">is_rim</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+    <span class="c1"># The flow enters at a right angle to the inlet, towards the inside of the vessel</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">structure_cells</span><span class="p">[</span><span class="s2">"inlet_cell_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()]</span>
+    <span class="n">outwards</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">direction</span> <span class="o">=</span> <span class="o">-</span><span class="n">outwards</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">outwards</span><span class="p">)</span>
+
+    <span class="n">mean_speed</span> <span class="o">=</span> <span class="n">flow_rate</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">radius</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">speed</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">mean_speed</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="n">distance</span> <span class="o">/</span> <span class="n">radius</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">speed</span><span class="p">[</span><span class="n">is_rim</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">velocity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="n">velocity</span><span class="p">[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">=</span> <span class="n">speed</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">direction</span>
+    <span class="k">return</span> <span class="n">velocity</span>
+
+
+<span class="n">nodes</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"inlet_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+<span class="n">difference</span> <span class="o">=</span> <span class="n">inlet_velocity</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">example</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="n">example</span><span class="o">.</span><span class="n">field_data</span><span class="p">[</span><span class="s2">"flow_rate"</span><span class="p">][</span><span class="mi">0</span><span class="p">])[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">-</span> <span class="n">example</span><span class="p">[</span><span class="s2">"velocity"</span><span class="p">][</span><span class="n">nodes</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Largest difference from the simulated inlet velocity: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> cm/s"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Largest difference from the simulated inlet velocity: 0.0112 cm/s
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="datasets-and-data-loaders">
+<h2>4. Datasets and data loaders<a class="headerlink" href="#datasets-and-data-loaders" title="Link to this heading">#</a></h2>
+<p>Each graph holds <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">coords</span></code>, the structures and the targets <code class="docutils literal notranslate"><span class="pre">y</span></code>. <code class="docutils literal notranslate"><span class="pre">FitZScore</span></code> scales the three velocities and the pressure separately, as before.</p>
+<p>The first 120 vessels are split as in the other tutorials, so the test vessels are the same. The other 120 are all used for training.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">flow_rate</span><span class="p">):</span>
+    <span class="n">coords</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="n">node_inputs</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+    <span class="n">velocity</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">inlet_velocity</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">flow_rate</span><span class="p">)</span> <span class="o">/</span> <span class="n">VELOCITY_SCALE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Data</span><span class="p">(</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">x</span><span class="p">,</span> <span class="n">velocity</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="n">coords</span><span class="o">=</span><span class="n">coords</span><span class="p">,</span>
+        <span class="n">edge_index</span><span class="o">=</span><span class="n">edge_index</span><span class="p">,</span>
+        <span class="n">num_nodes</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),</span>
+        <span class="o">**</span><span class="n">structures</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_graph</span><span class="p">(</span><span class="n">case</span><span class="p">):</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"simulations"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">case</span><span class="si">}</span><span class="s2">.vtu"</span><span class="p">)</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="n">mesh</span><span class="o">.</span><span class="n">field_data</span><span class="p">[</span><span class="s2">"flow_rate"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">y</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">mesh</span><span class="p">[</span><span class="s2">"velocity"</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s2">"pressure"</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">graph</span>
+
+
+<span class="n">graphs</span> <span class="o">=</span> <span class="p">{</span><span class="n">case</span><span class="p">:</span> <span class="n">load_graph</span><span class="p">(</span><span class="n">case</span><span class="p">)</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">cases</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_case</span><span class="p">(</span><span class="n">case</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"graph"</span><span class="p">:</span> <span class="n">graphs</span><span class="p">[</span><span class="n">case</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()}</span>
+
+
+<span class="n">first</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="n">cases</span><span class="p">[:</span><span class="mi">120</span><span class="p">],</span> <span class="n">cases</span><span class="p">[</span><span class="mi">120</span><span class="p">:]</span>
+<span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+<span class="n">train_cases</span><span class="p">,</span> <span class="n">val_cases</span><span class="p">,</span> <span class="n">test_cases</span> <span class="o">=</span> <span class="n">first</span><span class="p">[:</span><span class="mi">80</span><span class="p">]</span> <span class="o">+</span> <span class="n">extra</span><span class="p">,</span> <span class="n">first</span><span class="p">[</span><span class="mi">80</span><span class="p">:</span><span class="mi">100</span><span class="p">],</span> <span class="n">first</span><span class="p">[</span><span class="mi">100</span><span class="p">:]</span>
+
+<span class="n">pipeline</span> <span class="o">=</span> <span class="n">Pipeline</span><span class="p">([</span><span class="n">FitZScore</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">],</span> <span class="n">attr</span><span class="o">=</span><span class="s2">"y"</span><span class="p">,</span> <span class="n">per_channel</span><span class="o">=</span><span class="kc">True</span><span class="p">)])</span>
+<span class="n">pipeline</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">train_cases</span><span class="p">))</span>
+
+<span class="n">train_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">train_cases</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">val_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">Dataset</span><span class="p">(</span><span class="n">load_case</span><span class="p">,</span> <span class="n">val_cases</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Train: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train_cases</span><span class="p">)</span><span class="si">}</span><span class="s2">, validation: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">val_cases</span><span class="p">)</span><span class="si">}</span><span class="s2">, test: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_cases</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">graphs</span><span class="p">[</span><span class="n">cases</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Train: 200, validation: 20, test: 20
+Data(x=[2013, 9], edge_index=[2, 24184], coords=[2013, 3], num_nodes=2013, wall_0_index=[96], wall_1_index=[96], wall_2_index=[96], wall_3_index=[96], wall_4_index=[96], wall_5_index=[96], wall_6_index=[96], wall_7_index=[120], inlet_index=[61], outlet_index=[61], y=[2013, 4])
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="model">
+<h2>5. Model<a class="headerlink" href="#model" title="Link to this heading">#</a></h2>
+<p>The config is the same as in the FEM tutorial. Only <code class="docutils literal notranslate"><span class="pre">in_channels</span></code> changes, from 6 to 9.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">cfg</span> <span class="o">=</span> <span class="n">VirtualNodeGNN</span><span class="o">.</span><span class="n">Config</span><span class="p">(</span>
+    <span class="n">structure_attrs</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+    <span class="n">hidden_channels</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span>
+    <span class="n">n_blocks</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">n_local</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">conv_cfg</span><span class="o">=</span><span class="n">VirtualNodeGNN</span><span class="o">.</span><span class="n">LayerConfig</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"DirectionalConv"</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">=</span><span class="p">{}),</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">VirtualNodeGNN</span><span class="p">(</span>
+    <span class="n">in_channels</span><span class="o">=</span><span class="n">graphs</span><span class="p">[</span><span class="n">cases</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">cfg</span><span class="o">=</span><span class="n">cfg</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Parameters: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Parameters: 184,372
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="training">
+<h2>6. Training<a class="headerlink" href="#training" title="Link to this heading">#</a></h2>
+<p>The loss is the mean squared error of the scaled targets.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">run_epoch</span><span class="p">(</span><span class="n">loader</span><span class="p">,</span> <span class="n">optimiser</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scheduler</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One pass over the data. Trains if an optimiser is given. Returns the mean loss."""</span>
+    <span class="n">is_train</span> <span class="o">=</span> <span class="n">optimiser</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="n">is_train</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">set_grad_enabled</span><span class="p">(</span><span class="n">is_train</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+            <span class="n">loss</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">mse_loss</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">is_train</span><span class="p">:</span>
+                <span class="n">optimiser</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+                <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+                <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="mf">1.0</span><span class="p">)</span>
+                <span class="n">optimiser</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+                <span class="n">scheduler</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+            <span class="n">total</span> <span class="o">+=</span> <span class="n">loss</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">loader</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">total</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">EPOCHS</span> <span class="o">=</span> <span class="mi">50</span>
+
+<span class="n">optimiser</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">weight_decay</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">)</span>
+<span class="n">scheduler</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">lr_scheduler</span><span class="o">.</span><span class="n">OneCycleLR</span><span class="p">(</span>
+    <span class="n">optimiser</span><span class="p">,</span> <span class="n">max_lr</span><span class="o">=</span><span class="mf">4e-3</span><span class="p">,</span> <span class="n">total_steps</span><span class="o">=</span><span class="n">EPOCHS</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_loader</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">history</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"train"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"val"</span><span class="p">:</span> <span class="p">[]}</span>
+
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">EPOCHS</span><span class="p">):</span>
+    <span class="n">history</span><span class="p">[</span><span class="s2">"train"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">run_epoch</span><span class="p">(</span><span class="n">train_loader</span><span class="p">,</span> <span class="n">optimiser</span><span class="p">,</span> <span class="n">scheduler</span><span class="p">))</span>
+    <span class="n">history</span><span class="p">[</span><span class="s2">"val"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">run_epoch</span><span class="p">(</span><span class="n">val_loader</span><span class="p">))</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">epoch</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="mi">5</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Epoch </span><span class="si">{</span><span class="n">epoch</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">EPOCHS</span><span class="si">}</span><span class="s2">  "</span>
+            <span class="sa">f</span><span class="s2">"train loss </span><span class="si">{</span><span class="n">history</span><span class="p">[</span><span class="s1">'train'</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  val loss </span><span class="si">{</span><span class="n">history</span><span class="p">[</span><span class="s1">'val'</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+
+<span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">state_dict</span><span class="p">(),</span> <span class="n">RUN_DIR</span> <span class="o">/</span> <span class="s2">"mesh2cfd.pth"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Epoch  5/50  train loss 0.5583  val loss 0.3963
+Epoch 10/50  train loss 0.4205  val loss 0.4946
+Epoch 15/50  train loss 0.3395  val loss 0.2035
+Epoch 20/50  train loss 0.2435  val loss 0.2094
+Epoch 25/50  train loss 0.1389  val loss 0.1175
+Epoch 30/50  train loss 0.0785  val loss 0.0620
+Epoch 35/50  train loss 0.0466  val loss 0.0407
+Epoch 40/50  train loss 0.0255  val loss 0.0250
+Epoch 45/50  train loss 0.0140  val loss 0.0192
+Epoch 50/50  train loss 0.0130  val loss 0.0189
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">epochs</span> <span class="o">=</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">EPOCHS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">history</span><span class="p">[</span><span class="s2">"train"</span><span class="p">],</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Train"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">history</span><span class="p">[</span><span class="s2">"val"</span><span class="p">],</span> <span class="s2">"--"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Validation"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">yscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">"Epoch"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Mean squared error (normalised)"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/be5d6ac2e58ab11a4a23bfd01699396745e1a8f5a10da38749211a57f55543e9.png" src="../../_images/be5d6ac2e58ab11a4a23bfd01699396745e1a8f5a10da38749211a57f55543e9.png" />
+</div>
+</div>
+</section>
+<section id="results-on-the-test-set">
+<h2>7. Results on the test set<a class="headerlink" href="#results-on-the-test-set" title="Link to this heading">#</a></h2>
+<p>The baseline is the mean result of the training vessels at each node.</p>
+<ul class="simple">
+<li><p><strong>Velocity and pressure</strong>: mean error over all nodes.</p></li>
+<li><p><strong>Pressure drop</strong>: error in the difference between the mean inlet and outlet pressure.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span><span class="n">graph</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Run the network on one graph and return the outputs in physical units, shape (N, 4)."""</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">batch</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">inverse_values</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"graph"</span><span class="p">,</span> <span class="n">attr</span><span class="o">=</span><span class="s2">"y"</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>  <span class="c1"># undo the scaling of graph.y</span>
+
+
+<span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="n">predicted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">predict</span><span class="p">(</span><span class="n">graphs</span><span class="p">[</span><span class="n">case</span><span class="p">])</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">test_cases</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">test_cases</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> s per vessel"</span><span class="p">)</span>
+
+<span class="n">true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">graphs</span><span class="p">[</span><span class="n">case</span><span class="p">]</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">test_cases</span><span class="p">])</span>
+<span class="n">average</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">graphs</span><span class="p">[</span><span class="n">case</span><span class="p">]</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">train_cases</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)[</span><span class="kc">None</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0.009 s per vessel
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">inlet_nodes</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"inlet_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+<span class="n">outlet_nodes</span> <span class="o">=</span> <span class="n">structure_ids</span><span class="p">[</span><span class="s2">"outlet_index"</span><span class="p">]</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">pressure_drop</span><span class="p">(</span><span class="n">fields</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fields</span><span class="p">[:,</span> <span class="n">inlet_nodes</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">fields</span><span class="p">[:,</span> <span class="n">outlet_nodes</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fields</span><span class="p">):</span>
+    <span class="n">velocity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="n">pressure</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="n">drop</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pressure_drop</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">-</span> <span class="n">pressure_drop</span><span class="p">(</span><span class="n">true</span><span class="p">))</span>
+    <span class="n">relative</span> <span class="o">=</span> <span class="p">(</span><span class="n">drop</span> <span class="o">/</span> <span class="n">pressure_drop</span><span class="p">(</span><span class="n">true</span><span class="p">))</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">*</span> <span class="mi">100</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16s</span><span class="si">}{</span><span class="n">velocity</span><span class="si">:</span><span class="s2">11.2f</span><span class="si">}</span><span class="s2"> cm/s</span><span class="si">{</span><span class="n">pressure</span><span class="si">:</span><span class="s2">11.2f</span><span class="si">}</span><span class="s2"> Pa</span><span class="si">{</span><span class="n">drop</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}</span><span class="s2"> Pa (</span><span class="si">{</span><span class="n">relative</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> %)"</span><span class="p">)</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">16s</span><span class="si">}{</span><span class="s1">'Velocity'</span><span class="si">:</span><span class="s2">&gt;16s</span><span class="si">}{</span><span class="s1">'Pressure'</span><span class="si">:</span><span class="s2">&gt;14s</span><span class="si">}{</span><span class="s1">'Pressure drop'</span><span class="si">:</span><span class="s2">&gt;20s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">report</span><span class="p">(</span><span class="s2">"Training average"</span><span class="p">,</span> <span class="n">average</span><span class="p">)</span>
+<span class="n">report</span><span class="p">(</span><span class="s2">"VirtualNodeGNN"</span><span class="p">,</span> <span class="n">predicted</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>                        Velocity      Pressure       Pressure drop
+Training average       1.51 cm/s       1.97 Pa      3.49 Pa (289 %)
+VirtualNodeGNN         0.29 cm/s       0.49 Pa      0.84 Pa (20 %)
+</pre></div>
+</div>
+</div>
+</div>
+<p>We also trained the network without the three velocity inputs:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Network</p></th>
+<th class="head"><p>Velocity</p></th>
+<th class="head"><p>Pressure</p></th>
+<th class="head"><p>Pressure drop</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Training average</p></td>
+<td><p>1.51 cm/s</p></td>
+<td><p>1.97 Pa</p></td>
+<td><p>3.49 Pa</p></td>
+</tr>
+<tr class="row-odd"><td><p>Without the inlet velocity</p></td>
+<td><p>1.12 cm/s</p></td>
+<td><p>1.14 Pa</p></td>
+<td><p>1.97 Pa</p></td>
+</tr>
+<tr class="row-even"><td><p>With the inlet velocity</p></td>
+<td><p>0.29 cm/s</p></td>
+<td><p>0.49 Pa</p></td>
+<td><p>0.84 Pa</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Any boundary condition that varies between cases should be an input. The stretch test did not need this, because its boundary conditions were the same for every vessel.</p>
+<p>The speed and pressure for the test vessels with the highest, median and lowest pressure error, cut open lengthwise:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">predicted</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">error</span><span class="p">)</span>
+<span class="n">chosen</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Worst"</span><span class="p">:</span> <span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"Middle"</span><span class="p">:</span> <span class="n">order</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">"Best"</span><span class="p">:</span> <span class="n">order</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]}</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mf">5.2</span><span class="p">),</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"constrained"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">chosen</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"simulations"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">test_cases</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">.vtu"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">cmap</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="s2">"magma"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"pressure"</span><span class="p">,</span> <span class="s2">"cividis"</span><span class="p">)]):</span>
+        <span class="n">images</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">fields</span> <span class="ow">in</span> <span class="p">(</span><span class="n">true</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">predicted</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+            <span class="n">mesh</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">fields</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">mesh</span><span class="p">[</span><span class="s2">"pressure"</span><span class="p">]</span> <span class="o">=</span> <span class="n">fields</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">]</span>
+            <span class="n">images</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">cut_open</span><span class="p">(</span><span class="n">mesh</span><span class="p">),</span> <span class="n">mesh</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()))</span>
+        <span class="n">clim</span> <span class="o">=</span> <span class="p">(</span><span class="n">images</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">images</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>  <span class="c1"># the range of the simulation</span>
+        <span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="n">half</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">images</span><span class="p">):</span>
+            <span class="n">ax</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">column</span> <span class="o">+</span> <span class="n">offset</span><span class="p">]</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">render</span><span class="p">(</span><span class="n">half</span><span class="p">,</span> <span class="n">scalars</span><span class="o">=</span><span class="n">field</span><span class="p">,</span> <span class="n">clim</span><span class="o">=</span><span class="n">clim</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span> <span class="n">lighting</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="s2">"cm/s"</span> <span class="k">if</span> <span class="n">field</span> <span class="o">==</span> <span class="s2">"speed"</span> <span class="k">else</span> <span class="s2">"Pa"</span>
+        <span class="n">colour_scale</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">cm</span><span class="o">.</span><span class="n">ScalarMappable</span><span class="p">(</span><span class="n">plt</span><span class="o">.</span><span class="n">Normalize</span><span class="p">(</span><span class="o">*</span><span class="n">clim</span><span class="p">),</span> <span class="n">cmap</span><span class="p">)</span>
+        <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">colour_scale</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">unit</span><span class="p">)</span>
+    <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">error</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Pa"</span><span class="p">)</span>
+<span class="n">titles</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Speed, CFD"</span><span class="p">,</span> <span class="s2">"Speed, VirtualNodeGNN"</span><span class="p">,</span> <span class="s2">"Pressure, CFD"</span><span class="p">,</span> <span class="s2">"Pressure, VirtualNodeGNN"</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">titles</span><span class="p">):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes</span><span class="o">.</span><span class="n">ravel</span><span class="p">():</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">([])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_frame_on</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/b7f3ec61612be3ef931c8db72505d06b058b4ac4a6634090275d7c56e76d881c.png" src="../../_images/b7f3ec61612be3ef931c8db72505d06b058b4ac4a6634090275d7c56e76d881c.png" />
+</div>
+</div>
+</section>
+<section id="vary-the-flow-rate">
+<h2>8. Vary the flow rate<a class="headerlink" href="#vary-the-flow-rate" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">build_graph(points,</span> <span class="pre">flow_rate)</span></code> needs only a mesh and a flow rate, so the network can be evaluated at any flow rate. This cell compares it with the simulation for one test vessel.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">case</span> <span class="o">=</span> <span class="s2">"vessel_035"</span>
+<span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">pv</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"simulations"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">case</span><span class="si">}</span><span class="s2">.vtu"</span><span class="p">)</span><span class="o">.</span><span class="n">points</span><span class="p">)</span>
+<span class="n">flow_rates</span> <span class="o">=</span> <span class="p">[</span><span class="mi">6</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">18</span><span class="p">]</span>
+
+<span class="n">network</span> <span class="o">=</span> <span class="p">[</span><span class="n">predict</span><span class="p">(</span><span class="n">build_graph</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">flow</span><span class="p">))</span> <span class="k">for</span> <span class="n">flow</span> <span class="ow">in</span> <span class="n">flow_rates</span><span class="p">]</span>
+<span class="n">simulation</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">flow</span> <span class="ow">in</span> <span class="n">flow_rates</span><span class="p">:</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">simulate_vessel</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">case</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">:]),</span> <span class="n">flow_rate</span><span class="o">=</span><span class="n">flow</span><span class="p">)</span>
+    <span class="n">simulation</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">mesh</span><span class="p">[</span><span class="s2">"velocity"</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s2">"pressure"</span><span class="p">]])</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_rates</span><span class="p">,</span> <span class="n">pressure_drop</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">simulation</span><span class="p">)),</span> <span class="s2">"ko-"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Simulation"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_rates</span><span class="p">,</span> <span class="n">pressure_drop</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">network</span><span class="p">)),</span> <span class="s2">"s--"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#d1495b"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"VirtualNodeGNN"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">"Flow rate (ml/s)"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Pressure drop (Pa)"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="n">case</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/13ebf24d2aced303c727d90739f880748a1cfdb700f4ebc74134ed144247b4b2.png" src="../../_images/13ebf24d2aced303c727d90739f880748a1cfdb700f4ebc74134ed144247b4b2.png" />
+</div>
+</div>
+<p>The network follows the simulation up to about 12 ml/s, and predicts too low a pressure drop above that. This vessel has a tight narrowing, and only 5 of the 200 training vessels have a pressure drop above 15 Pa. The network gives no warning when an input is outside the range of its training data.</p>
+</section>
+<section id="limitations-and-things-to-try">
+<h2>9. Limitations and things to try<a class="headerlink" href="#limitations-and-things-to-try" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Resolution</strong>: the mesh has four rings of nodes between the centre and the wall, too few for the thin layer of backflow behind a tight narrowing. To study backflow or wall shear stress, add rings near the wall in <code class="docutils literal notranslate"><span class="pre">unit_cylinder</span></code>.</p></li>
+<li><p><strong>Boundary conditions</strong>: the training flow rates are 6 to 18 ml/s. Try 30 ml/s in section 8, and compare with the simulation.</p></li>
+<li><p><strong>Conservation of mass</strong>: the loss does not enforce it. Compare the flow through several cross-sections.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../synthetic_3_mesh2fem/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Mesh to finite element simulation</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../hybrid_track/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Hybrid models</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#imports-and-settings">1. Imports and settings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-the-simulations">2. Run the simulations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#structures-and-node-inputs">3. Structures and node inputs</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-inlet-velocity">The inlet velocity</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#datasets-and-data-loaders">4. Datasets and data loaders</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model">5. Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training">6. Training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-on-the-test-set">7. Results on the test set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vary-the-flow-rate">8. Vary the flow rate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations-and-things-to-try">9. Limitations and things to try</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By UCL Centre for Translational Cardiac Imaging
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026 University College London.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

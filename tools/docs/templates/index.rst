@@ -209,7 +209,7 @@ Cite
 .. code-block:: bibtex
 
    @software{im2sim,
-     author  = {Raman, Anirudh and Wrobel, Mark and Yao, Tina and Montalt-Tordera, Javier and Steeden, Jennifer and Muthurangu, Vivek},
+     author  = {Raman, Anirudh and Hartmann, Luca and Wrobel, Mark and Yao, Tina and Montalt-Tordera, Javier and Steeden, Jennifer and Muthurangu, Vivek},
      title   = {im2sim: a framework for ML-accelerated digital twins},
      url     = {https://github.com/mrphys/im2sim},
    }

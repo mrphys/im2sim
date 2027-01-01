@@ -48,14 +48,12 @@ and hybrid architectures that combine them.
 ``im2sim`` has got you covered for end-to-end DL model development with tools for:
 
 * :doc:`Turning meshes into graphs <api_docs/im2sim/mesh_ops>`: get the nodes, edges and simulation results from a surface or volume
-  mesh, and label its structures, such as the wall and the inlet, so that models and losses can use them by name.
-* :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample. The
-  ``DataLoader`` stacks the images and joins the graphs into one batch.
-* :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set if you
-  like, and undo it on the predictions. Random rotations, crops and elastic deformations change an image, its mask and its mesh
-  together, and there are noise, blur and contrast augmentations for images.
-* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and meshes or the results on them
-  (Chamfer, nearest neighbours). Mesh quality losses help to keep the cells of a predicted mesh well shaped, as a simulation needs.
+  mesh.
+* :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample, with flexible batching. 
+* :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set and 
+   augment images, masks and graphs together
+* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and meshes quality or the simulation results on them
+  (Chamfer, nearest neighbours). 
 * :doc:`Plotting <api_docs/im2sim/plot>`: draw meshes, graphs, point clouds and streamlines side by side, step through a 3D image
   with its masks on top, and save the result as a picture or an animation.
 
@@ -209,7 +207,7 @@ Cite
 .. code-block:: bibtex
 
    @software{im2sim,
-     author  = {Raman, Anirudh and Wrobel, Mark and Yao, Tina and Montalt-Tordera, Javier and Steeden, Jennifer and Muthurangu, Vivek},
+     author  = {Raman, Anirudh and Hartmann, Luca and Wrobel, Mark and Yao, Tina and Montalt-Tordera, Javier and Steeden, Jennifer and Muthurangu, Vivek},
      title   = {im2sim: a framework for ML-accelerated digital twins},
      url     = {https://github.com/mrphys/im2sim},
    }

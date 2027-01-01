@@ -33,7 +33,7 @@ im2sim
 
 .. div:: landing-lead
 
-   A PyTorch library for building ML pipelines to derive meshes and physics simulation results from medical images.
+   A PyTorch library for building Deep Learning pipelines to derive meshes and physics simulation results from medical images.
 
 .. container:: landing-badges
 
@@ -52,8 +52,8 @@ and hybrid architectures that combine them.
 * :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample, with flexible batching.
 * :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set, and
   augment images, masks and graphs together.
-* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and mesh quality or the simulation results on them
-  (Chamfer, nearest neighbours).
+* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), mesh shapes (Chamfer) and the
+  simulation results on them (nearest neighbours), and improve mesh quality.
 * :doc:`Plotting <api_docs/im2sim/plot>`: draw meshes, graphs, point clouds and streamlines side by side, step through a 3D image
   with its masks on top, and save the result as a picture or an animation.
 
@@ -121,6 +121,8 @@ What you can do
 
 Hybrid CNN-GNN models in a few lines of code!
 ---------------------------------------------
+
+To derive the 3D mesh and pressure values from an image, you can combine a U-Net and a VirtualNodeGNN in a HybridModel:
 
 .. code-block:: python
 

@@ -33,7 +33,7 @@ __uri__ = "https://github.com/mrphys/im2sim"
 
 __version__ = "0.1.0"
 
-__author__ = "Anirudh Raman, Vivek Muthurangu, Javier Montalt-Tordera"
+__author__ = "UCL Centre for Translational Cardiac Imaging"
 __email__ = "v.muthurangu@ucl.ac.uk"
 
 __license__ = "Apache 2.0"

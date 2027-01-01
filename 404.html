@@ -5,11 +5,11 @@
 <title>Page not found - IM2SIM documentation</title>
 <script>
 // Addresses from before the website had versions go to the same page of the newest release
-const root = "https://mrphys.github.io/im2sim/", versions = ["dev"];
+const root = "https://mrphys.github.io/im2sim/", versions = ["dev", "0.1.0"];
 const base = new URL(root).pathname;
 const page = location.pathname.startsWith(base) ? location.pathname.slice(base.length) : "";
 if (page && !versions.includes(page.split("/")[0]) && !/^[0-9]/.test(page)) {
-  location.replace(root + "dev/" + page + location.search + location.hash);
+  location.replace(root + "0.1.0/" + page + location.search + location.hash);
 }
 </script>
 <style>body { font-family: sans-serif; max-width: 36em; margin: 4em auto; padding: 0 1em; }</style>
@@ -17,6 +17,6 @@ if (page && !versions.includes(page.split("/")[0]) && !/^[0-9]/.test(page)) {
 <body>
 <h1>Page not found</h1>
 <p>This version of the documentation does not have this page. It may have another name.</p>
-<p><a href="https://mrphys.github.io/im2sim/dev/">Go to the newest documentation</a></p>
+<p><a href="https://mrphys.github.io/im2sim/0.1.0/">Go to the newest documentation</a></p>
 </body>
 </html>

@@ -2,7 +2,12 @@
   {
     "name": "dev (main branch)",
     "version": "dev",
-    "url": "https://mrphys.github.io/im2sim/dev/",
+    "url": "https://mrphys.github.io/im2sim/dev/"
+  },
+  {
+    "name": "0.1.0 (newest release)",
+    "version": "0.1.0",
+    "url": "https://mrphys.github.io/im2sim/0.1.0/",
     "preferred": true
   }
 ]

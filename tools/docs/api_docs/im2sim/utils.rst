@@ -89,4 +89,5 @@ functions of the same names. PyG runs these through optional compiled packages (
 compiled backend when PyG can find one and otherwise fall back to a pure-PyTorch version with a
 one-time warning. The losses, ``FeatureRasterizer`` and ``mesh_ops`` use these wrappers, so ``im2sim`` runs either way.
 The compiled backends are faster; install them with the ``im2sim-install-pyg-addons`` command.
+They only support CPUs and NVIDIA GPUs. On an Apple GPU (``mps``), ``knn`` uses the PyTorch version and ``graclus`` runs on the CPU.
 

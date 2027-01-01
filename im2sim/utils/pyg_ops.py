@@ -28,6 +28,9 @@ has no wheels for ``torch >= 2.12``). The functions in this module use the compi
 PyTorch Geometric can find one and otherwise fall back to a pure-PyTorch implementation, so im2sim
 works with any combination. Run ``im2sim-install-pyg-addons`` to install the compiled backend.
 
+The compiled backends only support CPUs and NVIDIA GPUs. On other devices, such as Apple GPUs
+(``mps``), ``knn`` uses the pure-PyTorch implementation and ``graclus`` runs on the CPU.
+
 Scatter ops are not wrapped here: in every version PyTorch Geometric itself uses ``torch_scatter``
 when it is installed (e.g. for min/max/mul reductions on CUDA, segment reductions and softmax in
 message passing) and native PyTorch otherwise. ``im2sim-install-pyg-addons`` installs it too.
@@ -51,6 +54,9 @@ def _has_backend(pyg_lib_flag: str) -> bool:
 HAS_COMPILED_KNN = _has_backend("WITH_KNN")
 HAS_COMPILED_GRACLUS = _has_backend("WITH_GRACLUS")
 HAS_TORCH_SCATTER = bool(getattr(pyg_typing, "WITH_TORCH_SCATTER", False))
+
+# Devices that the compiled backends support
+_COMPILED_DEVICES = ("cpu", "cuda")
 
 _FALLBACK_MSG = (
     "No compiled backend for `{op}` found (torch_geometric {pyg} needs {backend}); "
@@ -126,10 +132,11 @@ def knn(x, y, k, batch_x=None, batch_y=None):
         else:
             batch_y = y.new_zeros(y.size(0), dtype=torch.long)
 
-    if HAS_COMPILED_KNN:
-        return _knn_compiled(x, y, k, batch_x, batch_y)
-
-    _warn_fallback("knn")
+    # Installing the compiled backend would not help on other devices, so only warn on these.
+    if x.device.type in _COMPILED_DEVICES:
+        if HAS_COMPILED_KNN:
+            return _knn_compiled(x, y, k, batch_x, batch_y)
+        _warn_fallback("knn")
     return _knn_torch(x, y, k, batch_x, batch_y)
 
 
@@ -241,7 +248,11 @@ def graclus(edge_index, weight=None, num_nodes=None):
         # cannot be matched anyway.
         keep = edge_index[0] != edge_index[1]
         weight = None if weight is None else weight[keep]
-        return gnn.graclus(edge_index[:, keep], weight, num_nodes)
+        edge_index, device = edge_index[:, keep], edge_index.device
+        if device.type not in _COMPILED_DEVICES:
+            edge_index = edge_index.cpu()
+            weight = None if weight is None else weight.cpu()
+        return gnn.graclus(edge_index, weight, num_nodes).to(device)
 
     _warn_fallback("graclus")
     return _graclus_python(edge_index, weight, num_nodes)

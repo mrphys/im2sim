@@ -101,7 +101,8 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `im2sim.lab` builds its graphs without the compiled PyTorch Geometric extensions.
 - `TrilinearProjection` and the graph models work with mixed precision.
 - `cluster_pool` no longer hangs on a GPU with `pyg-lib` when the graph contains self-loops.
-
+- `ChamferLoss`, `KnnFeatureLoss`, the rasterizers and `cluster_pool` no longer fail on an Apple GPU (`mps`) when the compiled
+  PyTorch Geometric extensions are installed.
 - `im2sim[mesh]` installs `imageio`, so that animations can be saved as GIFs.
 - `rasterise_mesh`, `rasterise_nodes` and `im2sim.lab` without its own import raise an error that says what to use.
 - The error for a missing PyVista gives a command that works outside a copy of the repository.

@@ -403,3 +403,67 @@ def test_graclus_compiled_ignores_self_loops_on_gpu():
     for weight in (None, torch.rand(with_loops.size(1)).cuda()):
         cluster = pyg_ops.graclus(with_loops, weight, 36)
         _check_maximal_matching(cluster.cpu(), edge_index)
+
+
+# ---------------------------------------------------------------------------
+# Devices that the compiled backends do not support, such as Apple GPUs
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def unsupported_device(monkeypatch):
+    """Treats the CPU as a device without compiled ops, with the backend installed."""
+    monkeypatch.setattr(pyg_ops, "HAS_COMPILED_KNN", True)
+    monkeypatch.setattr(pyg_ops, "HAS_COMPILED_GRACLUS", True)
+    monkeypatch.setattr(pyg_ops, "_COMPILED_DEVICES", ("cuda",))
+    monkeypatch.setattr(pyg_ops, "_warned", set())
+
+    def not_implemented(*args, **kwargs):
+        raise NotImplementedError("no compiled op for this device")
+
+    monkeypatch.setattr(pyg_ops.gnn, "knn", not_implemented)
+
+
+def test_knn_does_not_use_the_compiled_op_on_other_devices(unsupported_device):
+    x, y, batch_x, batch_y = _random_batched_points()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # installing the add-ons would not help, so no advice
+        actual = pyg_ops.knn(x, y, 3, batch_x, batch_y)
+    assert _as_set(actual) == _reference_knn(x, y, 3, batch_x, batch_y)
+
+
+def test_chamfer_loss_works_on_devices_without_compiled_ops(unsupported_device):
+    x, y, _, _ = _random_batched_points()
+    a, b = Data(x=x, coords=x), Data(x=y, coords=y)
+    assert torch.isfinite(pyg_ops.knn_interpolate(x, x, y)).all()
+    assert ChamferLoss()(a, b) > 0
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_graclus_moves_to_the_cpu_on_other_devices(unsupported_device, monkeypatch, weighted):
+    seen = []
+
+    def compiled(edge_index, weight, num_nodes):
+        seen.append((edge_index.device.type, None if weight is None else weight.device.type))
+        return torch.arange(num_nodes)
+
+    monkeypatch.setattr(pyg_ops.gnn, "graclus", compiled)
+    edge_index = _grid_edge_index()
+    weight = torch.rand(edge_index.size(1)) if weighted else None
+    cluster = pyg_ops.graclus(edge_index, weight, 36)
+    assert cluster.shape == (36,) and cluster.device == edge_index.device
+    assert seen == [("cpu", "cpu" if weighted else None)]
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs an Apple GPU")
+def test_ops_run_on_an_apple_gpu():
+    x, y, batch_x, batch_y = _random_batched_points()
+    actual = pyg_ops.knn(*(t.to("mps") for t in (x, y)), 3, batch_x.to("mps"), batch_y.to("mps"))
+    assert actual.device.type == "mps"
+    assert _as_set(actual.cpu()) == _reference_knn(x, y, 3, batch_x, batch_y)
+
+    edge_index = _grid_edge_index()
+    weight = torch.rand(edge_index.size(1)).to("mps")
+    cluster = pyg_ops.graclus(edge_index.to("mps"), weight, 36)
+    assert cluster.device.type == "mps"
+    _check_maximal_matching(cluster.cpu(), edge_index)

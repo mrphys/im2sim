@@ -25,8 +25,8 @@ authors:
     given-names: Vivek
     affiliation: University College London
 
-version: 0.1.0
-date-released: "2026-11-04"
+version: 0.2.0
+date-released: "2027-01-01"
 license: Apache-2.0
 repository-code: "https://github.com/mrphys/im2sim"
 url: "https://mrphys.github.io/im2sim/"

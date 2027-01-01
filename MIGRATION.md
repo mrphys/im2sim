@@ -3,7 +3,7 @@
 `im2sim` changes names and behaviour outright, without keeping the old versions as aliases. This guide
 lists every change that can break or alter existing code, and how to update it.
 
-## From 0.1.0 to the next release
+## From 0.1.0 to 0.2.0
 
 ### Models trained with 0.1.0
 

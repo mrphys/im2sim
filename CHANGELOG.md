@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2027-01-01
 
 Some of these changes give different results from 0.1.0. They are marked **results change**.
 See [MIGRATION.md](MIGRATION.md) for how to update your code.
@@ -119,5 +119,5 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 First release on PyPI.
 
-[0.2.0]: https://github.com/mrphys/im2sim/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/mrphys/im2sim/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mrphys/im2sim/releases/tag/v0.1.0

@@ -75,7 +75,8 @@ docs = [
 ]
 
 mesh = [
-    "pyvista"
+    "pyvista",
+    "imageio",
 ]
 
 lab = [

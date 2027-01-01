@@ -1,5 +1,5 @@
 ``plot`` draws 3D results with pyvista, so it needs the ``mesh`` extra
-(``pip install -e ".[mesh]"``). :class:`PointCloudPlot` is a quick grid of point clouds for
+(``pip install "im2sim[mesh]"``). :class:`PointCloudPlot` is a quick grid of point clouds for
 comparing, for example, predicted and target node positions, or the graph after each iteration
 of a ``HybridModel``. :class:`Figure` is the general version: it combines meshes, graphs,
 streamlines, point clouds and line charts in one image or animation (see `Figures`_ below).
@@ -55,8 +55,8 @@ point cloud per subplot. This is a quick way to watch an iterative model refine 
     plot = PointCloudPlot(nrows=1, ncols=1, point_sets=frames[-1])
     plot.animate(frames, filename="refinement.gif", fps=2)
 
-``.gif`` files need ``imageio``; other extensions are written as movies and need
-``imageio-ffmpeg``. ``draw_frame(point_sets, color_sets)`` replaces the data drawn by the next
+Besides ``.gif``, you can save movies such as ``.mp4``, which also need
+``pip install imageio-ffmpeg``. ``draw_frame(point_sets, color_sets)`` replaces the data drawn by the next
 ``save_image``.
 
 Plotting meshes with edges
@@ -64,7 +64,7 @@ Plotting meshes with edges
 
 :class:`MeshPlot` is the pyvista counterpart of :class:`PointCloudPlot`. It takes the same grid,
 ``titles``, ``cmap`` and ``norm_mode`` arguments, but draws each subplot as a mesh so its edges
-are visible. It needs the ``mesh`` extra (``pip install -e ".[mesh]"``).
+are visible. It needs the ``mesh`` extra (``pip install "im2sim[mesh]"``).
 
 Each entry of ``meshes`` is either a pyvista dataset or a ``(points, edge_index)`` tuple, so a
 PyTorch Geometric graph can be drawn with its edges directly:
@@ -107,8 +107,7 @@ the whole entry to only change the colours:
     plot = MeshPlot(1, 1, [wall], scalars=[pressures[0]], clim=(p_min, p_max))
     plot.animate([None] * len(pressures), [[p] for p in pressures], filename="cycle.gif")
 
-``.gif`` output needs ``imageio``; other extensions are written as movies with
-``imageio-ffmpeg``. Like :class:`PointCloudPlot`, both ``save_image`` and ``animate`` close the
+Movies such as ``.mp4`` also need ``pip install imageio-ffmpeg``. Like :class:`PointCloudPlot`, both ``save_image`` and ``animate`` close the
 plot.
 
 Figures

@@ -21,7 +21,7 @@ A `im2sim.plot.VolumePlot` steps through a 3D image one slice at a time and draw
 any number of mask layers on top. A mask is either a voxel array (`im2sim.plot.Mask`) or a surface
 mesh that is rasterised onto the image grid (`im2sim.plot.MeshMask`), so a predicted mesh can be
 checked against the image it came from. Uses matplotlib and Pillow only; rasterising meshes
-also needs pyvista (`pip install -e ".[mesh]"`).
+also needs pyvista (`pip install "im2sim[mesh]"`).
 """
 
 import numpy as np

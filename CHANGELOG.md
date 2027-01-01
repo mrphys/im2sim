@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - Unreleased
 
 Some of these changes give different results from 0.1.0. They are marked **results change**.
 See [MIGRATION.md](MIGRATION.md) for how to update your code.
@@ -102,6 +102,10 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 - `TrilinearProjection` and the graph models work with mixed precision.
 - `cluster_pool` no longer hangs on a GPU with `pyg-lib` when the graph contains self-loops.
 
+- `im2sim[mesh]` installs `imageio`, so that animations can be saved as GIFs.
+- `rasterise_mesh`, `rasterise_nodes` and `im2sim.lab` without its own import raise an error that says what to use.
+- The error for a missing PyVista gives a command that works outside a copy of the repository.
+
 ### Removed
 
 - The unused `im2sim.utils.api_util` and `tools/build/create_api.py`.
@@ -114,5 +118,5 @@ See [MIGRATION.md](MIGRATION.md) for how to update your code.
 
 First release on PyPI.
 
-[Unreleased]: https://github.com/mrphys/im2sim/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/mrphys/im2sim/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/mrphys/im2sim/releases/tag/v0.1.0

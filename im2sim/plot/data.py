@@ -30,7 +30,7 @@ def _import_pyvista():
         import pyvista as pv
     except ImportError as e:
         raise ImportError(
-            'im2sim plotting needs pyvista. Install it with `pip install -e ".[mesh]"`.'
+            'im2sim plotting needs pyvista. Install it with `pip install "im2sim[mesh]"`.'
         ) from e
     return pv
 

@@ -21,6 +21,15 @@ from im2sim.plot.mesh import MeshPlot
 from im2sim.plot.pointcloud import PointCloudPlot
 from im2sim.plot.scales import ColorScale
 from im2sim.plot.volume import Mask, MeshMask, VolumePlot, rasterize_mesh, rasterize_nodes
+from im2sim.utils.moved import moved_names as _moved_names
+
+__getattr__ = _moved_names(
+    __name__,
+    {
+        "rasterise_mesh": "im2sim.plot as rasterize_mesh",
+        "rasterise_nodes": "im2sim.plot as rasterize_nodes",
+    },
+)
 
 __all__ = [
     "MeshSequence",

@@ -68,8 +68,8 @@ From case to batch
 
     def load(case):
         return {
-            "image": torch.load(f"images/{case}.pt"),     # Tensor [C, D, H, W]
-            "graph": torch.load(f"templates/{case}.pt"),  # torch_geometric Data
+            "image": torch.load(f"images/{case}.pt"),  # Tensor [C, D, H, W]
+            "graph": torch.load(f"templates/{case}.pt", weights_only=False),  # torch_geometric Data
         }
 
     dataset = Dataset(load_fn=load, cases=["case1", "case2", "case3"], transforms=pipeline)
@@ -78,6 +78,14 @@ From case to batch
     for batch in loader:
         batch["image"]  # Tensor [4, C, D, H, W]
         batch["graph"]  # torch_geometric Batch, with batch["graph"].batch
+
+``torch.load`` needs ``weights_only=False`` to read a graph. Use it only for files you trust, because such a file can run code.
+
+.. note::
+
+    In a notebook, ``num_workers`` above 0 can fail with "DataLoader worker exited unexpectedly" on Python 3.14, and on Windows and
+    Mac. The worker processes cannot see functions written in the notebook. Put ``load_fn`` in a ``.py`` file and import it, or use
+    ``num_workers=0``.
 
 Keep the dataset responsible for finding and reading files, and put all preprocessing in
 transforms. The same ``load_fn`` can then serve training, validation and inference with different
@@ -219,7 +227,7 @@ and ``attr`` say what they are a prediction of:
 .. code-block:: python
 
     values = model(graph).x
-    values = pipeline.inverse_values(values, key="graph", attr="y")  # undoes what was done to graph.y
+    values = pipeline.inverse_values(values, key="graph", attr="x")  # undoes what was done to graph.x
 
 Saving and loading
 ~~~~~~~~~~~~~~~~~~

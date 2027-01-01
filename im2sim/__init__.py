@@ -19,3 +19,12 @@ from im2sim import cnn, data, gnn, hybrid, losses, plot, transforms
 from im2sim.__about__ import __version__
 
 __all__ = ["__version__", "cnn", "gnn", "hybrid", "losses", "data", "transforms", "plot"]
+
+
+def __getattr__(name):
+    # An AttributeError, because `from im2sim import lab` only loads the module after one
+    if name in ("lab", "mesh_ops"):
+        raise AttributeError(
+            f"im2sim.{name} is not loaded by `import im2sim`. Import it with `import im2sim.{name}`."
+        )
+    raise AttributeError(f"module 'im2sim' has no attribute '{name}'")

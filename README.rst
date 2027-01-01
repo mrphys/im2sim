@@ -79,6 +79,10 @@ testing graph neural networks, run:
 
    pip install "im2sim[lab]"
 
+To use an NVIDIA GPU, check that ``python -c "import torch; print(torch.cuda.is_available())"``
+prints ``True``. If not, update your GPU driver, or install a PyTorch for an older
+CUDA version from `pytorch.org <https://pytorch.org>`__.
+
 Optional, for faster graph and hybrid models: run this command once after
 installing im2sim. It installs the compiled extensions of PyTorch Geometric that
 match your versions of PyTorch and CUDA. Everything also works without them, only

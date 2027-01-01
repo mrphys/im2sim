@@ -188,6 +188,15 @@ Install
 
 Then start with :doc:`the tutorials <tutorials/index>`.
 
+**To use an NVIDIA GPU**, check that PyTorch can see it:
+
+.. code-block:: bash
+
+   python -c "import torch; print(torch.cuda.is_available())"
+
+If this prints ``False``, your GPU driver is probably too old for the PyTorch that ``pip`` chose, and everything runs on the CPU.
+Update the driver, or install a PyTorch for an older CUDA version with the command from `pytorch.org <https://pytorch.org>`_.
+
 Faster graph networks (optional)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

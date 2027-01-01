@@ -49,11 +49,11 @@ and hybrid architectures that combine them.
 
 * :doc:`Turning meshes into graphs <api_docs/im2sim/mesh_ops>`: get the nodes, edges and simulation results from a surface or volume
   mesh.
-* :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample, with flexible batching. 
-* :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set and 
-   augment images, masks and graphs together
-* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and meshes quality or the simulation results on them
-  (Chamfer, nearest neighbours). 
+* :doc:`Loading images and graphs together <api_docs/im2sim/data>`: keep the image, mask and graph of a case in one sample, with flexible batching.
+* :doc:`Transforms and augmentations <api_docs/im2sim/transforms>`: scale your data, with statistics from your training set, and
+  augment images, masks and graphs together.
+* :doc:`Losses <api_docs/im2sim/losses>`: compare masks (Dice, IoU, Tversky), images (SSIM), and mesh quality or the simulation results on them
+  (Chamfer, nearest neighbours).
 * :doc:`Plotting <api_docs/im2sim/plot>`: draw meshes, graphs, point clouds and streamlines side by side, step through a 3D image
   with its masks on top, and save the result as a picture or an animation.
 
